@@ -16,7 +16,7 @@ By utilizing **self-hosted Optical Character Recognition (OCR)** and **Speech-to
 
 ## 3. Rationale & Feature Prioritization
 
-The prioritization strategy for OneClick-Med Scribe focuses on the transition from paper to digital (P1), followed by workflow optimization (P2), and lastly diagnostic assistance (P3).
+The prioritization strategy for OneClick-Med Scribe focuses on the transition from paper to digital (P1), followed by workflow optimization (P2), and lastly diagnostic assistance and other extended features (P3).
 
 ### Priority 1: Must Have (Core Digitization)
 * **Server-Hosted OCR Engine:** Convert scanned images/PDFs of handwritten forms into text without external APIs.
@@ -32,7 +32,7 @@ The prioritization strategy for OneClick-Med Scribe focuses on the transition fr
 *  **Task Management:** Internal "To-Do" lists for nurses to track medication administration.
 
 ### Priority 3: Nice to Have (Extended Features)
-* **Diagnostic LLM Assistant:** A specialized, server-side Large Language Model to assist doctors with potential diagnoses.
+* **Diagnostic LLM Assistant:** A specialized, server-side Large Language Model to assist doctors with potential diagnoses. Though a powerful feature, may be out of scope for initial phases due to the technical complexity of local model fine-tuning and the specialized compute resources required.
 * **Prescription Gallery:** A patient-facing view to track historical prescription photos.
 * **Dark Mode:** Interface option to reduce eye strain in low-light environments.
 ---
@@ -44,7 +44,7 @@ The prioritization strategy for OneClick-Med Scribe focuses on the transition fr
 * **Paper Gap:** While digital adoption is rising, EMR (Electronic Medical Record) usage in Nigeria is estimated at only **18%**, leaving a massive void where paper remains the primary record-keeping method (Bolatito & Togunwa, 2024).
 
 ### User Research Insights
-* **Workforce Strain:** The doctor-to-patient ratio in Nigeria is approximately **1:9,000** (WHO recommends **1:1000**). This extreme workload validates  OneClick-Med CEO Reagan's observations of "hand fatigue" in doctors and the urgent need for voice-enabled documentation (Bolatito & Togunwa, 2024; Kumar & Pal, 2018).
+* **Workforce Strain:** The doctor-to-patient ratio in Nigeria is approximately **1:9,000** (WHO recommends **1:1000**). This extreme workload validates mentions of "hand fatigue" in doctors brought up during our team's meetings with OneClick-Med CEO Reagan, along with the urgent need for voice-enabled documentation (Bolatito & Togunwa, 2024; Kumar & Pal, 2018).
 *  **Privacy Mandates:** The **Nigeria Data Protection Act (NDPA) 2023** strictly regulates sensitive personal data. Local processing is necessary, not preferential (Osundolire & Bashir, 2023).
 * **FHIR Transition:** The market in Nigeria is slowly moving toward the **FHIR medical standard**. This product acts as the translation layer, turning messy handwriting into FHIR-compliant digital entries (Chukwu, et al., 2022).
 ---
