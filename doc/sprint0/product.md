@@ -20,7 +20,7 @@ The prioritization strategy for OneClick-Med Scribe focuses on the core componen
 
 ### Priority 1: Must Have (Core Digitization)
 
-These are foundational components required to transition from physical, paper-based workflows to a digital environment. Without these features, the application cannot fulfill its primary objective of digitizing historical records or reducing documentation burnout. We believe that these are the critical requirements for OneClick-Med Scribe to function as an MVP within a clincal setting.
+These are foundational components required to transition from physical, paper-based workflows to a digital environment. Without these features, the application cannot fulfill its primary objective of digitizing historical records or reducing documentation burnout. We believe that these are the critical requirements for OneClick-Med Scribe to function as an MVP.
 
 * **Server-Hosted OCR Engine:** Convert scanned images/PDFs of handwritten forms into text without external APIs.
 * **Form Auto-fill & Unmatched Data Relay:** Automatically map extracted text to dashboard fields and present unmatched text to the user for manual sorting.
@@ -39,7 +39,7 @@ These features represent the transition from a functional tool to a more capable
 
 ### Priority 3: Nice to Have (Extended Features)
 
-These features are either categorized as stretch goals that are not prioritized due to either their significant developmental complexity or limited relevance to core functionality. 
+These features are categorized as stretch goals that are not prioritized due to either their significant developmental complexity or limited relevance to core functionality. 
 
 * **Diagnostic LLM Assistant:** A specialized, server-side Large Language Model to assist doctors with potential diagnoses. Though a powerful feature, may be out of scope for initial phases due to the technical complexity of local model fine-tuning and the specialized compute resources required.
 * **Prescription Gallery:** A patient-facing view to track historical prescription photos.
