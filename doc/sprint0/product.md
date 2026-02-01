@@ -16,9 +16,12 @@ By utilizing **self-hosted Optical Character Recognition (OCR)** and **Speech-to
 
 ## 3. Rationale & Feature Prioritization
 
-The prioritization strategy for OneClick-Med Scribe focuses on the transition from paper to digital (P1), followed by workflow optimization (P2), and lastly diagnostic assistance and other extended features (P3).
+The prioritization strategy for OneClick-Med Scribe focuses on the core components of the platform(P1), followed by workflow optimizations (P2), and lastly extended features (P3).
 
 ### Priority 1: Must Have (Core Digitization)
+
+These are foundational components required to transition from physical, paper-based workflows to a digital environment. Without these features, the application cannot fulfill its primary objective of digitizing historical records or reducing documentation burnout. We believe that these are the critical requirements for OneClick-Med Scribe to function as an MVP within a clincal setting.
+
 * **Server-Hosted OCR Engine:** Convert scanned images/PDFs of handwritten forms into text without external APIs.
 * **Form Auto-fill & Unmatched Data Relay:** Automatically map extracted text to dashboard fields and present unmatched text to the user for manual sorting.
 * **Speech-to-Text (STT):** Enable hands-free note-taking across all dashboard entry fields.
@@ -26,12 +29,18 @@ The prioritization strategy for OneClick-Med Scribe focuses on the transition fr
 * **Secure Authentication:** Role-specific login (Doctor, Nurse, Patient) to ensure data segregation and privacy.
 
 ### Priority 2: Should Have (Workflow & UX)
+
+These features represent the transition from a functional tool to a more capable platform ready for clinical workflow in a hospital setting. While not strictly required for the MVP, they help tailor OneClick-Med Scribe to be more effective for its intended use case. 
+
 * **Medical Terminology Recognition:** Optimization of STT models to accurately transcribe technical medical jargon.
 * **Nigeria-Specific Document Support:** Templates optimized for common Nigerian hospital forms and insurance cards, with the goal to transition to FHIR standard.
 * **Urgency Flagging:** Nurse triage system to highlight severe cases for doctors.
 *  **Task Management:** Internal "To-Do" lists for nurses to track medication administration.
 
 ### Priority 3: Nice to Have (Extended Features)
+
+These features are either categorized as stretch goals that are not prioritized due to either their significant developmental complexity or limited relevance to core functionality. 
+
 * **Diagnostic LLM Assistant:** A specialized, server-side Large Language Model to assist doctors with potential diagnoses. Though a powerful feature, may be out of scope for initial phases due to the technical complexity of local model fine-tuning and the specialized compute resources required.
 * **Prescription Gallery:** A patient-facing view to track historical prescription photos.
 * **Dark Mode:** Interface option to reduce eye strain in low-light environments.
