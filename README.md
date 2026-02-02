@@ -172,11 +172,15 @@ As the project grows, we'll add more MVC components following this same MVC patt
 ## Installation Instructions
 ### Prerequisites
 
+Assuming the following software is installed on the local machine:
 - Python 3.11+
+- Django 5.2+
 - Node.js 20+
 - PostgreSQL 15+  
 - Git
+- pip
 
+Below are the steps to set up the development environment for both frontend and backend. Please follow them in order.
 
 ### Frontend Setup
 1. Navigate to the frontend directory:
@@ -199,53 +203,54 @@ As the project grows, we'll add more MVC components following this same MVC patt
     npm run dev
     ```
 
+### Database Setup
+Each teammate currently requires a local PostgreSQL database for development.
+1. Install PostgreSQL locally (App is recommended).
+
+2. Create a database named `appstorage` (may be changed later):
+   - Using psql CLI: `CREATE DATABASE appstorage;`
+  
 ### Backend Setup
 (Assuming database setup is completed)
 
-1. From root directory, install Python dependencies:
+1. In root directory, create and activate a Python virtual environment:
+    ```bash
+    python -m venv venv
+    source venv/bin/activate   # Linux/macOS
+    venv\Scripts\activate      # Windows
+    ```
+
+2. From root directory, install Python dependencies:
     ```bash
     pip install -r requirements.txt
     ```
 
-2. Navigate to the backend directory:
+3. Navigate to the backend directory:
     ```bash
     cd backend
     ```
 
-3. Create a .env file based on .env.example:
+4. Create a .env file based on .env.example:
     ```bash
     cp .env.example .env
     ```
+    Update your postgres password in this file.
 
-4. Make migrations (run whenever new models are added):
+5. Make migrations (run whenever new models are added):
    (assuming database has been set up)
     ```bash
     python manage.py makemigrations
     ```
 
-5. Apply migrations (run whenever there are new migrations):
+6. Apply migrations (run whenever there are new migrations):
    (assuming database has been set up)
     ```bash
     python manage.py migrate
     ```
 
-6. Run the backend server (http://localhost:8000):
+7. Run the backend server (http://localhost:8000):
     ```bash
     python manage.py runserver
-    ```
-
-### Database Setup
-Each teammate currently requires a local PostgreSQL database for development.
-1. Install PostgreSQL locally.
-
-2. Create a database named `appstorage` (may be changed later):
-   - Using psql CLI: `CREATE DATABASE appstorage;`
-  
-3. Update `.env` file in the backend folder with your credentials.
-
-4. Apply migrations:
-    ```bash
-    python manage.py migrate
     ```
 
 <br> 
@@ -270,7 +275,7 @@ We follow Git Flow:
 - `release/<version>` → preparation for a new production release
 - `hotfix/<name>` → critical fixes
 
-Branche name contains jira ticket ID to allow automatic linking:
+Branch name contains Jira ticket ID to allow automatic linking:
   - `feature/PROJ-123-add-login`
   - `bugfix/PROJ-456-fix-crash`
 
