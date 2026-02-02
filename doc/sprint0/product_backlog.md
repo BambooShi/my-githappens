@@ -2,7 +2,7 @@ Added all the user stories listed below to the Backlog tab in JIRA.
 
 User stories:
 
-**Registeration**
+**Registration**
 1. As a new user, I want to be able to register myself as a specific role (Patient, Nurse, Doctor) during registration so I can see relevant tools after login
     
     **Acceptance Criteria:**
@@ -75,6 +75,7 @@ User stories:
     - The new patient account is active upon confirmation of the activation email and is added to hospital queue
 
 **Voice-to-Text**
+
 7. As a doctor, I want to fill out my post-examination notes using voice-to-text so I can spend less time looking at my screen
 
     **Acceptance Criteria:**
@@ -125,7 +126,8 @@ User stories:
 
     - The speech engine correctly spells complex medical terms (e.g. “Appendicitis”, “Hydrochlorothiazide”) without phonetic errors
 
-OCR & Document Upload
+**OCR & Document Upload**
+
 12. As a patient, I want to take a photo of my physical insurance card and other personal documents so my profile can be auto-populated
     
     **Acceptance Criteria:**
@@ -153,6 +155,7 @@ OCR & Document Upload
     - User is unable to submit until the user reviews the auto-filled data
 
 **Role-Specific Workflows**
+
 15. As a doctor, I want to view a list of all patients assigned to me today so I can prioritize the urgent cases
     
     **Acceptance Criteria:**
@@ -204,6 +207,7 @@ OCR & Document Upload
     - The list persists even upon page refresh
 
 **Other**
+
 20. As a user, I want a "Clear all" button beside each field that can be autopopulated by voice-to-text so I can start a new voice diction if I made a mistake previously
 
     **Acceptance Criteria:**
