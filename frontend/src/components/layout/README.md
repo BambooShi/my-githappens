@@ -1,0 +1,1 @@
+this folder contains layout components such as headers, footers, and navigation bars that are used throughout the application.
