@@ -5,6 +5,7 @@ import { Routes, Route } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
 import { Home } from './pages/Home'
+import {PatientDashboard} from './pages/patient-dashboard'
 
 function App() {
   return (
@@ -17,8 +18,13 @@ function App() {
             fontFamily: 'Inter, sans-serif',
         }}
     >
-        <Container size="lg" py="xl" sx={{ backgroundColor: '#f9f9f9' }}>
-            <Stack spacing="lg">       {/* Arranges components vertically with large spacing */}
+    <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/patient-dashboard" element={<PatientDashboard />} />
+        {/* Future routes */}
+    </Routes>
+        {/* <Container size="lg" py="xl" sx={{ backgroundColor: '#f9f9f9' }}>
+            <Stack spacing="lg">       {/* Arranges components vertically with large spacing }
                 <Title order={1}>{import.meta.env.VITE_APP_NAME}</Title>
                 <Text c="dimmed">Sprint 0: Project Setup</Text>
                 <Text size="sm">
@@ -28,10 +34,11 @@ function App() {
 
                 <Routes>
                     <Route path="/" element={<Home />} />
-                    {/* Future routes */}
+                    <Route path="/patient-dashboard" element={<PatientDashboard />} />
+                    {/* Future routes }
                 </Routes>
             </Stack>
-        </Container>
+        </Container> */}
     </MantineProvider>
   )
 }

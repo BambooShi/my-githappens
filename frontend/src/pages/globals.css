@@ -1,0 +1,75 @@
+:root {
+  --bg: #f6f7f8;
+  --header: #137fec;
+  --text: #101922;
+  --text-light: #101922;
+  --border: #608ba8;
+  --hover: #d1e4f6;
+  --fonts: 'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+}
+
+body {
+  color: var(--text);
+  font-family: var(--fonts);
+  background-color: var(--bg);
+}
+
+.dashboard-container {
+  display: flex;
+  border-radius: 5px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 15px;
+  min-width: fit-content;
+}
+
+.header {
+  color: var(--text);
+  font-family: var(--fonts);
+  background-color: var(--header);
+}
+
+.mantine-Grid-root {
+  gap: 15px;
+  --grid-justify: center;
+  --grid-overflow: 
+}
+
+.mantine-Grid-col {
+  padding: 15px;
+}
+
+.tab-title {
+  padding-right: 30px;
+  padding-left: 15px;
+}
+
+.mantine-Card-root {
+ min-width: fit-content;
+}
+
+.mantine-Button-root {
+  min-width: fit-content;
+}
+
+.mantine-Textarea-wrapper {
+  padding-bottom: 10px;
+}
+
+.mantine-Tabs-list {
+  background-color: white;
+  padding-top: 30px;
+  padding-bottom: 30px;
+  padding-left: 15px;
+}
+
+.mantine-Tabs-panel {
+  padding: 30px;
+}
+
+.mantine-Tabs-tab {
+  transition: background-color 0.3s ease, transform 0.3s ease;
+}
+.mantine-Tabs-tab:hover {
+  background-color: var(--hover);
+}
