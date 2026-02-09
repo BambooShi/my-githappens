@@ -24,17 +24,24 @@ export function Home() {
   }, [])
 
   return (
-    <Stack spacing="lg">
-      <Title order={1}>Frontend & Backend Connectivity Test</Title>
-      {/* conditional rendering based on status from API */}
-      {status === 'loading' ? (
-        <Loader variant="dots" />
-      ) : (
-        <>
-          <Text>Status: {status}</Text>
-          <Text>Message: {message}</Text>
-        </>
-      )}
-    </Stack>
+    <div>
+      <div>
+        {/* login and register links */}
+        <a href="/login">Login</a> | <a href="/register">Register</a>
+      </div>
+      <Stack spacing="lg">
+        <Title order={1}>Frontend & Backend Connectivity Test</Title>
+        {/* conditional rendering based on status from API */}
+        {status === 'loading' ? (
+          <Loader variant="dots" />
+        ) : (
+          <>
+            <Text>Status: {status}</Text>
+            <Text>Message: {message}</Text>
+          </>
+        )}
+      </Stack>
+    </div>
+    
   )
 }

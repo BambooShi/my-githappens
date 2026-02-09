@@ -5,6 +5,8 @@ import { Routes, Route } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
 import { Home } from './pages/Home'
+import { Login } from './pages/Login';
+import { Register } from './pages/Register';
 
 function App() {
   return (
@@ -28,7 +30,9 @@ function App() {
 
                 <Routes>
                     <Route path="/" element={<Home />} />
-                    {/* Future routes */}
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
+                    {/* Future routes for dashboard, profile, etc. will go here */}
                 </Routes>
             </Stack>
         </Container>
