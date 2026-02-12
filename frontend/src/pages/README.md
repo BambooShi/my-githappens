@@ -1,0 +1,1 @@
+each folder here is a route/page in the app?

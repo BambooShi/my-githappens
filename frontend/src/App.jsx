@@ -1,10 +1,12 @@
 import './App.css';
 import '@mantine/core/styles.css';
 
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
 import { Home } from './pages/Home'
+import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
+import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 
@@ -15,7 +17,7 @@ function App() {
         withNormalizeCSS
         theme={{
             colorScheme: 'light',
-            primaryColor: 'teal',
+            primaryColor: 'blue',
             fontFamily: 'Inter, sans-serif',
         }}
     >
@@ -32,6 +34,10 @@ function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+                    <Route path="/nurse" element={<NurseLayout />} />
+                    {/* Default redirect: /nurse -> /nurse/dashboard */}
+                    <Route index element={<Navigate to="dashboard" replace />} />
+                    <Route path="dashboard" element={<NurseDashboard />} />
                     {/* Future routes for dashboard, profile, etc. will go here */}
                 </Routes>
             </Stack>
