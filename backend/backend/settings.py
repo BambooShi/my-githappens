@@ -31,7 +31,7 @@ DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
 ALLOWED_HOSTS = []
 
 # Custom user model
-AUTH_USER_MODEL = 'accounts.CustomUser'
+AUTH_USER_MODEL = 'api.CustomUser'
 
 
 # Application definition
@@ -47,7 +47,6 @@ INSTALLED_APPS = [
     'corsheaders',
 
     'api',
-    'accounts',
 ]
 
 MIDDLEWARE = [

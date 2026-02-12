@@ -1,31 +1,11 @@
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from api.models.models import ExampleRecord
+from django.contrib.auth import get_user_model
+from rest_framework import generics
+from rest_framework.permissions import AllowAny
+from ..serializers import RegisterSerializer
 
-# use http://localhost:8000/api/health/ to check backend status
-@api_view(['GET'])
-def health_check(request):
-    return Response({
-        "status": "ok",
-        "message": "Backend connected successfully"
-    })
+User = get_user_model()
 
-# Example usage of data insertion into the database
-@api_view(['POST'])
-def example_insert(request):
-    # Example logic for inserting into database
-    record = ExampleRecord.objects.create(
-        name=request.data["name"]
-    )
-    return Response({
-        "id": record.id,
-        "name": record.name,
-        "created_at": record.created_at
-    })
-
-# Example usage of data retrieval from the database
-@api_view(['GET'])
-def example_retrieve(request):
-    records = ExampleRecord.objects.all()
-    data = [{"id": r.id, "name": r.name, "created_at": r.created_at} for r in records]
-    return Response(data)
+class RegisterView(generics.CreateAPIView):
+    queryset = User.objects.all()
+    permission_classes = (AllowAny, )
+    serializer_class = RegisterSerializer

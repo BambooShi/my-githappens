@@ -6,7 +6,9 @@ export function Register() {
         username: '',
         email: '',
         password: '',
+        role: 'patient', // default role
     })
+
     const navigate = useNavigate()
 
     const handleSubmit = async (e) => {
@@ -37,6 +39,38 @@ export function Register() {
         <div className="auth-container">
             <h2>Register</h2>
             <form onSubmit={handleSubmit} className="auth-form">
+                <div className="account-type">
+                    <label>
+                        <input
+                            type="radio"
+                            name="role"
+                            value="patient"
+                            checked={formData.role === 'patient'}
+                            onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                        />
+                        Patient
+                    </label>
+                    <label>
+                        <input
+                            type="radio"
+                            name="role"
+                            value="nurse"
+                            checked={formData.role === 'nurse'}
+                            onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                        />
+                        Nurse
+                    </label>
+                    <label>
+                        <input
+                            type="radio"
+                            name="role"
+                            value="doctor"
+                            checked={formData.role === 'doctor'}
+                            onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                        />
+                        Doctor
+                    </label>
+                </div>
                 <input
                     type="text"
                     placeholder="Username"
