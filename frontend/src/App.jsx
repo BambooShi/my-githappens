@@ -5,6 +5,8 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
 import { Home } from './pages/Home'
+import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
+import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 
@@ -32,6 +34,13 @@ function App() {
             {/* <Route path="patient-records" element={<NursePatientRecords />} /> */}
             {/* <Route path="patients" element={<NursePatients />} /> */}
             {/* <Route path="emergency" element={<NurseEmergency />} /> */}
+            </Route>
+
+            {/* Patient routes — wrapped by PatientLayout */}
+            <Route path="/patient" element={<PatientLayout />}>
+            {/* Default redirect: /patient -> /patient/dashboard */}
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<PatientDashboard />} />
             </Route>
         </Routes>
     </MantineProvider>
