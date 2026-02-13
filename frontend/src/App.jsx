@@ -9,6 +9,8 @@ import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
+import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
+import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 
 function App() {
   return (
@@ -41,6 +43,12 @@ function App() {
             {/* Default redirect: /patient -> /patient/dashboard */}
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<PatientDashboard />} />
+            </Route>
+
+            {/* Doctor routes — wrapped by DoctorLayout */}
+            <Route path="/doctor" element={<DoctorLayout />}>
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="dashboard" element={<DoctorDashboard />} />
             </Route>
         </Routes>
     </MantineProvider>

@@ -1,0 +1,50 @@
+/* Doctor Dashboard Styles */
+
+.quickStartCard {
+  background: linear-gradient(135deg, var(--mantine-color-blue-0) 0%, var(--mantine-color-blue-1) 100%);
+  border: 1px solid var(--mantine-color-blue-2);
+}
+
+.appointmentCard {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.appointmentCard:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.noteCard {
+  transition: box-shadow 0.2s ease;
+}
+
+.noteCard:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.urgentBadge {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.appointmentsList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notesList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.startSessionButton {
+  transition: all 0.2s ease;
+}
+
+.startSessionButton:hover {
+  background-color: white !important;
+  color: var(--mantine-color-blue-6) !important;
+  border: 1px solid var(--mantine-color-blue-6);
+}

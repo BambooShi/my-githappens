@@ -1,6 +1,14 @@
 import React, { Suspense } from 'react';
 import { AppShell, Container, Box, Divider } from '@mantine/core';
 import { Outlet, useLocation } from 'react-router-dom';
+import {
+  IconLayoutDashboard,
+  IconMicrophone2,
+  IconListDetails,
+  IconFileDescription,
+  IconUsersGroup,
+  IconAmbulance,
+} from '@tabler/icons-react';
 
 import TopBar from '../../components/layout/TopBar/TopBar.jsx';
 import LeftNavBar from '../../components/layout/LeftNavBar/LeftNavBar.jsx';
@@ -10,6 +18,22 @@ import styles from './NurseLayout.module.css';
 
 export default function NurseLayout({ username = 'Sarah Jenkins, RN', station = 'Station 4 – ER' }) {
   const { pathname } = useLocation();
+
+  const navItems = {
+    main: [
+      { to: '/nurse/dashboard', label: 'Dashboard', icon: IconLayoutDashboard },
+      { to: '/nurse/scribe-hub', label: 'Scribe Hub', icon: IconMicrophone2 },
+      { to: '/nurse/daily-queue', label: 'Daily Queue', icon: IconListDetails },
+      { to: '/nurse/patient-records', label: 'Patient Records', icon: IconFileDescription },
+      { to: '/nurse/patients', label: 'Patients', icon: IconUsersGroup },
+    ],
+    footer: {
+      to: '/nurse/emergency',
+      label: 'Emergency Intake',
+      icon: IconAmbulance,
+      color: 'red',
+    },
+  };
 
   const pageTitle = (() => {
     if (pathname.includes('/nurse/dashboard')) return 'Nurse Dashboard';
@@ -30,7 +54,7 @@ export default function NurseLayout({ username = 'Sarah Jenkins, RN', station = 
     >
         {/* Left navbar: below the top bar */}
         <AppShell.Navbar>
-            <LeftNavBar />
+            <LeftNavBar items={navItems} />
         </AppShell.Navbar>
 
         {/* Top bar */}

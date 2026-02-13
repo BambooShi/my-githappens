@@ -1,6 +1,12 @@
 import React, { Suspense } from 'react';
 import { AppShell, Container, Box, Divider } from '@mantine/core';
 import { Outlet, useLocation } from 'react-router-dom';
+import {
+  IconLayoutDashboard,
+  IconFileText,
+  IconCalendarEvent,
+  IconPhone,
+} from '@tabler/icons-react';
 
 import TopBar from '../../components/layout/TopBar/TopBar.jsx';
 import LeftNavBar from '../../components/layout/LeftNavBar/LeftNavBar.jsx';
@@ -11,8 +17,20 @@ import styles from './PatientLayout.module.css';
 export default function PatientLayout({ username = 'Patient Username', station = ''}) {
   const { pathname } = useLocation();
 
+  const navItems = {
+    main: [
+      { to: '/patient/dashboard', label: 'Dashboard', icon: IconLayoutDashboard },
+      { to: '/patient/medical-records', label: 'Medical Records', icon: IconFileText },
+      { to: '/patient/appointments', label: 'Appointments', icon: IconCalendarEvent },
+      { to: '/patient/messages', label: 'Messages', icon: IconPhone },
+    ],
+  };
+
   const pageTitle = (() => {
     if (pathname.includes('/patient/dashboard')) return 'Patient Dashboard';
+    if (pathname.includes('/patient/medical-records')) return 'Medical Records';
+    if (pathname.includes('/patient/appointments')) return 'Appointments';
+    if (pathname.includes('/patient/messages')) return 'Messages';
     return '';
   })();
 
@@ -25,7 +43,7 @@ export default function PatientLayout({ username = 'Patient Username', station =
     >
         {/* Left navbar: below the top bar */}
         <AppShell.Navbar>
-            <LeftNavBar />
+            <LeftNavBar items={navItems} />
         </AppShell.Navbar>
 
         {/* Top bar */}
