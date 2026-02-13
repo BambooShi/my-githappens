@@ -28,6 +28,7 @@ import {
 import StatusPill from '../../../components/nurse/StatusPill.jsx';
 import TodoItem from '../../../components/nurse/TodoItem/TodoItem.jsx';
 import styles from './Dashboard.module.css';
+import { DropzoneButton } from '../../../components/ocr/DocUpload.jsx'
 
 export default function NurseDashboard() {
     
@@ -86,24 +87,7 @@ export default function NurseDashboard() {
           className={styles.digitizationDropzone}
         >
           <Stack align="center" gap="sm">
-            <ThemeIcon color="blue" variant="light" size="xl" radius="xl">
-              <IconCloudUpload size={24} />
-            </ThemeIcon>
-
-            <Stack gap={2} align="center">
-              <Text fw={700}>Upload & Scan Handwritten Forms</Text>
-              <Text c="dimmed" size="sm" ta="center" maw={420}>
-                Drag and drop scanned PDF, JPG, or PNG documents here for AI OCR
-                processing.
-              </Text>
-            </Stack>
-
-            <Group gap="sm" mt="xs">
-              <Button color="blue">Browse Files</Button>
-              <Button variant="default" leftSection={<IconCamera size={16} />}>
-                Use Camera
-              </Button>
-            </Group>
+            <DropzoneButton/>
           </Stack>
         </Box>
       </Paper>
