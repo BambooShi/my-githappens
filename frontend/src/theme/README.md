@@ -1,0 +1,1 @@
+Edit Mantine theme configurations like color, spacing scale, fonts, ... here.
