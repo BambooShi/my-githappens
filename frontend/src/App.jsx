@@ -39,11 +39,14 @@ function App() {
 
                 <Routes>
                     <Route path="/" element={<Home />} />
-                    <Route path="/nurse" element={<NurseLayout />}>
-                        <Route index element={<NurseDashboard />} />
-                    </Route>
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+
+                    <Route path="/nurse" element={<NurseLayout />}>
+                    {/* Default redirect: /nurse -> /nurse/dashboard */}
+                    <Route index element={<Navigate to="dashboard" replace />} />
+                    <Route path="dashboard" element={<NurseDashboard />} />
+                    </Route>
         
                     {/* Patient routes — wrapped by PatientLayout */}
                     <Route path="/patient" element={<PatientLayout />}>
