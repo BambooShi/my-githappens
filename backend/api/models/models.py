@@ -1,9 +1,14 @@
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-# Example model (replace with actual models)
-class ExampleRecord(models.Model):
-    name = models.CharField(max_length=100)
-    created_at = models.DateTimeField(auto_now_add=True)
-
+class CustomUser(AbstractUser):
+    # Add your custom fields here
+    role = models.CharField(max_length=20, default='patient')  # 'doctor', 'nurse', or 'patient'
+    
     def __str__(self):
-        return self.name
+        return f"{self.username} ({self.get_role()})"
+
+    def get_role(self):
+        if self.role == 'doctor': return "Doctor"
+        if self.role == 'nurse': return "Nurse"
+        else: return "Patient"

@@ -1,0 +1,45 @@
+.brandText {
+  white-space: nowrap;
+}
+
+.root {
+  width: 100%;
+}
+
+.logoGroup {
+  flex: 0 0 auto;
+}
+
+.searchGroup {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.searchRoot {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.searchWrapper {
+  width: 100%;
+}
+
+.searchInput {
+  background: #f1f3f5;
+  width: 100%;
+}
+.actionsGroup {
+  flex: 0 0 auto;
+}
+
+
+:global([data-mantine-color-scheme='dark']) .searchInput {
+  background: var(--mantine-color-dark-6);
+}
+
+.avatarAction {
+  overflow: hidden;
+}

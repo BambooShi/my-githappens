@@ -1,0 +1,1 @@
+This folder can include small common components like user avatars or other small components used across the app.
