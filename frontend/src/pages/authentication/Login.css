@@ -1,0 +1,299 @@
+/* General Layout */
+.login-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f0f4f8; /* Light blue-gray background */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Optional Medical Graphic Placeholder in Corner */
+.bg-decoration {
+    position: absolute;
+    bottom: -50px;
+    right: -50px;
+    width: 300px;
+    height: 300px;
+    background: #e2e8f0;
+    border-radius: 50px;
+    opacity: 0.5;
+    z-index: 0;
+    transform: rotate(-15deg);
+}
+
+/* The Main White Card */
+.auth-card {
+    background: white;
+    padding: 3rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    width: 100%;
+    max-width: 420px;
+    z-index: 1;
+    text-align: center;
+}
+
+.auth-header h2 {
+    margin: 0;
+    font-size: 1.75rem;
+    color: #1e293b;
+    font-weight: 700;
+}
+
+.auth-header p {
+    color: #64748b;
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+}
+
+/* Role Switcher (Pill Shape) */
+.role-switcher {
+    display: flex;
+    background: #eef2f6;
+    padding: 4px;
+    border-radius: 8px;
+    margin: 2rem 0;
+    justify-content: space-between;
+}
+
+.role-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #64748b;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.role-btn.active {
+    background: white;
+    color: #2563eb; /* Blue text */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Inputs */
+.auth-form {
+    text-align: left;
+}
+
+.input-group {
+    margin-bottom: 1.25rem;
+}
+
+.input-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.5rem;
+}
+
+.input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icon {
+    position: absolute;
+    left: 12px;
+    color: #94a3b8;
+}
+
+.input-wrapper input {
+    width: 100%;
+    padding: 12px 12px 12px 40px; /* Left padding for icon */
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.input-wrapper input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Form Actions (Remember Me / Forgot PW) */
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+}
+
+.checkbox-container {
+    display: flex;
+    align-items: center;
+    color: #64748b;
+    cursor: pointer;
+}
+
+.checkbox-container input {
+    margin-right: 8px;
+}
+
+.forgot-link {
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+/* Submit Button */
+.submit-btn {
+    width: 100%;
+    background: #2563eb; /* Primary Blue */
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.submit-btn:hover {
+    background: #1d4ed8;
+}
+
+/* Footer */
+.auth-footer {
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+    color: #64748b;
+}
+
+.auth-footer a {
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+/* --------- Registration Page Specific --------- */
+
+/* Make the register card wider to fit 3 role cards */
+.register-card {
+    max-width: 800px; 
+}
+
+/* Role Selection Grid */
+.role-selection-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.role-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: white;
+}
+
+.role-card:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-2px);
+}
+
+.role-card.selected {
+    border-color: #3b82f6;
+    background-color: #eff6ff; /* Very light blue bg */
+    box-shadow: 0 0 0 1px #3b82f6;
+}
+
+/* Icons inside the role card */
+.role-icon {
+    color: #64748b;
+    margin-bottom: 0.75rem;
+}
+
+.role-card.selected .role-icon {
+    color: #2563eb;
+}
+
+.role-card h4 {
+    margin: 0;
+    font-size: 1rem;
+    color: #1e293b;
+}
+
+.role-desc {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin-top: 0.25rem;
+    margin-bottom: 1rem;
+}
+
+/* Custom Radio Circle at bottom of card */
+.role-radio {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #cbd5e1;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: auto; /* Pushes radio to bottom */
+}
+
+.role-card.selected .role-radio {
+    border-color: #2563eb;
+}
+
+.radio-inner {
+    width: 8px;
+    height: 8px;
+    background-color: #2563eb;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.role-card.selected .radio-inner {
+    opacity: 1;
+}
+
+/* Form Layout Helpers */
+.form-row {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.input-group.half {
+    flex: 1;
+}
+
+/* Input Styling Tweaks for Register */
+.input-group input {
+    background-color: white;
+    border: 1px solid #e2e8f0;
+    padding: 12px;
+}
+
+/* Responsive: Stack columns on small screens */
+@media (max-width: 600px) {
+    .role-selection-grid {
+        grid-template-columns: 1fr;
+    }
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+}

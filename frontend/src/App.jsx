@@ -12,8 +12,8 @@ import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
-import { Login } from './pages/Login';
-import { Register } from './pages/Register';
+import Login from './pages/authentication/Login.jsx';
+import Register from './pages/authentication/Register.jsx';
 
 function App() {
     const loginstatus = !!localStorage.getItem('token'); // check if token exists to determine login status
