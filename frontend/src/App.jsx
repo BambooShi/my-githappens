@@ -6,8 +6,12 @@ import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
 import TopBar from './components/layout/TopBar/TopBar.jsx'
 import { Home } from './pages/Home'
+import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
+import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
+import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
+import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 
@@ -31,7 +35,7 @@ function App() {
     >
         <Container size="lg" py="xl" sx={{ backgroundColor: '#f9f9f9' }}>
             <Stack spacing="lg">       {/* Arranges components vertically with large spacing */}
-                <TopBar user={user} loggedIn={loginstatus}></TopBar>
+                {/* <TopBar user={user} loggedIn={loginstatus}></TopBar> */}
 
                 <Routes>
                     <Route path="/" element={<Home />} />
@@ -40,6 +44,19 @@ function App() {
                     </Route>
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+        
+                    {/* Patient routes — wrapped by PatientLayout */}
+                    <Route path="/patient" element={<PatientLayout />}>
+                    {/* Default redirect: /patient -> /patient/dashboard */}
+                    <Route index element={<Navigate to="dashboard" replace />} />
+                    <Route path="dashboard" element={<PatientDashboard />} />
+                    </Route>
+
+                    {/* Doctor routes — wrapped by DoctorLayout */}
+                    <Route path="/doctor" element={<DoctorLayout />}>
+                      <Route index element={<Navigate to="dashboard" replace />} />
+                      <Route path="dashboard" element={<DoctorDashboard />} />
+                    </Route>
                 </Routes>
             </Stack>
         </Container>
