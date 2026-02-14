@@ -1,0 +1,65 @@
+.digitizationDropzone {
+  border: 2px dashed var(--mantine-color-gray-4);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mantine-color-gray-1) 50%, transparent);
+}
+
+.recentInitials {
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.recentInitialsBlue {
+  color: var(--mantine-color-blue-6);
+  background-color: var(--mantine-color-blue-1);
+}
+
+.recentInitialsViolet {
+  color: var(--mantine-color-violet-6);
+  background-color: var(--mantine-color-violet-1);
+}
+
+.recentInitialsRed {
+  color: var(--mantine-color-red-6);
+  background-color: var(--mantine-color-red-1);
+}
+
+.todoListStack {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.typeCol {
+  width: 20%;
+}
+
+.timeCol {
+  width: 14%;
+  white-space: nowrap;
+}
+
+.tableHeaderRow th {
+  padding-left: 30px;
+  padding-right: 30px;
+}
+
+.centerCol {
+  text-align: center;
+}
+
+.centerCol > * {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.nameGroup {
+  justify-content: center;
+}
+
+.actionGroup {
+  justify-content: center;
+}
