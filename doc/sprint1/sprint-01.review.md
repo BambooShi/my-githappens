@@ -1,6 +1,6 @@
 ## TEAM NAME: Git Happens
 
-## Iteration - Review & Retrospect
+## Iteration 1 - Review & Retrospect
 
  * When: Sun. Feb 15, 2026
  * Where: Online
