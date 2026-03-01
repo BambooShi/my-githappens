@@ -5,6 +5,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
 import TopBar from './components/layout/TopBar/TopBar.jsx'
+import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 import { Home } from './pages/Home'
 import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
@@ -42,23 +43,32 @@ function App() {
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
 
-                    <Route path="/nurse" element={<NurseLayout />}>
-                    {/* Default redirect: /nurse -> /nurse/dashboard */}
-                    <Route index element={<Navigate to="dashboard" replace />} />
-                    <Route path="dashboard" element={<NurseDashboard />} />
+                    {/*  Only be accessible by Nurse role  */}
+                    <Route element={<ProtectedRoute allowedRoles={['nurse']} />}>
+                      <Route path="/nurse" element={<NurseLayout />}>
+                      {/* Default redirect: /nurse -> /nurse/dashboard */}
+                      <Route index element={<Navigate to="dashboard" replace />} />
+                      <Route path="dashboard" element={<NurseDashboard />} />
+                      </Route>
                     </Route>
         
+                    {/*  Only be accessible by Patient role  */}
                     {/* Patient routes — wrapped by PatientLayout */}
-                    <Route path="/patient" element={<PatientLayout />}>
-                    {/* Default redirect: /patient -> /patient/dashboard */}
-                    <Route index element={<Navigate to="dashboard" replace />} />
-                    <Route path="dashboard" element={<PatientDashboard />} />
+                    <Route element={<ProtectedRoute allowedRoles={['patient']} />}>
+                      <Route path="/patient" element={<PatientLayout />}>
+                      {/* Default redirect: /patient -> /patient/dashboard */}
+                      <Route index element={<Navigate to="dashboard" replace />} />
+                      <Route path="dashboard" element={<PatientDashboard />} />
+                      </Route>
                     </Route>
 
+                    {/*  Only be accessible by Doctor role  */}
                     {/* Doctor routes — wrapped by DoctorLayout */}
-                    <Route path="/doctor" element={<DoctorLayout />}>
-                      <Route index element={<Navigate to="dashboard" replace />} />
-                      <Route path="dashboard" element={<DoctorDashboard />} />
+                    <Route element={<ProtectedRoute allowedRoles={['doctor']} />}>
+                      <Route path="/doctor" element={<DoctorLayout />}>
+                        <Route index element={<Navigate to="dashboard" replace />} />
+                        <Route path="dashboard" element={<DoctorDashboard />} />
+                      </Route>
                     </Route>
                 </Routes>
             </Stack>
