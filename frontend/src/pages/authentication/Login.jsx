@@ -106,7 +106,7 @@ const Login = () => {
                             <input type="checkbox" />
                             <span>Remember me</span>
                         </label>
-                        <a href="/" className="forgot-link">Forgot password?</a> {/* Placeholder link */}
+                        <a href="/forgotpassword" className="forgot-link">Forgot password?</a>
                     </div>
 
                     <button type="submit" className="submit-btn">Log In</button>

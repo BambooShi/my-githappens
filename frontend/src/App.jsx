@@ -14,6 +14,8 @@ import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
+import ForgotPassword from './pages/authentication/ForgotPassword.jsx';
+import ResetPasswordConfirm from './pages/authentication/ResetPasswordConfirm.jsx';
 
 function App() {
     const loginstatus = !!localStorage.getItem('token'); // check if token exists to determine login status
@@ -41,6 +43,8 @@ function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+                    <Route path="/forgotpassword" element={<ForgotPassword />} />
+                    <Route path="/reset-password/:uid/:token" element={<ResetPasswordConfirm />} />
 
                     <Route path="/nurse" element={<NurseLayout />}>
                     {/* Default redirect: /nurse -> /nurse/dashboard */}
