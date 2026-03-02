@@ -1,0 +1,38 @@
+.patientCard {
+  transition: all 0.2s ease;
+}
+
+.patientCard:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+.unassignedCard {
+  border-color: var(--mantine-color-yellow-3);
+  border-width: 2px;
+  background-color: var(--mantine-color-yellow-0);
+}
+
+.assignedDoctorBox {
+  background-color: var(--mantine-color-gray-1);
+  border-radius: var(--mantine-radius-md);
+  padding: 0.5rem;
+}
+
+.sectionDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .unassignedCard {
+    border-color: var(--mantine-color-yellow-8);
+    background-color: rgba(250, 176, 5, 0.05);
+  }
+
+  .assignedDoctorBox {
+    background-color: var(--mantine-color-dark-6);
+  }
+}

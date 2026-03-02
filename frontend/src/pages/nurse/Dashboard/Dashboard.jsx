@@ -170,7 +170,7 @@ export default function NurseDashboard() {
                   </Table.Td>
 
                   <Table.Td className={`${styles.statusCol} ${styles.centerCol}`}>
-                    <StatusPill status={row.status} />
+                    <StatusPill status={row.status} type="intake" />
                   </Table.Td>
 
                   <Table.Td className={styles.centerCol}>
