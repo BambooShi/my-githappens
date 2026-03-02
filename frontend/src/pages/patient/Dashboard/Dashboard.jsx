@@ -21,8 +21,11 @@ import {
   Textarea,
 } from '@mantine/core';
 
+// components
+import { PastAppointmentCard } from '../../../components/patient/AppointmentCards';
+import { DocumentCard } from '../../../components/patient/DocumentCards';
+
 export default function PatientDashboard() {
-    
   // ===== Data (demo, replace with API data later) =====================================
 
   const recentRows = [
@@ -55,12 +58,34 @@ export default function PatientDashboard() {
     },
   ];
 
+  // ===== Data (demo, replace with API data later) =====================================
+
+  const pastAppointments = [
+    { title: 'General Consultation', date: 'Oct 12, 2024', doctor: 'Andrew Williams', room: '402' },
+    { title: 'Psychiatric Evaluation', date: 'Aug 01, 2024', doctor: 'Anthony Walter', room: '102A' },
+    { title: 'Physical Therapy', date: 'May 29, 2024', doctor: 'Angela Warner', room: '304' },
+  ];
+
+  const essentialDocs = [
+    { title: 'Insurance ID Card', lines: ['Bluecross Shield', 'Expires 3/15/2025'] },
+    { title: 'Prescriptions', lines: ['Active: 3', 'Inactive: 2'] },
+    { title: 'Treatment Plans', lines: ['Active: 1', 'Inactive: 2'] },
+    { title: 'Voice Symptom Notes', lines: ['Notes Added: 38'] },
+  ];
+
   // ===== Page Sections =======================================================
   function ActionSection() {
     return (
       <Paper p="md" withBorder radius="md">
         <Title order={2}>Actions</Title>
-        <SimpleGrid cols={3}>
+        <SimpleGrid
+          cols={2}
+          spacing="md"
+          breakpoints={[
+            { maxWidth: 'md', cols: 1 },
+            { maxWidth: 'lg', cols: 2 },
+          ]}
+        >
           <Card shadow="sm" padding="lg" radius="md">
             <Title order={3}>
               Patient Check-In
@@ -69,12 +94,12 @@ export default function PatientDashboard() {
 
             <Button fullWidth color="blue">Check In</Button>
           </Card>
-          <Card shadow="sm" padding="lg" radius="md">
+          {/* <Card shadow="sm" padding="lg" radius="md">
             <Title order={3}>Add Document</Title>
             <Text size="sm">Records Added: 42</Text>
 
             <Button fullWidth color="blue">Add Document</Button>
-          </Card>
+          </Card> */}
           <Card shadow="sm" padding="lg" radius="md">
             <Title order={3}>Add Appointment</Title>
             <Text size="sm"> Next Appointment: Oct 12, 2024</Text>
@@ -92,7 +117,7 @@ export default function PatientDashboard() {
         <Title order={2} style={{ paddingLeft: 5, paddingTop: 5 }}> Voice Symptom Note</Title>
         <Card shadow="sm" padding="lg" radius="md">
           <Grid>
-            <Grid.Col span={5}> 
+            <Grid.Col span={{ base: 12, md: 5 }}> 
               <Text size="sm">Record your current health status</Text>
               <Button 
               fullWidth
@@ -107,7 +132,7 @@ export default function PatientDashboard() {
               AI will automatically transcribe and structure your notes.
             </Text>
           </Grid.Col>
-          <Grid.Col span={7}>
+          <Grid.Col span={{ base: 12, md: 7 }}>
             <Text size="sm" fs="italic" c="dimmed">
               Transcribed Text (Editable)
             </Text>
@@ -132,58 +157,27 @@ export default function PatientDashboard() {
         <Grid>
           <Grid.Col span={6}>
             <Title order={2}>Essential Documents</Title>
-            <SimpleGrid cols={1}>
-              <Card shadow="sm" padding="lg" radius="md">
-                <Title order={3}>Insurance ID Card</Title>
-                <Text>Bluecross Shield</Text>
-                <Text>Expires 3/15/2025</Text> 
-              </Card>
-              <Card shadow="sm" padding="lg" radius="md">
-                <Title order={3}>Prescriptions</Title>
-                  <Text>Active: 3</Text>
-                  <Text>Inactive: 2</Text>
-              </Card>
-              <Card shadow="sm" padding="lg" radius="md">
-                <Title order={3}>Treatment Plans</Title>
-                  <Text>Active: 1</Text>
-                  <Text>Inactive: 2</Text>
-              </Card>
-              <Card shadow="sm" padding="lg" radius="md">
-                <Title order={3}>Voice Symptom Notes</Title>
-                  <Text>Notes Added: 38</Text>
-              </Card>
-            </SimpleGrid>
-
-            <Button fullWidth color="blue">View All Documents</Button>
+            <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
+              View All
+            </Button>
+            <Stack gap="md">
+              {essentialDocs.map((doc, i) => (
+                <DocumentCard key={i} doc={doc} />
+              ))}
+            </Stack>
           </Grid.Col>
           
           <Grid.Col span={6}>
             <Title order={2}>Past Appointments</Title>
-            <Card shadow="sm" padding="lg" radius="md">
-              <Title order={3}>General Consultation</Title>
-              <Text>Oct 12, 2024</Text>
-              <Text>Dr. Andrew Williams</Text>
-              <Text>Room 402</Text>
-              <Button variant="filled" color="blue">View Appointment Notes</Button>
-            </Card>
+            <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
+              View All
+            </Button>
 
-            <Card shadow="sm" padding="lg" radius="md">
-              <Title order={3}>Psychiatric Evaluation</Title>
-              <Text>Aug 01, 2024</Text>
-              <Text>Dr. Anthony Walter</Text>
-              <Text>Room 102A</Text>
-              <Button variant="filled" color="blue">View Appointment Notes</Button>
-            </Card>
-
-            <Card shadow="sm" padding="lg" radius="md">
-              <Title order={3}>Physical Therapy</Title>
-              <Text>May 29, 2024</Text>
-              <Text>Dr. Angela Warner</Text>
-              <Text>Room 304</Text>
-              <Button variant="filled" color="blue">View Appointment Notes</Button>
-            </Card>
-
-            <Button fullWidth color="blue">View More</Button>
+            <Stack gap="md">
+              {pastAppointments.map((appt, i) => (
+                <PastAppointmentCard key={i} appointment={appt} />
+              ))}
+            </Stack>
           </Grid.Col>
         </Grid>
       </Paper>
@@ -193,17 +187,12 @@ export default function PatientDashboard() {
   // ===== Layout composition ======================================================
 
   return (
-    <Grid gutter="md">
-      <Grid.Col span={{ base: 12, lg: 8 }}>
-        <Stack gap="md">
-          <ActionSection />
-          <TranscribeSection />
-        </Stack>
-      </Grid.Col>
-
-      <Grid.Col span={{ base: 12, lg: 4 }}>
+    <Box mx="auto" w="100%" px="md">
+      <Stack gap="md">
+        <ActionSection />
+        <TranscribeSection />
         <DocumentSection />
-      </Grid.Col>
-    </Grid>
+      </Stack>
+    </Box>
   );
 }
