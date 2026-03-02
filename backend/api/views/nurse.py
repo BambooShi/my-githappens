@@ -9,7 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.utils import timezone
 from ..serializers import NurseTodoTaskSerializer
-from ..models.models import NurseTodoTask
+from ..models import NurseTodoTask
 
 
 class NurseTodoTaskViewSet(viewsets.ModelViewSet):

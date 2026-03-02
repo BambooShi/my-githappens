@@ -4,7 +4,7 @@ Handles serialization for nurse-specific features like todo tasks, patient assig
 """
 
 from rest_framework import serializers
-from ..models.models import NurseTodoTask
+from ..models import NurseTodoTask
 
 
 class NurseTodoTaskSerializer(serializers.ModelSerializer):
