@@ -34,7 +34,7 @@ import StatusPill from '../../../components/nurse/StatusPill.jsx';
 import TodoItem from '../../../components/nurse/TodoItem/TodoItem.jsx';
 import styles from './Dashboard.module.css';
 import { DropzoneButton } from '../../../components/ocr/DocUpload.jsx'
-import { getNurseTodos, createTodo, toggleTodoComplete, deleteTodo } from '../../../services/nurseService.js';
+import { getNurseTodos, createTodo, toggleTodoComplete, deleteTodo } from '../../../services';
 
 export default function NurseDashboard() {
     
