@@ -94,6 +94,50 @@ const mapQueueEntryToPatientCard = (entry, tags, localTriageNote = '') => ({
   tags,
 });
 
+// ===== Helper Components =====================================================
+// Helper Component to render a tag editor form and handle its state changes
+function TagEditor({ patientId, onAdd, onCancel }) {
+  // Local state: Typing here ONLY re-renders this tiny box.
+  // This prevents focus loss and massive dashboard lag.
+  const [tagName, setTagName] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const handleApply = () => {
+    if (!tagName.trim()) return;
+    onAdd(patientId, { name: tagName, notes: notes });
+    setTagName(''); // Clear local state after adding
+    setNotes('');
+  };
+
+  return (
+    <Stack gap="xs" p="sm" radius="md" bg="gray.0">
+      <TextInput
+        placeholder="Tag name (e.g., Diabetic)"
+        value={tagName}
+        onChange={(e) => setTagName(e.currentTarget.value)} // Safe: Local state
+        size="xs"
+        autoFocus // Works perfectly now because the parent is stable
+        onKeyDown={(e) => e.key === 'Enter' && handleApply()}
+      />
+      <Textarea
+        placeholder="Notes (optional)"
+        value={notes}
+        onChange={(e) => setNotes(e.currentTarget.value)}
+        size="xs"
+        minRows={1}
+      />
+      <Group gap="xs">
+        <Button size="xs" onClick={handleApply} leftSection={<IconPlus size={14} />}>
+          Add Tag
+        </Button>
+        <Button size="xs" variant="subtle" color="gray" onClick={onCancel}>
+          Cancel
+        </Button>
+      </Group>
+    </Stack>
+  );
+}
+
 export default function DailyQueue() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterTab, setFilterTab] = useState('all');
@@ -310,24 +354,22 @@ export default function DailyQueue() {
   };
 
   // Handle adding a tag to a patient in the queue
-  const handleAddTag = async (queueEntryId) => {
-    const formData = tagFormState[queueEntryId] || {};
-    if (!formData.tag || !formData.tag.trim()) return;
-
+  const handleAddTag = async (queueEntryId, tagData) => {
     setBusy(true);
     setErrorMessage('');
     try {
       await addPatientTag(queueEntryId, {
+        queue_entry: queueEntryId,
         tag_type: 'note',
-        label: formData.tag.trim(),
-        description: formData.notes ? formData.notes.trim() : '',
+        label: tagData.name.trim(),
+        description: tagData.notes ? tagData.notes.trim() : '',
         color: 'blue',
       });
-      setTagFormState((prev) => ({
-        ...prev,
-        [queueEntryId]: { tag: '', notes: '' },
-      }));
+
+      // Set to null to close tag form
       setEditingPatientId(null);
+
+      // Reload the queue to reflect changes
       await loadQueueData();
     } catch (error) {
       setErrorMessage(
@@ -553,41 +595,11 @@ export default function DailyQueue() {
 
                 {/* Add New Tag Form */}
                 {editingPatientId === patient.id && (
-                  <Stack gap="xs" p="sm" radius="md" bg="gray.0">
-                    <TextInput
-                      key={`tag-input-${patient.id}`}
-                      placeholder="Tag name (e.g., Diabetic, Allergy Alert)"
-                      value={tagFormState[patient.id]?.tag || ''}
-                      onChange={(event) => setTagFormState((prev) => ({
-                        ...prev,
-                        [patient.id]: { ...(prev[patient.id] || {}), tag: event.currentTarget.value },
-                      }))}
-                      size="xs"
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') handleAddTag(patient.id);
-                      }}
-                      autoFocus
-                    />
-                    <Textarea
-                      placeholder="Notes (optional)"
-                      value={tagFormState[patient.id]?.notes || ''}
-                      onChange={(event) => setTagFormState((prev) => ({
-                        ...prev,
-                        [patient.id]: { ...(prev[patient.id] || {}), notes: event.currentTarget.value },
-                      }))}
-                      size="xs"
-                      minRows={1}
-                    />
-                    <Group gap="xs">
-                      <Button
-                        size="xs"
-                        onClick={() => handleAddTag(patient.id)}
-                        leftSection={<IconPlus size={14} />}
-                      >
-                        Add Tag
-                      </Button>
-                    </Group>
-                  </Stack>
+                  <TagEditor 
+                    patientId={patient.id} 
+                    onAdd={handleAddTag} 
+                    onCancel={() => setEditingPatientId(null)} 
+                  />
                 )}
               </Box>
             </Stack>
