@@ -13,6 +13,7 @@ from .patient import DailyQueueEntry
 class NurseNote(models.Model):
     """
     Notes added by nurses about a patient's queue entry.
+    For triage feature in future.
     Separate from tags for more detailed observations and triage information.
     """
     queue_entry = models.ForeignKey(

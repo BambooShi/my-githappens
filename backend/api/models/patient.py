@@ -9,6 +9,11 @@ from django.utils import timezone
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 
+def get_today():
+    """Return today's date (for DateField defaults)."""
+    return timezone.now().date()
+
+
 class PatientProfile(models.Model):
     """
     Extended profile for patients beyond CustomUser.
@@ -117,7 +122,7 @@ class DailyQueueEntry(models.Model):
     )
     
     # Visit information
-    visit_date = models.DateField(default=timezone.now)
+    visit_date = models.DateField(default=get_today)
     check_in_time = models.DateTimeField(default=timezone.now)
     chief_complaint = models.TextField(
         help_text="Patient's main reason for visit"
