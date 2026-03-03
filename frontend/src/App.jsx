@@ -6,6 +6,7 @@ import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
 import { Home } from './pages/Home'
 import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
+import PatientProfile from './pages/patient/Profile/PatientProfile.jsx';
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
@@ -54,7 +55,9 @@ function App() {
                     {/* Default redirect: /patient -> /patient/dashboard */}
                     <Route index element={<Navigate to="dashboard" replace />} />
                     <Route path="dashboard" element={<PatientDashboard />} />
+                    <Route path="profile" element={<PatientProfile />} />
                     </Route>
+
 
                     {/* Doctor routes — wrapped by DoctorLayout */}
                     <Route path="/doctor" element={<DoctorLayout />}>
