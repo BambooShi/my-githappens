@@ -28,6 +28,7 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
     """
     queryset = PatientProfile.objects.all()
     permission_classes = [IsAuthenticated]
+    lookup_field = 'user_id'
     
     def get_serializer_class(self):
         """
@@ -46,7 +47,7 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
         
     def perform_update(self, serializer):
         """
-        Allows updates if the user is authenicated.
+        Allows updates if the user is authenticated.
         """
         return serializer.save()
     

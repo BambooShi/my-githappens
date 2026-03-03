@@ -1,5 +1,6 @@
 import './App.css';
 import '@mantine/core/styles.css';
+import Cookies from 'js-cookie';
 
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
@@ -21,7 +22,8 @@ function App() {
   useEffect(() => {
     const checkAuth = async () => {
         try {
-            const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`);
+            const token = Cookies.get('accessToken');
+            const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`, { headers: { Authorization: `Bearer ${token}` } });
             if (res.ok) {
                 const data = await res.json();
                 setRole(data.role); // Logged in!

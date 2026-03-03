@@ -129,7 +129,7 @@ export default function PatientProfilePage() {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 
-                const fetchedId = userRes.data.id;
+                const fetchedId = userRes.data.user_id;
                 setUserId(fetchedId);
 
                 // 2. Try to fetch the specific Patient Profile
@@ -149,7 +149,7 @@ export default function PatientProfilePage() {
                 }
             } catch (err) {
                 console.error("Fetch Error:", err);
-                setError(err.response?.data?.detail || "Failed to load profile data.");
+                setError(err.data  || "Failed to load profile data.");
             } finally {
                 setLoading(false);
             }
