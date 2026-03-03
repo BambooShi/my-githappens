@@ -1,20 +1,29 @@
 import React, { useState, useEffect } from 'react';
+import Cookies from 'js-cookie';
 import axios from 'axios';
 
 const PatientProfile = () => {
     const [patient, setPatient] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [id, setId] = useState(0); 
+    const [id, setId] = useState(0); // Placeholder for patient ID, replace with actual logic to get patient ID
 
     useEffect(() => {
-        const patientIdFromStorage = localStorage.getItem('id');
-        if (patientIdFromStorage) {
-            setId(patientIdFromStorage);
-        }
         const fetchPatientProfile = async () => {
             try {
-                const response = await axios.get(`/api/patients/${id}`);
+                const token = Cookies.get('accessToken'); // Get token from cookie
+
+                const userResponse = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const userData = userResponse.data;
+                const fetchedId = userData.user_id; // Assuming the /me/ endpoint returns the user's ID
+                setId(fetchedId); 
+
+                const response = await axios.get(`/api/patients/${fetchedId}`, {  
+                        headers: { Authorization: `Bearer ${token}` }
+                });
+
                 setPatient(response.data);
                 setError(null);
             } catch (err) {

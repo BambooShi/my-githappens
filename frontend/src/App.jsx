@@ -1,6 +1,7 @@
 import './App.css';
 import '@mantine/core/styles.css';
 
+import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
@@ -17,12 +18,21 @@ import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 
 function App() {
-  const loginstatus = !!localStorage.getItem('token'); // check if token exists to determine login status
-  const user = {
-    username: localStorage.getItem('username'),
-    station: localStorage.getItem('station') || 'Station 4 - ER', // Placeholder, ideally this would come from user data
-    avatar: '', // Assuming you store avatar URL in localStorage
-  };
+  useEffect(() => {
+    const checkAuth = async () => {
+        try {
+            const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`);
+            if (res.ok) {
+                const data = await res.json();
+                setRole(data.role); // Logged in!
+            }
+        } catch (e) {
+            // Not logged in, redirect to login page
+            navigate('/login');
+        }
+    };
+    checkAuth();
+  }, []);
 
   return (
     <MantineProvider 
