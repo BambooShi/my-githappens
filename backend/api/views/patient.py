@@ -14,7 +14,7 @@ from ..serializers import (
 )
 
 
-class PatientProfileViewSet(viewsets.ReadOnlyModelViewSet):
+class PatientProfileViewSet(viewsets.ModelViewSet):
     """
     ViewSet for searching and viewing patient profiles.
     Used by nurses to find existing patients during check-in.
@@ -23,6 +23,8 @@ class PatientProfileViewSet(viewsets.ReadOnlyModelViewSet):
     - GET /api/patients/ - List all patients
     - GET /api/patients/?search=john - Search by name or MRN
     - GET /api/patients/{id}/ - Retrieve patient details
+    - POST /api/patients/ - Create new patient profile (linked to authenticated user)
+    - PUT /api/patients/{id}/ - Update patient profile (only if authenticated)
     """
     queryset = PatientProfile.objects.all()
     permission_classes = [IsAuthenticated]
@@ -34,6 +36,19 @@ class PatientProfileViewSet(viewsets.ReadOnlyModelViewSet):
         if self.action in ['list']:  # Only use search serializer for list endpoint
             return PatientSearchSerializer
         return PatientProfileSerializer  # else, use full serializer for detail view for given id
+    
+    def perform_create(self, serializer):
+        """
+        When a user POSTS a new profile, automatically link it 
+        to their authenticated User account.
+        """
+        serializer.save(user=self.request.user)
+        
+    def perform_update(self, serializer):
+        """
+        Allows updates if the user is authenicated.
+        """
+        return serializer.save()
     
     def get_queryset(self):
         """
