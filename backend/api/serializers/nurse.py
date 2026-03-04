@@ -14,7 +14,6 @@ class NurseTodoTaskSerializer(serializers.ModelSerializer):
     """
     # Grabs the nurse's username through the foreign key relationship, 
     # for displaying purpose in frontend.
-    # TODO: can change to getting the nurse's full name instead
     nurse_username = serializers.ReadOnlyField(source='nurse.username')
     
     class Meta:

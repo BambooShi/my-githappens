@@ -15,7 +15,15 @@ from ..models import NurseTodoTask
 class NurseTodoTaskViewSet(viewsets.ModelViewSet):
     """
     ViewSet (Business Logic) for nurse todo tasks.
-    Provides: list, create, retrieve, update, partial_update, destroy
+    Endpoints:
+    - GET /api/nurse/todos/ - List all todos for the logged-in nurse
+    - POST /api/nurse/todos/ - Create a new todo for the logged-in nurse
+    - GET /api/nurse/todos/{id}/ - Retrieve a specific todo belonging to the nurse
+    - PATCH /api/nurse/todos/{id}/ - Update a specific todo belonging to the nurse
+    - DELETE /api/nurse/todos/{id}/ - Delete a specific todo belonging to the nurse
+    - POST /api/nurse/todos/{id}/toggle_complete/ - Toggle completion status of a todo
+    - GET /api/nurse/todos/active/ - List only active (not completed) todos
+    - GET /api/nurse/todos/completed/ - List only completed todos
     """
     serializer_class = NurseTodoTaskSerializer
     permission_classes = [IsAuthenticated]

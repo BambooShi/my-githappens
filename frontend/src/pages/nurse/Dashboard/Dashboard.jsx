@@ -36,6 +36,33 @@ import styles from './Dashboard.module.css';
 import { DropzoneButton } from '../../../components/ocr/DocUpload.jsx'
 import { getNurseTodos, createTodo, toggleTodoComplete, deleteTodo } from '../../../services';
 
+// ===== Helper function ========================================================
+/**
+ * Design Pattern - Adapter Pattern:
+ * Converts a backend todo object into the UI todo shape used by components.
+ * (Not conventional like in OOP, but serves the same purpose of decoupling two 
+ * different data models.)
+ *
+ * Why this was used:
+ * Keeps API field names (task_description, patient_name, completed)
+ * out of rendering logic.
+ *
+ * Problem it solves:
+ * Prevents tight coupling between backend DTOs and UI models.
+ *
+ * Extensibility/Maintainability impact:
+ * If the API contract changes, can update this adapter once instead of
+ * changing mapping code in multiple handlers/components.
+ */
+export const toUiTodo = (apiTodo) => ({
+  id: apiTodo.id,
+  label: apiTodo.task_description,
+  note: apiTodo.note || '',
+  patientName: apiTodo.patient_name,
+  patientRoom: apiTodo.patient_room,
+  done: apiTodo.completed,
+})
+
 export default function NurseDashboard() {
     
   // ===== Data (demo, replace with API data later) =====================================
@@ -97,14 +124,8 @@ export default function NurseDashboard() {
       setLoading(true);
       const response = await getNurseTodos();
       // Transform each todo from backend data to match UI format
-      const transformedTodos = response.data.map(todo => ({
-        id: todo.id,
-        label: todo.task_description,
-        note: todo.note || '',
-        patientName: todo.patient_name,
-        patientRoom: todo.patient_room,
-        done: todo.completed,
-      }));
+      // Use the adapter function toUiTodo on each item in the response
+      const transformedTodos = response.data.map(toUiTodo);
       setTodos(transformedTodos);
     } catch (error) {
       console.error('Failed to fetch todos:', error);
@@ -139,15 +160,8 @@ export default function NurseDashboard() {
     try {
       const response = await createTodo(newTask);
       
-      // Add new task to UI
-      const newTodo = {
-        id: response.data.id,
-        label: response.data.task_description,
-        note: response.data.note || '',
-        patientName: response.data.patient_name,
-        patientRoom: response.data.patient_room,
-        done: false,
-      };
+      // Add new task to UI (using the adapter to convert from backend format to UI format)
+      const newTodo = toUiTodo(response.data);
       
       setTodos((prev) => [newTodo, ...prev]);
       
