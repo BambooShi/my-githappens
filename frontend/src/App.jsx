@@ -3,6 +3,7 @@ import '@mantine/core/styles.css';
 import Cookies from 'js-cookie';
 
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
@@ -21,6 +22,8 @@ import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 
 function App() {
+  const navigate = useNavigate();
+
   useEffect(() => {
     const checkAuth = async () => {
         try {
