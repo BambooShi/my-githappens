@@ -1,6 +1,8 @@
 import './App.css';
 import '@mantine/core/styles.css';
+import Cookies from 'js-cookie';
 
+import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 
@@ -8,8 +10,10 @@ import TopBar from './components/layout/TopBar/TopBar.jsx'
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 import { Home } from './pages/Home'
 import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
+import PatientProfile from './pages/patient/Profile/PatientProfile.jsx';
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
+import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
@@ -17,12 +21,22 @@ import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 
 function App() {
-    const loginstatus = !!localStorage.getItem('token'); // check if token exists to determine login status
-    const user = {
-        username: localStorage.getItem('username'),
-        station: localStorage.getItem('station') || 'Station 4 - ER', // Placeholder, ideally this would come from user data
-        avatar: '', // Assuming you store avatar URL in localStorage
+  useEffect(() => {
+    const checkAuth = async () => {
+        try {
+            const token = Cookies.get('accessToken');
+            const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`, { headers: { Authorization: `Bearer ${token}` } });
+            if (res.ok) {
+                const data = await res.json();
+                setRole(data.role); // Logged in!
+            }
+        } catch (e) {
+            // Not logged in, redirect to login page
+            navigate('/login');
+        }
     };
+    checkAuth();
+  }, []);
 
   return (
     <MantineProvider 
@@ -46,9 +60,10 @@ function App() {
                     {/*  Only be accessible by Nurse role  */}
                     <Route element={<ProtectedRoute allowedRoles={['nurse']} />}>
                       <Route path="/nurse" element={<NurseLayout />}>
-                      {/* Default redirect: /nurse -> /nurse/dashboard */}
-                      <Route index element={<Navigate to="dashboard" replace />} />
-                      <Route path="dashboard" element={<NurseDashboard />} />
+                        {/* Default redirect: /nurse -> /nurse/dashboard */}
+                        <Route index element={<Navigate to="dashboard" replace />} />
+                        <Route path="dashboard" element={<NurseDashboard />} />
+                        <Route path="daily-queue" element={<DailyQueue />} />
                       </Route>
                     </Route>
         
@@ -56,11 +71,13 @@ function App() {
                     {/* Patient routes — wrapped by PatientLayout */}
                     <Route element={<ProtectedRoute allowedRoles={['patient']} />}>
                       <Route path="/patient" element={<PatientLayout />}>
-                      {/* Default redirect: /patient -> /patient/dashboard */}
-                      <Route index element={<Navigate to="dashboard" replace />} />
-                      <Route path="dashboard" element={<PatientDashboard />} />
+                        {/* Default redirect: /patient -> /patient/dashboard */}
+                        <Route index element={<Navigate to="dashboard" replace />} />
+                        <Route path="dashboard" element={<PatientDashboard />} />
+                        <Route path="profile" element={<PatientProfile />} />
                       </Route>
                     </Route>
+
 
                     {/*  Only be accessible by Doctor role  */}
                     {/* Doctor routes — wrapped by DoctorLayout */}

@@ -1,2 +1,22 @@
-# to export all models for easier imports
-from .models import CustomUser
+"""
+Models Package
+Exports all models for easier imports throughout the API.
+
+Import examples:
+  from api.models import CustomUser, DailyQueueEntry, PatientProfile
+"""
+
+from .user import CustomUser
+from .patient import PatientProfile, DailyQueueEntry, PatientTag
+from .nurse import NurseNote
+from .assignment import AssignmentHistory, DoctorAvailability
+
+__all__ = [
+    'CustomUser',
+    'PatientProfile',
+    'DailyQueueEntry',
+    'PatientTag',
+    'NurseNote',
+    'AssignmentHistory',
+    'DoctorAvailability',
+]

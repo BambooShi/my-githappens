@@ -1,10 +1,10 @@
 from django.contrib.auth import get_user_model
 from rest_framework import generics
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
-from ..serializers import CustomTokenObtainPairSerializer, RegisterSerializer
+from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
 
 User = get_user_model()
@@ -28,3 +28,14 @@ def upload_file(request):
     return Response({
         'text': text,
     }, status=201)
+    
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_current_user(request):
+    user = request.user
+    # Return the user ID and their associated patient profile ID
+    return Response({
+        'user_id': user.id,
+        'username': user.username,
+        'role': user.role,
+    })

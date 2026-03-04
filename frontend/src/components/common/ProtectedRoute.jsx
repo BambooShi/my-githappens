@@ -1,8 +1,9 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import Cookies from 'js-cookie';
 
 const ProtectedRoute = ({ allowedRoles }) => {
-    const token = localStorage.getItem('token');
-    const userRole = localStorage.getItem('role'); 
+    const token = Cookies.get('accessToken');
+    const userRole = Cookies.get('userRole');
 
     if (!token) {
         return <Navigate to="/login" replace />;
