@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { IconCloudUpload, IconDownload, IconX } from "@tabler/icons-react";
+import { IconCloudUpload, IconDownload, IconX, IconCheck, IconAlertCircle } from "@tabler/icons-react";
 import {
   Button,
   Group,
@@ -11,7 +11,6 @@ import {
   Alert,
 } from "@mantine/core";
 import { Dropzone, MIME_TYPES } from "@mantine/dropzone";
-import { IconCheck } from "@tabler/icons-react";
 
 import classes from "./DropzoneButton.module.css";
 import { uploadFile } from "../../services/api";
@@ -24,6 +23,8 @@ export function DropzoneButton() {
   const [editableText, setEditableText] = useState("");
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showReject, setShowReject] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleUpload = async (files) => {
     try {
@@ -41,6 +42,26 @@ export function DropzoneButton() {
     }
   };
 
+  const handleReject = (files) => {
+    const file = files[0];
+    const error = file.errors[0];
+
+    let message = "Invalid file.";
+    if (error.code === "file-too-large") {
+      message = "File is too large. Please keep it under 30MB.";
+    } else if (error.code === "file-invalid-type") {
+      message = "Invalid file type. Please upload a PDF, PNG, or JPEG.";
+    }
+
+    setErrorMessage(message);
+    setShowReject(true);
+
+    setTimeout(() => {
+      setShowReject(false);
+      setErrorMessage("");
+    }, 2500);
+  };
+
   const handleConfirm = () => {
     setShowSuccess(true);
     setTimeout(() => setShowSuccess(false), 2000);
@@ -50,12 +71,26 @@ export function DropzoneButton() {
 
   return (
     <div className={classes.wrapper}>
+      {showReject && (
+        <Alert
+          icon={<IconAlertCircle size={16} />} 
+          title="Upload Rejected"
+          color="red"
+          mb="md"
+          withCloseButton
+          onClose={() => setShowReject(false)}
+        >
+          {errorMessage}
+        </Alert>
+      )}
       {showSuccess && (
         <Alert
           icon={<IconCheck size={16} />}
           title="Success"
           color="green"
           mb="md"
+          withCloseButton
+          onClose={() => setShowSuccess(false)}
         >
           Successfully added note
         </Alert>
@@ -63,6 +98,7 @@ export function DropzoneButton() {
       <Dropzone
         openRef={openRef}
         onDrop={handleUpload}
+        onReject={(files) => handleReject(files)}
         className={classes.dropzone}
         radius="md"
         accept={[MIME_TYPES.pdf, MIME_TYPES.png, MIME_TYPES.jpeg]}
@@ -150,7 +186,7 @@ export function DropzoneButton() {
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            marginBottom: "24px", 
+            marginBottom: "24px",
           }}
         >
           <Textarea
