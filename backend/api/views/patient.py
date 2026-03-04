@@ -6,6 +6,7 @@ Business logic for patient profile viewing and search.
 from django.db.models import Q
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 
 from ..models import PatientProfile
 from ..serializers import (
@@ -24,7 +25,7 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
     - GET /api/patients/?search=john - Search by name or MRN
     - GET /api/patients/{id}/ - Retrieve patient details
     - POST /api/patients/ - Create new patient profile (linked to authenticated user)
-    - PUT /api/patients/{id}/ - Update patient profile (only if authenticated)
+    - PUT /api/patients/{id}/ - Update patient profile (only if authenticated as a nurse or a doctor)
     """
     queryset = PatientProfile.objects.all()
     permission_classes = [IsAuthenticated]
@@ -47,9 +48,13 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
         
     def perform_update(self, serializer):
         """
-        Allows updates if the user is authenticated.
+        Allows updates if the user is authenticated as a nurse or a doctor.
         """
-        return serializer.save()
+        if self.request.user.role in ['nurse', 'doctor']:
+            serializer.save()
+        else:
+            # if the patient sent that request, they need to send a request to a nurse role to update their profile -- maybe implemented in the future
+            raise PermissionDenied("Only nurses or doctors can update patient profiles.")
     
     def get_queryset(self):
         """

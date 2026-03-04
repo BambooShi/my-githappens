@@ -3,6 +3,8 @@ Patient Serializers
 Handles serialization for patient profile data only.
 """
 
+import uuid
+
 from rest_framework import serializers
 
 from ..models import PatientProfile
@@ -14,6 +16,7 @@ class PatientProfileSerializer(serializers.ModelSerializer):
     Full patient medical and demographic data.
     """
     patient_name = serializers.CharField(source='user.get_full_name', read_only=True)
+    medical_record_number = serializers.CharField(required=False, read_only=True)
     
     class Meta:
         model = PatientProfile
@@ -28,6 +31,17 @@ class PatientProfileSerializer(serializers.ModelSerializer):
             'current_medications'
         ]
         read_only_fields = ['id', 'patient_name']
+        
+    def create(self, validated_data):
+        """
+        Generate a unique MRN if it doesn't exist before saving to the DB.
+        """
+        if not validated_data.get('medical_record_number'):
+            # Example Format: MRN-A1B2-C3D4
+            unique_id = uuid.uuid4().hex[:8].upper()
+            validated_data['medical_record_number'] = f"MRN-{unique_id[:4]}-{unique_id[4:]}"
+            
+        return super().create(validated_data)
 
 
 class PatientSearchSerializer(serializers.ModelSerializer):
