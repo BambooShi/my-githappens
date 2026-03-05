@@ -44,8 +44,33 @@ class PatientTagSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):
         """
-        Auto-assign created_by to the logged-in nurse.
+        Check-first tag creation: reactivate existing soft-deleted tags 
+        instead of creating duplicates.
+        
+        When a nurse removes a tag (is_active=False) and re-adds it:
+        - If the tag already exists for this queue entry: set is_active=True
+        - If the tag is new: create a new entry
+        
+        This prevents duplicate records and preserves the is_active history toggle.
+        Auto-assigns created_by to the logged-in nurse.
         """
+        queue_entry = validated_data.get('queue_entry')
+        label = validated_data.get('label')
+        
+        # Check if tag with same label already exists for this queue entry
+        existing_tag = PatientTag.objects.filter(
+            queue_entry=queue_entry,
+            label=label
+        ).first()
+        
+        if existing_tag:
+            # Reactivate if soft-deleted, otherwise return as-is
+            if not existing_tag.is_active:
+                existing_tag.is_active = True
+                existing_tag.save()
+            return existing_tag
+        
+        # Create new tag if doesn't exist
         request = self.context.get('request')
         if request and hasattr(request, 'user'):
             validated_data['created_by'] = request.user
@@ -159,7 +184,7 @@ class DailyQueueEntryCreateSerializer(serializers.ModelSerializer):
 class DailyQueueEntryListSerializer(serializers.ModelSerializer):
     """
     Serializer for displaying queue entries in list view.
-    Includes patient info, status, priority, and assignment details.
+    Includes patient info, status, priority, assignment details, and active tags.
     Automatically sorted by priority (highest first) via model Meta.
     """
     patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
@@ -183,6 +208,7 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
     )
     wait_time_minutes = serializers.SerializerMethodField()
     triage_notes = serializers.SerializerMethodField()
+    tags = serializers.SerializerMethodField()
     
     class Meta:
         model = DailyQueueEntry
@@ -209,6 +235,7 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
             'wait_time_minutes',
             'room_number',
             'bed_number',
+            'tags',
             'created_at'
         ]
         read_only_fields = fields
@@ -228,6 +255,15 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
         """
         triage_note = obj.nurse_notes.filter(note_type='triage').first()
         return triage_note.note if triage_note else None
+    
+    def get_tags(self, obj):
+        """
+        Get all active tags for this queue entry using reverse 
+        relationship to PatientTag.
+        Returns serialized tag data with label, description, color, etc.
+        """
+        active_tags = obj.tags.filter(is_active=True)
+        return PatientTagSerializer(active_tags, many=True).data
 
 
 class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
@@ -379,13 +415,17 @@ class DailyQueueEntryUpdateSerializer(serializers.ModelSerializer):
         """
         Update queue entry priority and/or status.
         Optionally creates AssignmentHistory if priority changes.
+        Handles doctor availability when patient is discharged (status='completed' or 'cancelled').
         """
         old_priority = instance.priority
         new_priority = validated_data.get('priority', old_priority)
         
+        old_status = instance.status
+        new_status = validated_data.get('status', old_status)
+        
         instance.chief_complaint = validated_data.get('chief_complaint', instance.chief_complaint)
         instance.priority = new_priority
-        instance.status = validated_data.get('status', instance.status)
+        instance.status = new_status
         instance.save()
         
         # Record priority change in history if it changed
@@ -398,6 +438,17 @@ class DailyQueueEntryUpdateSerializer(serializers.ModelSerializer):
                 changed_by=self.context['request'].user,
                 reason=f"Priority updated from {old_priority} to {new_priority}"
             )
+        
+        # Clear doctor availability when patient is discharged or cancelled
+        if new_status in ['completed', 'cancelled'] and old_status not in ['completed', 'cancelled']:
+            if instance.assigned_doctor:
+                today = timezone.now().date()
+                DoctorAvailability.objects.filter(
+                    doctor=instance.assigned_doctor,
+                    date=today
+                ).update(
+                    current_patients=F('current_patients') - 1
+                )
         
         return instance
 
