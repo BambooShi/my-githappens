@@ -23,11 +23,13 @@ const Login = () => {
 
             if (response.ok) {
                 // Get user details from your new /me/ endpoint
-                const token = Cookies.get('accessToken'); // Get token from cookie
+                const token = data.access; // Assuming your backend returns the token in this field
                 const userResponse = await fetch(`${import.meta.env.VITE_API_URL}/me/`,
                     { headers: { Authorization: `Bearer ${token}` } } // Important for cookies
                 );
                 const userData = await userResponse.json();
+
+                console.log("Login - User Data:", userData); // Debugging
 
                 // Set your React State
                 setRole(userData.role); 

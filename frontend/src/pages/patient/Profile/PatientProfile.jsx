@@ -10,6 +10,7 @@ export default function PatientProfilePage() {
     // Data State
     const [patient, setPatient] = useState({
         date_of_birth: '',
+        name: '',
         gender: '',
         address: '',
         phone_number: '',
@@ -110,7 +111,7 @@ export default function PatientProfilePage() {
         }
     };
 
-    if (loading) return <Container mt="xl" textAlign="center"><Loader size="xl" /></Container>;
+    if (loading) return <Container mt="xl" textalign="center"><Loader size="xl" /></Container>;
 
     return (
         <Container size="sm" py="xl">
@@ -131,6 +132,14 @@ export default function PatientProfilePage() {
                                 name="medical_record_number"
                                 value={patient.medical_record_number || 'Will be auto-generated upon submission -- refresh after saving to see it here'}
                                 readOnly
+                            />
+
+                            <TextInput
+                                label="Full Name"
+                                name="full_name"
+                                value={patient.patient_name || ''}
+                                onChange={handleChange}
+                                readOnly={!isCreateMode && !isEditing}
                             />
 
                             <Text weight={700} size="lg" mt="md">Demographics</Text>

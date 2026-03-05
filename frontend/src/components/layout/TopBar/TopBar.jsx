@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { use } from 'react';
+import Cookies from 'js-cookie';
 import {
   Group,
   ActionIcon,
@@ -12,6 +13,7 @@ import {
 import { useMantineColorScheme } from '@mantine/core';
 import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross } from '@tabler/icons-react';
 import styles from './TopBar.module.css';
+import { useNavigate } from 'react-router-dom';
 
 /**
  * TopBar
@@ -26,6 +28,13 @@ import styles from './TopBar.module.css';
 export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, RN', station = 'Station 4 – ER' }) {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const toggleScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
+
+  const navigate = useNavigate();
+  const userRole = Cookies.get('userRole'); // Get user role from cookie
+
+  function navigateToProfile() {
+    navigate(`/${userRole}/profile`);
+  }
 
     return (
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
@@ -81,6 +90,7 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
                     aria-label="Open profile menu"
                     radius="xl"
                     className={styles.avatarAction}
+                    onClick={navigateToProfile}
                 >
                     <Avatar
                         size={28}

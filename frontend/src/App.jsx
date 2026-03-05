@@ -79,8 +79,7 @@ function App() {
                         <Route path="dashboard" element={<PatientDashboard />} />
                         <Route path="profile" element={<PatientProfile />} />
                       </Route>
-                    </Route>
-
+                    </Route>  
 
                     {/*  Only be accessible by Doctor role  */}
                     {/* Doctor routes — wrapped by DoctorLayout */}
