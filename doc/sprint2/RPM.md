@@ -10,7 +10,7 @@ Finish login authentication for different roles (doctor, patient, nurse)
 Reset password 
 Finish OCR implementation + autofill for nurse document upload where nurse can verify auto-populated text fields before saving to a user’s profile in the database
 Implement dashboards functions 
-Nurse to-do lists
+Complete Nurse to-do lists to enable shift tasks tracking and management
 Patient List for Doctors
 Patient Review for Doctors
 UI components fix for home/dashboard pages for each user role (patient, doctor, nurse)
@@ -34,6 +34,12 @@ Autofill populated boxes that are user editable and has user review before savin
 Text fields in Doctor, Nurse, and Patient pages can be completed using speech
 Capable of transcribing natural language
 Accurate transcription of medical terms/numeral parsing is a bonus metric
+### Nurse Todo System:
+Nurses can create task items with descriptions and optional notes
+Tasks can be linked to specific patients by name and room number
+Task completion can be toggled with visual feedback
+Task counter displays remaining incomplete tasks
+Tasks are automatically associated with the logged-in nurse
 
 # Release Scope
 Outline what is included in and excluded from the release, detailing key features or improvements, bug fixes, non-functional requirements, etc.
@@ -55,7 +61,13 @@ Key feature: Pop-up of sectioned auto-filled data that user can review and edit 
 Nurse-specific feature:
 Document upload
 Autofill confirmation
-Todo list function (backend)
+Nurse Shift Todo List System
+- Task creation
+- Toggle task completion status
+- Delete tasks
+Task list sidebar in nurse dashboard with real-time updates
+Modal form for adding new tasks with validation
+Adapter pattern for data transformation between API and UI
 Flag patients
 Night Mode
 Users can toggle between light mode/night mode for dashboard & login UI
