@@ -10,8 +10,10 @@ import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
+import NursePatients from './pages/nurse/Patients/Patients.jsx';
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
+import DoctorPatients from './pages/doctor/Patients/Patients.jsx';
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 
@@ -46,6 +48,7 @@ function App() {
                     {/* Default redirect: /nurse -> /nurse/dashboard */}
                     <Route index element={<Navigate to="dashboard" replace />} />
                     <Route path="dashboard" element={<NurseDashboard />} />
+                    <Route path="patients" element={<NursePatients />} />
                     </Route>
         
                     {/* Patient routes — wrapped by PatientLayout */}
@@ -59,6 +62,7 @@ function App() {
                     <Route path="/doctor" element={<DoctorLayout />}>
                       <Route index element={<Navigate to="dashboard" replace />} />
                       <Route path="dashboard" element={<DoctorDashboard />} />
+                      <Route path="patients" element={<DoctorPatients />} />
                     </Route>
                 </Routes>
             </Stack>
