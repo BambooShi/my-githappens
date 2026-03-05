@@ -34,8 +34,7 @@ function App() {
                 setRole(data.role); // Logged in!
             }
         } catch (e) {
-            // Not logged in, redirect to login page
-            navigate('/login');
+            // Not logged in, but we want to allow access to home page, so do nothing here
         }
     };
     checkAuth();

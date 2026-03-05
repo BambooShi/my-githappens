@@ -32,6 +32,10 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
   const navigate = useNavigate();
   const userRole = Cookies.get('userRole'); // Get user role from cookie
 
+  function navigateToHome() {
+    navigate('/');
+  }
+
   function navigateToProfile() {
     navigate(`/${userRole}/profile`);
   }
@@ -39,7 +43,7 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
     return (
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
         {/* Left: Logo and brand name */}
-        <Group gap="xs" wrap="nowrap" className={styles.logoGroup}>
+        <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }}>
             <ThemeIcon variant="light" color="blue" radius="md" size="lg">
             <IconMedicalCross size={20} />
             </ThemeIcon>
