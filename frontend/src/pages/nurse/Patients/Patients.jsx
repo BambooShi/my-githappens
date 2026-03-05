@@ -16,12 +16,12 @@ import {
 } from '@mantine/core';
 import { IconEye, IconPlus } from '@tabler/icons-react';
 import StatusPill from '../../../components/nurse/StatusPill.jsx';
-// import {
-//   getPatientDirectoryEntries,
-//   createPatientDirectoryEntry,
-//   updatePatientDirectoryEntry,
-//   lookupPatientByUsername,
-// } from '../../../services/api.js';
+import {
+  getPatientDirectoryEntries,
+  createPatientDirectoryEntry,
+  updatePatientDirectoryEntry,
+  lookupPatientByUsername,
+} from '../../../services/api.js';
 import styles from './Patients.module.css';
 
 const COLORS = ['blue', 'violet', 'red'];
@@ -52,13 +52,23 @@ function formatTime(admittedAt) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+function formatDateTimeLocal(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
 function mapEntryToRow(entry) {
   const color = COLORS[entry.id % COLORS.length];
+  const fullName = `${entry.first_name || ''} ${entry.last_name || ''}`.trim();
   return {
     id: entry.id,
     username: entry.username,
-    name: `${entry.first_name || ''} ${entry.last_name || ''}`.trim(),
-    initials: getInitials(`${entry.first_name || ''} ${entry.last_name || ''}`.trim()),
+    name: fullName || 'Unknown Patient',
+    initials: getInitials(fullName || 'Unknown Patient'),
     color,
     complaint: entry.complaint,
     time: formatTime(entry.admitted_at),
@@ -79,22 +89,23 @@ export default function NursePatients() {
   const [formError, setFormError] = React.useState('');
   const [formValues, setFormValues] = React.useState(DEFAULT_FORM);
   const pageSize = 7;
+  const autofilledPatientName = `${formValues.firstName} ${formValues.lastName}`.trim();
 
-  // async function loadDirectoryEntries() {
-  //   try {
-  //     setLoading(true);
-  //     const response = await getPatientDirectoryEntries();
-  //     setRowsData(response.data.map(mapEntryToRow));
-  //   } catch (error) {
-  //     console.error('Failed to load patient directory entries:', error);
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // }
+  async function loadDirectoryEntries() {
+    try {
+      setLoading(true);
+      const response = await getPatientDirectoryEntries();
+      setRowsData(response.data.map(mapEntryToRow));
+    } catch (error) {
+      console.error('Failed to load patient directory entries:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  // useEffect(() => {
-  //   loadDirectoryEntries();
-  // }, []);
+  useEffect(() => {
+    loadDirectoryEntries();
+  }, []);
 
   // filter by search
   const sorted = useMemo(() => {
@@ -122,7 +133,7 @@ export default function NursePatients() {
   function handleOpenAddModal() {
     setFormValues({
       ...DEFAULT_FORM,
-      admittedAt: new Date().toISOString().slice(0, 16),
+      admittedAt: formatDateTimeLocal(new Date()),
     });
     setFormError('');
     setAddModalOpen(true);
@@ -166,11 +177,6 @@ export default function NursePatients() {
 
     if (!formValues.username.trim()) {
       setFormError('Username is required.');
-      return;
-    }
-
-    if (!formValues.firstName.trim() && !formValues.lastName.trim()) {
-      setFormError('Valid patient username is required to autofill name.');
       return;
     }
 
@@ -309,19 +315,16 @@ export default function NursePatients() {
               rightSection={lookupLoading ? <Text size="xs">...</Text> : null}
             />
 
-            <TextInput
-              label="First Name"
-              placeholder="Autofilled from username"
-              value={formValues.firstName}
-              readOnly
-            />
-
-            <TextInput
-              label="Last Name"
-              placeholder="Autofilled from username"
-              value={formValues.lastName}
-              readOnly
-            />
+            <Box>
+              <Text size="sm" fw={500} mb={4}>
+                Patient Name
+              </Text>
+              <Text size="sm" c={autofilledPatientName ? 'dark' : 'dimmed'}>
+                {lookupLoading
+                  ? 'Looking up patient...'
+                  : autofilledPatientName || (formValues.username.trim() ? 'Unknown Patient' : 'Enter Username')}
+              </Text>
+            </Box>
 
             <TextInput
               label="Complaint"

@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework import serializers
+from .models import PatientDirectoryEntry
 
 User = get_user_model()
 
@@ -42,3 +43,47 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             data['role'] = 'patient'
 
         return data
+
+
+class PatientLookupSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ('username', 'first_name', 'last_name')
+
+
+class PatientDirectoryEntrySerializer(serializers.ModelSerializer):
+    patient_username = serializers.CharField(write_only=True, required=False)
+    username = serializers.CharField(source='patient.username', read_only=True)
+    first_name = serializers.CharField(source='patient.first_name', read_only=True)
+    last_name = serializers.CharField(source='patient.last_name', read_only=True)
+
+    class Meta:
+        model = PatientDirectoryEntry
+        fields = (
+            'id',
+            'patient_username',
+            'username',
+            'first_name',
+            'last_name',
+            'complaint',
+            'admitted_at',
+            'status',
+            'urgent',
+        )
+
+    def validate_patient_username(self, value):
+        username = value.strip()
+        try:
+            patient = User.objects.get(username=username)
+        except User.DoesNotExist as exc:
+            raise serializers.ValidationError('Patient username not found.') from exc
+
+        if patient.role != 'patient':
+            raise serializers.ValidationError('Username must belong to a patient user.')
+
+        return username
+
+    def create(self, validated_data):
+        patient_username = validated_data.pop('patient_username', '').strip()
+        patient = User.objects.get(username=patient_username)
+        return PatientDirectoryEntry.objects.create(patient=patient, **validated_data)

@@ -1,2 +1,2 @@
 # to export all models for easier imports
-from .models import CustomUser
+from .models import CustomUser, PatientDirectoryEntry

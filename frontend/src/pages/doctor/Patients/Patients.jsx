@@ -1,56 +1,90 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Table, Group, Text, Box, Title, Button, TextInput, Paper, Divider } from '@mantine/core';
+import { getPatientDirectoryEntries } from '../../../services/api.js';
 import styles from './Patients.module.css';
 
-// sample data - in practice this would come from an API
-const patientRows = [
-  {
-    name: 'Amara Okafor',
-    complaint: 'Chest pain',
-    waitTime: '12m',
-    assignedAt: new Date('2026-03-02T09:24:00'),
-    urgent: false,
-  },
-  {
-    name: 'John Doe',
-    complaint: 'Headache',
-    waitTime: '5m',
-    assignedAt: new Date('2026-03-02T09:28:00'),
-    urgent: true,
-  },
-  {
-    name: 'Jane Smith',
-    complaint: 'Fever',
-    waitTime: '20m',
-    assignedAt: new Date('2026-03-02T09:10:00'),
-    urgent: false,
-  },
-  {
-    name: 'Kofi Mensah',
-    complaint: 'Shortness of breath',
-    waitTime: '2m',
-    assignedAt: new Date('2026-03-02T09:30:00'),
-    urgent: true,
-  },
-];
+function formatWaitTime(admittedAt) {
+  if (!admittedAt) return '—';
+  const admittedDate = new Date(admittedAt);
+  if (Number.isNaN(admittedDate.getTime())) return '—';
+
+  const nowMs = Date.now();
+  let diffMs = nowMs - admittedDate.getTime();
+
+  if (diffMs < 0) {
+    const timezoneOffsetMs = new Date().getTimezoneOffset() * 60000;
+    const correctedDiffMs = nowMs - (admittedDate.getTime() - timezoneOffsetMs);
+    if (correctedDiffMs >= 0) {
+      diffMs = correctedDiffMs;
+    }
+  }
+
+  const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
+  const hours = Math.floor(diffMinutes / 60);
+  const minutes = diffMinutes % 60;
+
+  if (hours === 0) return `${minutes}m`;
+  return `${hours}h ${minutes}m`;
+}
+
+function mapEntryToRow(entry) {
+  const firstName = entry.first_name || '';
+  const lastName = entry.last_name || '';
+  const fullName = `${firstName} ${lastName}`.trim();
+
+  return {
+    id: entry.id,
+    name: fullName || 'Unknown Patient',
+    complaint: entry.complaint,
+    admittedAt: new Date(entry.admitted_at),
+    urgent: entry.urgent,
+  };
+}
 
 export default function Patients() {
+  const [rowsData, setRowsData] = React.useState([]);
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
+  const [loading, setLoading] = React.useState(false);
+  const [, setWaitTimeTick] = React.useState(0);
   const pageSize = 7;
+
+  async function loadDirectoryEntries() {
+    try {
+      setLoading(true);
+      const response = await getPatientDirectoryEntries();
+      setRowsData(response.data.map(mapEntryToRow));
+    } catch (error) {
+      console.error('Failed to load patient directory entries:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadDirectoryEntries();
+  }, []);
+
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setWaitTimeTick((prev) => prev + 1);
+    }, 60000);
+
+    return () => clearInterval(intervalId);
+  }, []);
 
   // sort with urgent first then by assign time ascending, and filter by search
   const sorted = useMemo(() => {
-    return [...patientRows]
+    return [...rowsData]
       .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => {
         if (a.urgent && !b.urgent) return -1;
         if (!a.urgent && b.urgent) return 1;
-        return a.assignedAt - b.assignedAt;
+        return a.admittedAt - b.admittedAt;
       });
-  }, [search]);
+  }, [rowsData, search]);
 
-  const pageCount = Math.ceil(sorted.length / pageSize);
+  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const pagedRows = sorted.slice((page - 1) * pageSize, page * pageSize);
 
   function PatientDirectoryRow({ patient }) {
@@ -58,6 +92,7 @@ export default function Patients() {
       .split(' ')
       .map((w) => w[0])
       .join('');
+    const waitTime = formatWaitTime(patient.admittedAt);
 
     return (
       <Table.Tr className={`${styles.tableBodyRow} ${patient.urgent ? styles.urgentRow : ''}`}>
@@ -74,7 +109,7 @@ export default function Patients() {
         </Table.Td>
         <Table.Td className={styles.centerCol}>
           <Text size="sm" fw={600}>
-            {patient.waitTime}
+            {waitTime}
           </Text>
         </Table.Td>
         <Table.Td className={styles.centerCol}>
@@ -143,7 +178,12 @@ export default function Patients() {
       </Table.ScrollContainer>
       <Group py="md" px="md" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
         <Text size="sm">
-          Showing { (page-1)*pageSize + 1 } to { Math.min(page*pageSize, sorted.length) } of {sorted.length}
+          {loading
+            ? 'Loading...'
+            : `Showing ${sorted.length === 0 ? 0 : (page - 1) * pageSize + 1} to ${Math.min(
+                page * pageSize,
+                sorted.length
+              )} of ${sorted.length}`}
         </Text>
         <Group spacing="xs">
           <Button size="xs" disabled={page===1} onClick={()=>setPage(page-1)}>
