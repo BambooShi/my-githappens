@@ -19,3 +19,11 @@ export const uploadFile = async (file) =>{
     }
   })
 }
+
+export const transcribeAudio = async (formData) => {
+  return api.post('/transcribe/', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    }
+  })
+}

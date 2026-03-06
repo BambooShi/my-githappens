@@ -12,6 +12,7 @@ import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
+import VoiceScribePage from './pages/doctor/VoiceScribe.jsx';
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 
@@ -59,6 +60,7 @@ function App() {
                     <Route path="/doctor" element={<DoctorLayout />}>
                       <Route index element={<Navigate to="dashboard" replace />} />
                       <Route path="dashboard" element={<DoctorDashboard />} />
+                      <Route path="voice-scribe" element={<VoiceScribePage />} />
                     </Route>
                 </Routes>
             </Stack>
