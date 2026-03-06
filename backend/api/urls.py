@@ -10,7 +10,7 @@ from .views import (
     PatientProfileViewSet,
     DailyQueueEntryViewSet,
 )
-from .views.views import get_current_user, upload_file
+from .views.views import get_current_user, upload_file, get_patient_id
 
 # Create router and register ViewSets
 router = SimpleRouter()
@@ -23,6 +23,9 @@ urlpatterns = [
     
     # File upload
     path('upload/', upload_file, name='upload_file'),
+    
+    # Find patient ID by username (for nurse role)
+    path('get_patient_id/', get_patient_id, name='get_patient_id'),
     
     # User check
     path('me/', get_current_user, name='get_current_user'),

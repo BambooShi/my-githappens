@@ -36,6 +36,7 @@ import {
   IconClock,
   IconCheck,
 } from '@tabler/icons-react';
+import { useNavigate } from 'react-router-dom';
 import StatusPill, { StatusPillWithIcon } from '../../../components/nurse/StatusPill.jsx';
 import { searchPatients } from '../../../services/patientService.js';
 import {
@@ -647,6 +648,13 @@ export default function DailyQueue() {
     );
   }
 
+  const navigate = useNavigate();
+
+  // ==== Function to navigate to patient registration page ==================================
+  const navigatePatientRegistration = () => {
+    navigate('/register');
+  }
+
   return (
     <Stack gap="xl">
       {/* Modal: Check In Patient */}
@@ -665,7 +673,7 @@ export default function DailyQueue() {
                   Search Patient by Name or MRN
                 </Text>
                 <TextInput
-                  placeholder="e.g., John Doe or MRN-001234"
+                  placeholder="e.g., John Doe or MRN-AB00-1234"
                   onChange={(event) => handleSearchPatient(event.currentTarget.value)}
                   rightSection={state.searchingPatient && <Loader size={16} />}
                   size="sm"
@@ -712,14 +720,7 @@ export default function DailyQueue() {
                 variant="light"
                 color="blue"
                 leftSection={<IconPlus size={16} />}
-                onClick={() => {
-                  // TODO: Implement patient registration functionality
-                  notifications.show({
-                    title: 'Coming Soon',
-                    message: 'Patient registration functionality will be implemented here.',
-                    color: 'blue',
-                  });
-                }}
+                onClick={navigatePatientRegistration}
                 fullWidth
               >
                 Register New Patient

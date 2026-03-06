@@ -16,6 +16,36 @@ class RegisterView(generics.CreateAPIView):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+    
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_patient_id(request):
+    user = request.user
+    try:
+        if user.role == 'patient':
+            return Response({
+                'patient_id': user.id,
+                'first_name': user.first_name,
+                'last_name': user.last_name
+                })
+        elif user.role == 'nurse':
+            # Get the 'username' from the URL (e.g., /api/patient-id/?username=test4)
+            target_username = request.query_params.get('username')
+            
+            if not target_username:
+                return Response({'error': 'Username parameter is required'}, status=400)
+                
+            try:
+                target_user = User.objects.get(username=target_username, role='patient')
+                return Response({
+                    'patient_id': target_user.id,
+                    'first_name': target_user.first_name,
+                    'last_name': target_user.last_name
+                    })
+            except User.DoesNotExist:
+                return Response({'error': 'Patient not found'}, status=404)
+    except Exception as e:
+        return Response({'error': 'Patient profile not found'}, status=404)
 
 @api_view(['POST'])
 def upload_file(request):
