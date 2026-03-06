@@ -49,7 +49,7 @@ export default function NurseLayout({ username = 'Sarah Jenkins, RN', station = 
     <AppShell
         navbar={{ width: 230, breakpoint: 'sm' }}
         header={{ height: 64 }}
-        padding="md"
+        padding={0}
         withBorder
     >
         {/* Left navbar: below the top bar */}
@@ -71,14 +71,12 @@ export default function NurseLayout({ username = 'Sarah Jenkins, RN', station = 
         {/* Main content area */}
         <AppShell.Main>
             {/* page header + body */}
-            <Container size="responsive" px="md">
-                {pageTitle && <PageHeader title={pageTitle} />}
-                <PageContainer>
-                    <Suspense fallback={null /* TODO: add a Loader later */}>
-                        <Outlet />
-                    </Suspense>
-                </PageContainer>
-            </Container>
+            {pageTitle && <PageHeader title={pageTitle} />}
+            <PageContainer>
+                <Suspense fallback={null /* TODO: add a Loader later */}>
+                    <Outlet />
+                </Suspense>
+            </PageContainer>
         </AppShell.Main>
     </AppShell>
   );

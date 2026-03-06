@@ -7,11 +7,10 @@ from rest_framework.response import Response
 from rest_framework.exceptions import NotFound
 from ..models import PatientDirectoryEntry
 from ..serializers import (
-    CustomTokenObtainPairSerializer,
-    RegisterSerializer,
     PatientDirectoryEntrySerializer,
     PatientLookupSerializer,
 )
+from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
 
 User = get_user_model()

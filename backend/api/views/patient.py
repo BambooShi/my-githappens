@@ -1,0 +1,63 @@
+"""
+Patient Profile Views
+Business logic for patient profile viewing and search.
+"""
+
+from django.db.models import Q
+from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
+
+from ..models import PatientProfile
+from ..serializers import (
+    PatientProfileSerializer,
+    PatientSearchSerializer
+)
+
+
+class PatientProfileViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet for searching and viewing patient profiles.
+    Used by nurses to find existing patients during check-in.
+    
+    Endpoints:
+    - GET /api/patients/ - List all patients
+    - GET /api/patients/?search=john - Search by name or MRN
+    - GET /api/patients/{id}/ - Retrieve patient details
+    """
+    queryset = PatientProfile.objects.all()
+    permission_classes = [IsAuthenticated]
+    
+    def get_serializer_class(self):
+        """
+        Use PatientSearchSerializer for list/search, full serializer for detail.
+        """
+        if self.action in ['list']:  # Only use search serializer for list endpoint
+            return PatientSearchSerializer
+        return PatientProfileSerializer  # else, use full serializer for detail view for given id
+    
+    def get_queryset(self):
+        """
+        Return patient profiles (not staff/admin users).
+
+        Search behavior (query param: search):
+        - name fields: prefix match (first or last name starts with term)
+        - MRN: contains match
+        - multi-word queries: each word must match at least one supported field
+        """
+        queryset = PatientProfile.objects.select_related('user').filter(
+            user__role='patient'
+        )
+
+        search_query = self.request.query_params.get('search', '').strip()
+        if not search_query:
+            return queryset
+
+        terms = [term for term in search_query.split() if term]
+        for term in terms:
+            queryset = queryset.filter(
+                Q(user__first_name__istartswith=term)
+                | Q(user__last_name__istartswith=term)
+                | Q(medical_record_number__icontains=term)
+            )
+
+        return queryset
