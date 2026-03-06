@@ -9,6 +9,7 @@ def validate_file_size(file):
         raise ValueError("File exceeds 30MB limit.")
 
 @csrf_exempt
-def handle_file_upload(file):
+def handle_file_upload(file, fileType):
     validate_file_size(file)
-    return extract_text_from_file(file)
+    return extract_text_from_file(file, fileType)
+
