@@ -110,9 +110,13 @@ def upload_file(request):
     file = request.FILES.get('file')
     if not file:
         return Response({'error': 'No file uploaded'}, status=400)
-
-    text = handle_file_upload(file)
-
+    
+    try:
+        text = handle_file_upload(file)
+    except ValueError as e:
+        return Response({'error': str(e)}, status=400)
+   
+   ## this will change.....!!!
     return Response({
         'text': text,
     }, status=201)
