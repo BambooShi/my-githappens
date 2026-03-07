@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models.models import CustomUser
+from .models.user import CustomUser
 
 # Register your models here.
 class CustomUserAdmin(UserAdmin):
