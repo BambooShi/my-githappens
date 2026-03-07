@@ -113,6 +113,7 @@ function App() {
                         {/* Default redirect: /patient -> /patient/dashboard */}
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<PatientDashboard />} />
+                        <Route path="/patient/profile/:doc_patient_id" element={<PatientProfile />} />
                         <Route path="/patient/profile" element={<PatientProfile />} />
                       </Route>
                     </Route>  

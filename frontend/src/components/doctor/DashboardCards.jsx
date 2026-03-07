@@ -41,7 +41,9 @@ export function StatusPill({ status = 'success' }) {
  */
 export function AppointmentCard({ appointment }) {
   const navigate = useNavigate();
-  const { initials, color, name, waitTime, status, urgent } = appointment;
+  const { patient, initials, color, name, waitTime, status, urgent } = appointment;
+
+  console.log("Rendering AppointmentCard - Props:", { appointment }); // Debugging
   
   // Parse waitTime string (e.g., "Urgent · 24m" or "Pending · 42m")
   const [statusKeyword, timeStr] = waitTime.split(' · ');
@@ -88,7 +90,7 @@ export function AppointmentCard({ appointment }) {
           size="md"
           variant="filled"
           className={styles.startSessionButton}
-          onClick={() => getPatientProfile(appointment.id)}
+          onClick={() => getPatientProfile(patient)}
         >
           View Profile
         </Button>

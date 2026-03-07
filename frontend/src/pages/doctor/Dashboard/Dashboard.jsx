@@ -84,9 +84,11 @@ export default function DoctorDashboard() {
         });
         if (response.ok) {
           const data = await response.json();
+          console.log('Fetched appointments:', data); // Debugging
           // Transform API data to match the structure expected by AppointmentCard
           const transformedAppointments = data.map((apt) => ({
             id: apt.id,
+            patient: apt.patient, // Store patient ID for profile navigation
             initials: apt.patient_name.split(' ').map(n => n[0]).join(''), // Get initials from name
             color: apt.urgent ? 'red' : 'yellow',
             name: apt.patient_name,
