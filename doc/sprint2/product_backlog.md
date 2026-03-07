@@ -232,13 +232,13 @@ User stories:
 
     - Can receive transcribed data from those data types
 
-22. As a patient, I want a visually pleasing dashboard when I try to access different features.
+23. As a patient, I want a visually pleasing dashboard when I try to access different features.
 
     **Acceptance Criteria:**
 
     - Dashboard is uniformed against the nurse and doctor dashboard
 
-23. As a nurse, I want to be able to view the recent patient intakes to be able to understand their intake progress.
+24. As a nurse, I want to be able to view the recent patient intakes to be able to understand their intake progress.
 
     **Acceptance Criteria:**
 
@@ -246,7 +246,7 @@ User stories:
 
     - Each row should have a button for viewing the intake in more details when clicked.
 
-24. As a logged in user, I want to view my profile by clicking into my profile page/setting to view and change my personal information.
+25. As a logged in user, I want to view my profile by clicking into my profile page/setting to view and change my personal information.
 
     **Acceptance Criteria:**
 
@@ -254,7 +254,7 @@ User stories:
 
    - The user should be able to view their personal informations and modify them as needed inside the profile page.
 
-25. As a user, I want to have access to a dropdown from clicking on settings so that I can customize my app experience and logout.
+26. As a user, I want to have access to a dropdown from clicking on settings so that I can customize my app experience and logout.
 
     **Acceptance Criteria:**
 
@@ -266,9 +266,9 @@ User stories:
 
     - The user should be able to log out
 
-26. As a doctor, I want to be able to check in and change my availability so that the nurses can better assign patients based on my availability.
+27. As a doctor, I want to be able to check in and change my availability so that the nurses can better assign patients based on my availability.
 
-26. As a nurse, I want to be able to view doctor availability visually in the Daily Queue tab to be able to better assign patients.
+27. As a nurse, I want to be able to view doctor availability visually in the Daily Queue tab to be able to better assign patients.
 
     **Acceptance Criteria:**
 
@@ -282,7 +282,7 @@ User stories:
 
     - The nurse should be able to view the doctor’s availability for doctors in the office today.
 
-27. As a nurse, I want to be able to take notes while triaging a patient so the notes can be sent to the doctor for better diagnoses.
+28. As a nurse, I want to be able to take notes while triaging a patient so the notes can be sent to the doctor for better diagnoses.
 
     **Acceptance Criteria:**
 
