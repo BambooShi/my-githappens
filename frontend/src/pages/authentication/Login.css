@@ -4,7 +4,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #f0f4f8; /* Light blue-gray background */
+    background-color: var(--mantine-color-white); /* Light blue-gray background */
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     position: relative;
     overflow: hidden;
@@ -173,6 +173,55 @@
     color: #64748b;
 }
 
+/* dark-mode overrides */
+html[data-mantine-color-scheme='dark'] .login-wrapper {
+    background-color: var(--mantine-color-dark-8);
+}
+html[data-mantine-color-scheme='dark'] .bg-decoration {
+    background: var(--mantine-color-dark-6);
+}
+html[data-mantine-color-scheme='dark'] .auth-card {
+    background: var(--mantine-color-dark-7);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+html[data-mantine-color-scheme='dark'] .auth-header h2 {
+    color: var(--mantine-color-gray-0);
+}
+html[data-mantine-color-scheme='dark'] .auth-header p,
+html[data-mantine-color-scheme='dark'] .auth-footer,
+html[data-mantine-color-scheme='dark'] .input-group label,
+html[data-mantine-color-scheme='dark'] .checkbox-container {
+    color: var(--mantine-color-gray-4);
+}
+html[data-mantine-color-scheme='dark'] .role-switcher {
+    background: var(--mantine-color-dark-5);
+}
+html[data-mantine-color-scheme='dark'] .role-btn {
+    color: var(--mantine-color-gray-3);
+}
+html[data-mantine-color-scheme='dark'] .role-btn.active {
+    background: var(--mantine-color-dark-6);
+    color: var(--mantine-color-blue-4);
+}
+html[data-mantine-color-scheme='dark'] .input-wrapper input {
+    background: var(--mantine-color-dark-6);
+    border-color: var(--mantine-color-dark-4);
+    color: var(--mantine-color-gray-0);
+}
+html[data-mantine-color-scheme='dark'] .input-icon {
+    color: var(--mantine-color-gray-4);
+}
+html[data-mantine-color-scheme='dark'] .submit-btn {
+    background: var(--mantine-color-blue-6);
+}
+html[data-mantine-color-scheme='dark'] .submit-btn:hover {
+    background: var(--mantine-color-blue-5);
+}
+html[data-mantine-color-scheme='dark'] .forgot-link,
+html[data-mantine-color-scheme='dark'] .auth-footer a {
+    color: var(--mantine-color-blue-4);
+}
+
 .auth-footer a {
     color: #3b82f6;
     text-decoration: none;
@@ -285,6 +334,65 @@
     background-color: white;
     border: 1px solid #e2e8f0;
     padding: 12px;
+}
+
+/* Register dark-mode specific overrides */
+html[data-mantine-color-scheme='dark'] .input-group input {
+    background-color: var(--mantine-color-dark-6);
+    border-color: var(--mantine-color-dark-4);
+    color: var(--mantine-color-gray-0);
+}
+
+html[data-mantine-color-scheme='dark'] .input-group input::placeholder {
+    color: var(--mantine-color-gray-5);
+}
+
+html[data-mantine-color-scheme='dark'] .input-group input:focus {
+    border-color: var(--mantine-color-blue-5);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+html[data-mantine-color-scheme='dark'] .role-card {
+    background: var(--mantine-color-dark-6);
+    border-color: var(--mantine-color-dark-4);
+}
+
+html[data-mantine-color-scheme='dark'] .role-card:hover {
+    border-color: var(--mantine-color-dark-3);
+}
+
+html[data-mantine-color-scheme='dark'] .role-card.selected {
+    background-color: rgba(59, 130, 246, 0.15);
+    border-color: var(--mantine-color-blue-5);
+    box-shadow: 0 0 0 1px var(--mantine-color-blue-5);
+}
+
+html[data-mantine-color-scheme='dark'] .role-card h4 {
+    color: var(--mantine-color-gray-0);
+}
+
+html[data-mantine-color-scheme='dark'] .role-desc {
+    color: var(--mantine-color-gray-4);
+}
+
+html[data-mantine-color-scheme='dark'] .role-icon {
+    color: var(--mantine-color-gray-4);
+}
+
+html[data-mantine-color-scheme='dark'] .role-card.selected .role-icon {
+    color: var(--mantine-color-blue-4);
+}
+
+html[data-mantine-color-scheme='dark'] .role-radio {
+    border-color: var(--mantine-color-dark-3);
+}
+
+html[data-mantine-color-scheme='dark'] .role-card.selected .role-radio {
+    border-color: var(--mantine-color-blue-5);
+}
+
+html[data-mantine-color-scheme='dark'] .radio-inner {
+    background-color: var(--mantine-color-blue-4);
 }
 
 /* Responsive: Stack columns on small screens */
