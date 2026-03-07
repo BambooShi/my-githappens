@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Text, Card, Group, Stack, Avatar, Button } from '@mantine/core';
 import { IconCheck, IconClock, IconAlertCircle } from '@tabler/icons-react';
 import styles from '../../pages/doctor/Dashboard/Dashboard.module.css';
+import { useNavigate } from 'react-router-dom';
 
 /**
  * StatusPill - Doctor Version
@@ -39,6 +40,7 @@ export function StatusPill({ status = 'success' }) {
  * AppointmentCard - Shows a single appointment in priority list
  */
 export function AppointmentCard({ appointment }) {
+  const navigate = useNavigate();
   const { initials, color, name, waitTime, status, urgent } = appointment;
   
   // Parse waitTime string (e.g., "Urgent · 24m" or "Pending · 42m")
@@ -51,6 +53,10 @@ export function AppointmentCard({ appointment }) {
   };
   
   const statusColor = getStatusColor(statusKeyword);
+
+  const getPatientProfile = (appointmentId) => {
+    navigate(`/patient/profile/${appointmentId}`);
+  }
   
   return (
     <Card shadow="sm" padding="lg" radius="md" withBorder>
@@ -77,6 +83,14 @@ export function AppointmentCard({ appointment }) {
           className={styles.startSessionButton}
         >
           Start Session
+        </Button>
+        <Button 
+          size="md"
+          variant="filled"
+          className={styles.startSessionButton}
+          onClick={() => getPatientProfile(appointment.id)}
+        >
+          View Profile
         </Button>
       </Group>
     </Card>

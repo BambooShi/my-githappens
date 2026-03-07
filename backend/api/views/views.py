@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework import generics
+from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.decorators import api_view, permission_classes
@@ -28,7 +29,7 @@ def upload_file(request):
     return Response({
         'text': text,
     }, status=201)
-    
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_current_user(request):
@@ -39,3 +40,57 @@ def get_current_user(request):
         'username': user.username,
         'role': user.role,
     })
+
+class PasswordResetConfirmView(APIView):
+    def post(self, request, uidb64, token):
+        try:
+            # 1. Decode the user ID
+            uid = urlsafe_base64_decode(uidb64).decode()
+            user = User.objects.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            user = None
+
+        # 2. Check if the token is valid for this specific user
+        if user is not None and default_token_generator.check_token(user, token):
+            new_password = request.data.get('password')
+            user.set_password(new_password) # This also hashes the password
+            user.save()
+            return Response({"message": "Password reset successful"}, status=status.HTTP_200_OK)
+        
+        return Response({"error": "Invalid or expired token"}, status=status.HTTP_400_BAD_REQUEST)
+    
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get('email')
+        try:
+            user = User.objects.get(email=email)
+            
+            # 1. Generate secure tokens
+            token = default_token_generator.make_token(user)
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            
+            # 2. Build the link for the React Frontend
+            # In production, replace localhost:3000 with your actual domain
+            reset_link = f"http://localhost:3000/reset-password/{uid}/{token}/"
+
+            # 3. Send the email
+            # You can use render_to_string if you have a complex template, 
+            # or just a simple string for testing:
+            subject = "Password Reset Request"
+            message = f"Click the link below to reset your password:\n\n{reset_link}"
+            
+            send_mail(
+                subject,
+                message,
+                'noreply@medicalhub.com', # From email
+                [email],                  # To email
+                fail_silently=False,
+            )
+
+            return Response({"message": "Password reset link sent."}, status=status.HTTP_200_OK)
+            
+        except User.DoesNotExist:
+            # Security Tip: Still return 200 so hackers can't "fish" for valid emails
+            return Response({"message": "Password reset link sent if the email exists."}, status=status.HTTP_200_OK)
