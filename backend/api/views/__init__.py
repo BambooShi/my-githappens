@@ -1,2 +1,14 @@
-# to export all views for easier imports
+"""
+Views Package
+Exports all ViewSets and views for easier imports.
+"""
+
 from .views import RegisterView
+from .nurse import DailyQueueEntryViewSet
+from .patient import PatientProfileViewSet
+
+__all__ = [
+    'RegisterView',
+    'DailyQueueEntryViewSet',
+    'PatientProfileViewSet'
+]

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom';
+import Cookies from 'js-cookie';
 import axios from 'axios'
 import { Stack, Title, Text, Loader } from '@mantine/core'
 
@@ -11,22 +12,42 @@ import TopBar from '../components/layout/TopBar/TopBar'
 export function Home() {
   const [status, setStatus] = useState('loading')
   const [message, setMessage] = useState('')
-  const user = {
-    username: localStorage.getItem('username'),
-    station: localStorage.getItem('station') || 'Station 4 - ER', // Placeholder, ideally this would come from user data
-    avatar: '', // Assuming you store avatar URL in localStorage
-  };
-
-  const loggedIn = !!localStorage.getItem('token'); // check if token exists to determine login status
+  const [loggedIn, setLoggedIn] = useState(false);
 
   const logoutUser = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('refresh');
-    localStorage.removeItem('role');
-    localStorage.removeItem('username');
-    localStorage.removeItem('station');
-    window.location.reload(); // Refresh to update UI after logout
-  }
+    // Clear cookies or local storage as needed
+    // For example, if using cookies:
+    Cookies.remove('accessToken');
+    Cookies.remove('userRole');
+    setLoggedIn(false);
+    setMessage('You have been logged out.');
+    setStatus('success');
+  };
+  
+  useEffect(() => {
+    const checkUserAuth = async () => {
+      try {
+        const token = Cookies.get('accessToken');
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setMessage(`Welcome back, ${data.username}! Your role is: ${data.role}`);
+          setStatus('success');
+          setLoggedIn(true);
+        } else {
+          setMessage('You are not logged in. Please log in to access your dashboard.');
+          setStatus('unauthenticated');
+          setLoggedIn(false);
+        }
+      } catch (error) {
+        setMessage('Error checking authentication status. Please try again later.');
+        setStatus('error');
+      }
+    };
+    checkUserAuth();
+  }, []);
 
   return (
     <div>
@@ -46,6 +67,7 @@ export function Home() {
 
       <Title order={1}>Home Page</Title>
       <Text size="lg">Welcome to the Home Page of the GitHappens project!</Text>
+      <Text size='md'>{message}</Text>
 
     </div>
     

@@ -20,12 +20,14 @@ import {
   Card,
   Textarea,
 } from '@mantine/core';
+import { useNavigate } from 'react-router-dom';
 
 // components
 import { PastAppointmentCard } from '../../../components/patient/AppointmentCards';
 import { DocumentCard } from '../../../components/patient/DocumentCards';
 
 export default function PatientDashboard() {
+    const navigate = useNavigate();
   // ===== Data (demo, replace with API data later) =====================================
 
   const recentRows = [
@@ -58,34 +60,18 @@ export default function PatientDashboard() {
     },
   ];
 
-  // ===== Data (demo, replace with API data later) =====================================
-
-  const pastAppointments = [
-    { title: 'General Consultation', date: 'Oct 12, 2024', doctor: 'Andrew Williams', room: '402' },
-    { title: 'Psychiatric Evaluation', date: 'Aug 01, 2024', doctor: 'Anthony Walter', room: '102A' },
-    { title: 'Physical Therapy', date: 'May 29, 2024', doctor: 'Angela Warner', room: '304' },
-  ];
-
-  const essentialDocs = [
-    { title: 'Insurance ID Card', lines: ['Bluecross Shield', 'Expires 3/15/2025'] },
-    { title: 'Prescriptions', lines: ['Active: 3', 'Inactive: 2'] },
-    { title: 'Treatment Plans', lines: ['Active: 1', 'Inactive: 2'] },
-    { title: 'Voice Symptom Notes', lines: ['Notes Added: 38'] },
-  ];
+  function navigateToProfile() {
+    // Implement navigation to profile page
+    navigate('/patient/profile');
+  }
 
   // ===== Page Sections =======================================================
   function ActionSection() {
     return (
       <Paper p="md" withBorder radius="md">
         <Title order={2}>Actions</Title>
-        <SimpleGrid
-          cols={2}
-          spacing="md"
-          breakpoints={[
-            { maxWidth: 'md', cols: 1 },
-            { maxWidth: 'lg', cols: 2 },
-          ]}
-        >
+        {/* <Button onClick={navigateToProfile}>View Profile</Button> */}
+        <SimpleGrid cols={3}>
           <Card shadow="sm" padding="lg" radius="md">
             <Title order={3}>
               Patient Check-In

@@ -43,6 +43,7 @@ export default function DoctorLayout({ username = 'Dr. Sarah Jenkins', specialty
       header={{ height: 64 }}
       padding="md"
       withBorder
+      className={styles.appShell}
     >
       {/* Left navbar: below the top bar */}
       <AppShell.Navbar>
