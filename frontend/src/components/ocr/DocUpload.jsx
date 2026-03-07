@@ -65,26 +65,6 @@ export function DropzoneButton() {
     }
   };
 
-  const handleReject = (files) => {
-    const file = files[0];
-    const error = file.errors[0];
-
-    let message = "Invalid file.";
-    if (error.code === "file-too-large") {
-      message = "File is too large. Please keep it under 30MB.";
-    } else if (error.code === "file-invalid-type") {
-      message = "Invalid file type. Please upload a PDF, PNG, or JPEG.";
-    }
-
-    setErrorMessage(message);
-    setShowReject(true);
-
-    setTimeout(() => {
-      setShowReject(false);
-      setErrorMessage("");
-    }, 2500);
-  };
-
   const handleConfirm = () => {
     setShowSuccess(true);
     setTimeout(() => setShowSuccess(false), 2000);

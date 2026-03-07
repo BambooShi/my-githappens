@@ -43,6 +43,8 @@ export const uploadFile = async (file, fileType) =>{
 
 export const uploadOcr = async(text) =>{
   return api.post('/upload/ocr', text)
+}
+
 export const transcribeAudio = async (formData) => {
   return api.post('/transcribe/', formData, {
     headers: {
