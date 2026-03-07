@@ -1,15 +1,21 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import Cookies from 'js-cookie';
 // import { Stethoscope, User, BriefcaseMedical } from 'lucide-react';
 import './Login.css'; // We can reuse the CSS file or create Register.css
+import { notifications } from '@mantine/notifications';
 
 export default function Register() {
     const [formData, setFormData] = useState({
         username: '',
         email: '',
         password: '',
+        first_name: '',
+        last_name: '',
         role: 'patient', // Default matches the image
     });
+
+    const userRole = Cookies.get('userRole'); // Get user role from cookie for post-registration navigation in case of nurse registration
 
     const navigate = useNavigate();
 
@@ -45,8 +51,13 @@ export default function Register() {
             });
 
             if (response.ok) {
-                alert('Registration successful! Please log in.');
-                navigate('/login');
+                notifications.show({
+                    title: 'Registration successful!',
+                    message: 'Please log in.'
+                });
+
+                if (userRole === 'nurse') navigate('/patient/profile'); // If a nurse registers, take them to patient profile to start registering patients right away
+                else navigate('/');
             } else {
                 const errorData = await response.json();
                 alert(`Registration failed: ${JSON.stringify(errorData)}`);
@@ -89,14 +100,37 @@ export default function Register() {
 
                     {/* Form Inputs */}
                     <div className="input-group">
-                        <label>Full Name</label>
+                        <label>Username</label>
                         <input 
                             type="text" 
-                            placeholder="Enter your full name" 
+                            placeholder="Enter your preferred username (e.g., johndoe123)" 
                             value={formData.username}
                             onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                             required
                         />
+                    </div>
+                    <div className="form-row">
+                        <div className="input-group half">
+                            <label>First Name</label>
+                            <input 
+                                type="text" 
+                                placeholder="Enter your first name (e.g., John)" 
+                                value={formData.first_name}
+                                onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                                required
+                            />
+                        </div>
+
+                        <div className="input-group half">
+                            <label>Last Name</label>
+                            <input 
+                                type="text" 
+                                placeholder="Enter your last name (e.g., Doe)" 
+                                value={formData.last_name}
+                                onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                                required
+                            />
+                        </div>
                     </div>
 
                     <div className="form-row">

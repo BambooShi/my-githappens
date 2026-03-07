@@ -13,6 +13,7 @@ export function Home() {
   const [status, setStatus] = useState('loading')
   const [message, setMessage] = useState('')
   const [loggedIn, setLoggedIn] = useState(false);
+  const [userRole, setUserRole] = useState(null);
 
   const logoutUser = () => {
     // Clear cookies or local storage as needed
@@ -35,6 +36,7 @@ export function Home() {
           const data = await res.json();
           setMessage(`Welcome back, ${data.username}! Your role is: ${data.role}`);
           setStatus('success');
+          setUserRole(data.role);
           setLoggedIn(true);
         } else {
           setMessage('You are not logged in. Please log in to access your dashboard.');
@@ -68,6 +70,24 @@ export function Home() {
       <Title order={1}>Home Page</Title>
       <Text size="lg">Welcome to the Home Page of the GitHappens project!</Text>
       <Text size='md'>{message}</Text>
+
+      {loggedIn && userRole === 'nurse' && (
+        <div>
+          <Text size="md">As a nurse, you can access the <Link to="/nurse/dashboard">Nurse Dashboard</Link>.</Text>
+        </div>
+      )}
+
+      {loggedIn && userRole === 'doctor' && (
+        <div>
+          <Text size="md">As a doctor, you can access the <Link to="/doctor/dashboard">Doctor Dashboard</Link>.</Text>
+        </div>
+      )}
+
+      {loggedIn && userRole === 'patient' && (
+        <div>
+          <Text size="md">As a patient, you can access your <Link to="/patient/dashboard">Patient Dashboard</Link>.</Text>
+        </div>
+      )}
 
     </div>
     
