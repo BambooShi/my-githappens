@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Cookies from 'js-cookie';
 // import { Mail, Lock } from 'lucide-react'; // Optional: for icons
 import './Login.css'; // Make sure to import the CSS file
 import { useNavigate } from 'react-router-dom';
@@ -10,35 +11,40 @@ const Login = () => {
     const navigate = useNavigate();
     const handleLogin = async (e) => {
         e.preventDefault();
-        console.log("Logging in as:", username, password, role);
         
         try {
             const response = await fetch(`${import.meta.env.VITE_API_URL}/token/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password, role }),
+                body: JSON.stringify({ username, password }),
             });
 
             const data = await response.json();
 
-            console.log("Login response:", data);
-
             if (response.ok) {
-                // Store tokens in localStorage
-                localStorage.setItem('token', data.access);
-                localStorage.setItem('refresh', data.refresh);
-                localStorage.setItem('role', data.role);
-                localStorage.setItem('username', username); // Store username for display in TopBar
+                // Get user details from your new /me/ endpoint
+                const token = data.access; // Assuming your backend returns the token in this field
+                const userResponse = await fetch(`${import.meta.env.VITE_API_URL}/me/`,
+                    { headers: { Authorization: `Bearer ${token}` } } // Important for cookies
+                );
+                const userData = await userResponse.json();
 
-                setRole(data.role); // Update role state based on response
-                
-                if (data.role === 'nurse') {
-                    navigate('/nurse/dashboard');
-                } else if (data.role === 'doctor') {
-                    navigate('/doctor/dashboard');
-                } else {
-                    navigate('/patient/dashboard');
-                }
+                console.log("Login - User Data:", userData); // Debugging
+
+                // Set your React State
+                setRole(userData.role); 
+                Cookies.set('userRole', userData.role, { sameSite: 'Lax' });
+                Cookies.set('accessToken', data.access, { 
+                    expires: 1, // 1 day expiration
+                    secure: true, // Only send over HTTPS
+                    sameSite: 'Lax' 
+                }); // Store token in cookie
+
+                // Navigate based on role
+                if (userData.role === 'nurse') navigate('/nurse/dashboard');
+                else if (userData.role === 'doctor') navigate('/doctor/dashboard');
+                else navigate('/patient/dashboard');
+
             } else {
                 alert("Invalid credentials");
             }
