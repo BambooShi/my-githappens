@@ -82,9 +82,16 @@ export default function PatientProfilePage() {
             setIsCreateMode(false);
         } catch (err) {
             if (err.response && err.response.status === 404) {
+                // new patient profile -- read from user object
+                const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+
+                console.log("No existing profile. User data:", userRes.data); // Debugging
+
                 setIsCreateMode(true);
                 // Reset form for creation but keep names if available
-                setPatient(prev => ({ ...prev, medical_record_number: '' }));
+                setPatient(prev => ({ ...prev, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' }));
             } else {
                 throw err;
             }
@@ -161,7 +168,7 @@ export default function PatientProfilePage() {
             <Paper shadow="xs" p="xl" withBorder>
                 <Stack spacing="md">
                     <Title order={1}>
-                        {isCreateMode ? "Create Patient Profile" : (userRole === 'nurse' ? "Manage Patient Profile" : "Your Medical Profile")}
+                        {isCreateMode ? "Create Patient Profile" : (userRole === 'nurse' || userRole === 'doctor' ? "Patient Profile" : "Your Medical Profile")}
                     </Title>
 
                     {error && <Alert color="red" title="Error" withCloseButton onClose={() => setError(null)}>{error}</Alert>}
