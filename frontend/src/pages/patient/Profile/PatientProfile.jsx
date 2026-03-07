@@ -38,8 +38,7 @@ export default function PatientProfilePage() {
     const [isCreateMode, setIsCreateMode] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
 
-    useEffect(() => {
-        const fetchInitialData = async () => {
+    const fetchInitialData = async () => {
             try {
                 const token = Cookies.get('accessToken');
                 if (!token) {
@@ -70,24 +69,26 @@ export default function PatientProfilePage() {
             }
         };
 
+    useEffect(() => {
         fetchInitialData();
     }, [doc_patient_id]);
 
-    const fetchProfile = async (id, token) => {
+    const fetchProfile = async (id, token, shouldResetEditMode = true) => {
         try {
             const profileRes = await axios.get(`${import.meta.env.VITE_API_URL}/patients/${id}/`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setPatient(profileRes.data);
             setIsCreateMode(false);
+
+            // only reset editing if requested
+            if (shouldResetEditMode) setIsEditing(false);
         } catch (err) {
             if (err.response && err.response.status === 404) {
                 // new patient profile -- read from user object
                 const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-
-                console.log("No existing profile. User data:", userRes.data); // Debugging
 
                 setIsCreateMode(true);
                 // Reset form for creation but keep names if available
@@ -301,13 +302,18 @@ export default function PatientProfilePage() {
                                     ) : isEditing ? (
                                         <Group grow>
                                             <Button type="submit" color="green">Save Changes</Button>
-                                            <Button variant="outline" color="gray" onClick={() => setIsEditing(false)}>Cancel</Button>
+                                            <Button type="button" variant="outline" color="gray" onClick={() => setIsEditing(false)}>Cancel</Button>
                                         </Group>
                                     ) : (
                                         <Group grow>
-                                            <Button onClick={() => setIsEditing(true)} variant="light">Edit Profile</Button>
+                                            <Button type="button" onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setIsEditing(true)
+                                                }} 
+                                                variant="light">Edit Profile</Button>
                                             {userRole === 'nurse' && (
-                                                <Button variant="outline" color="red" onClick={() => {setUserId(null); setPatientUsername('');}}>Switch Patient</Button>
+                                                <Button type="button" variant="outline" color="red" onClick={() => {setUserId(null); setPatientUsername('');}}>Switch Patient</Button>
                                             )}
                                         </Group>
                                     )}
