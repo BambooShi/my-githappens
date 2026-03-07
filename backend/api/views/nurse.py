@@ -33,6 +33,7 @@ class DailyQueueEntryViewSet(viewsets.ModelViewSet):
     - PATCH /api/queue/{id}/assign/ - Assign to doctor
     - POST /api/queue/{id}/tags/ - Add tag to patient
     - GET /api/queue/{id}/tags/ - List patient tags
+    - GET /api/queue/{doc_id} - List of patients assigned to a doctor
     """
     permission_classes = [IsAuthenticated]
     
@@ -165,3 +166,36 @@ class DailyQueueEntryViewSet(viewsets.ModelViewSet):
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    @action(detail=False, methods=['get'], url_path='doctor/(?P<doc_id>[^/.]+)')
+    def doctor_queue(self, request, doc_id=None):
+        """
+        Get list of patients assigned to a specific doctor.
+        GET /api/queue/doctor/{doc_id}/
+        """
+        today = timezone.now().date()
+        entries = DailyQueueEntry.objects.filter(
+            assigned_doctor_id=doc_id
+        ).exclude(
+            status__in=['completed', 'cancelled']
+        ).select_related(
+            'patient',
+            'assigned_doctor',
+            'assigned_by',
+            'triage_nurse',
+            'created_by'
+        ).prefetch_related(
+            'tags'
+        ).annotate(
+            priority_rank=Case(
+                When(priority='critical', then=Value(0)),
+                When(priority='high', then=Value(1)),
+                When(priority='medium', then=Value(2)),
+                When(priority='low', then=Value(3)),
+                default=Value(4),
+                output_field=IntegerField(),
+            )
+        ).order_by('priority_rank', 'check_in_time')
+        
+        serializer = DailyQueueEntryListSerializer(entries, many=True)
+        return Response(serializer.data)

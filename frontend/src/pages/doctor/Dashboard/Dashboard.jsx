@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import Cookies from 'js-cookie';
 import {
   Grid,
   Paper,
@@ -15,35 +16,94 @@ import { AppointmentCard, RecentNoteCard } from '../../../components/doctor/Dash
 
 export default function DoctorDashboard() {
   // Demo data - replace with API calls later
-  const appointments = [
-    {
-      id: 1,
-      initials: 'JD',
-      color: 'red',
-      name: 'John Doe',
-      waitTime: 'Urgent · 24m',
-      status: 'urgent',
-      urgent: true,
-    },
-    {
-      id: 2,
-      initials: 'MT',
-      color: 'red',
-      name: 'Marcus Thorne',
-      waitTime: 'Urgent · 15m',
-      status: 'urgent',
-      urgent: true,
-    },
-    {
-      id: 3,
-      initials: 'EL',
-      color: 'yellow',
-      name: 'Elena Lopez',
-      waitTime: 'Pending · 42m',
-      status: 'review',
-      urgent: false,
-    },
-  ];
+  // const appointments = [
+  //   {
+  //     id: 1,
+  //     initials: 'JD',
+  //     color: 'red',
+  //     name: 'John Doe',
+  //     waitTime: 'Urgent · 24m',
+  //     status: 'urgent',
+  //     urgent: true,
+  //   },
+  //   {
+  //     id: 2,
+  //     initials: 'MT',
+  //     color: 'red',
+  //     name: 'Marcus Thorne',
+  //     waitTime: 'Urgent · 15m',
+  //     status: 'urgent',
+  //     urgent: true,
+  //   },
+  //   {
+  //     id: 3,
+  //     initials: 'EL',
+  //     color: 'yellow',
+  //     name: 'Elena Lopez',
+  //     waitTime: 'Pending · 42m',
+  //     status: 'review',
+  //     urgent: false,
+  //   },
+  // ];
+  const [appointments, setAppointments] = React.useState([]);
+  
+  const fetchDoctorId = async () => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/me/`, {
+        headers: { Authorization: `Bearer ${Cookies.get('accessToken')}` },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.role !== 'doctor') {
+          console.error('User is not a doctor');
+          return null;
+        }
+        return data.user_id;
+      } else {
+        console.error('Failed to fetch doctor ID');
+        return null;
+      }
+    } catch (error) {
+      console.error('Error fetching doctor ID:', error);
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    // Fetch appointments from API
+    const fetchAppointments = async () => {
+      try {
+        const doc_id = await fetchDoctorId();
+        if (!doc_id) {
+          console.error('Failed to fetch doctor ID');
+          return;
+        }
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/queue/doctor/${doc_id}`, {
+          headers: { Authorization: `Bearer ${Cookies.get('accessToken')}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          // Transform API data to match the structure expected by AppointmentCard
+          const transformedAppointments = data.map((apt) => ({
+            id: apt.id,
+            initials: apt.patient_name.split(' ').map(n => n[0]).join(''), // Get initials from name
+            color: apt.urgent ? 'red' : 'yellow',
+            name: apt.patient_name,
+            waitTime: `${apt.urgent ? 'Urgent' : 'Pending'} · ${apt.wait_time}m`,
+            status: apt.urgent ? 'urgent' : 'review',
+            urgent: apt.urgent,
+          }));
+          setAppointments(transformedAppointments);
+        } else {
+          console.error('Failed to fetch appointments');
+        }
+      } catch (error) {
+        console.error('Error fetching appointments:', error);
+      }
+    };
+
+    fetchAppointments();
+  }, []);
 
   const recentNotes = [
     {
