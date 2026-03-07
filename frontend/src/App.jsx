@@ -3,7 +3,7 @@ import '@mantine/core/styles.css';
 import Cookies from 'js-cookie';
 import '@mantine/notifications/styles.css';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
@@ -18,29 +18,60 @@ import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
+import NursePatients from './pages/nurse/Patients/Patients.jsx';
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
+import VoiceScribePage from './pages/doctor/VoiceScribe.jsx';
+import DoctorPatients from './pages/doctor/Patients/Patients.jsx';
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
+import ForgotPassword from './pages/authentication/ForgotPassword.jsx';
+import ResetPasswordConfirm from './pages/authentication/ResetPasswordConfirm.jsx';
 
 function App() {
-  const navigate = useNavigate();
+  const [role, setRole] = useState(null); 
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const checkAuth = async () => {
-        try {
-            const token = Cookies.get('accessToken');
-            const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`, { headers: { Authorization: `Bearer ${token}` } });
-            if (res.ok) {
-                const data = await res.json();
-                setRole(data.role); // Logged in!
-            }
-        } catch (e) {
-            // Not logged in, but we want to allow access to home page, so do nothing here
+      const token = Cookies.get('accessToken');
+      const savedRole = Cookies.get('userRole');
+
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      if (savedRole) {
+        setRole(savedRole);
+      }
+
+      try {
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`, { 
+          headers: { Authorization: `Bearer ${token}` } 
+        });
+        
+        if (res.ok) {
+          const data = await res.json();
+          setRole(data.role); 
+          // Keep cookie in sync with backend
+          Cookies.set('userRole', data.role, { sameSite: 'Lax' });
+        } else {
+          // Token might be invalid/expired
+          Cookies.remove('accessToken');
+          Cookies.remove('userRole');
+          setRole(null);
         }
+      } catch (e) {
+        console.error("Auth check failed", e);
+      } finally {
+        setLoading(false);
+      }
     };
     checkAuth();
   }, []);
+
+  if (loading) return null;
 
   return (
     <MantineProvider 
@@ -61,6 +92,8 @@ function App() {
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+                    <Route path="/forgotpassword" element={<ForgotPassword />} />
+                    <Route path="/reset-password/:uid/:token" element={<ResetPasswordConfirm />} />
 
                     {/*  Only be accessible by Nurse role  */}
                     <Route element={<ProtectedRoute allowedRoles={['nurse']} />}>
@@ -69,6 +102,7 @@ function App() {
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
+                        <Route path="patients" element={<NursePatients />} />
                       </Route>
                     </Route>
         
@@ -89,6 +123,8 @@ function App() {
                       <Route path="/doctor" element={<DoctorLayout />}>
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<DoctorDashboard />} />
+                        <Route path="patients" element={<DoctorPatients />} />
+                        <Route path="voice-scribe" element={<VoiceScribePage />} />
                       </Route>
                     </Route>
                 </Routes>

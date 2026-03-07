@@ -120,10 +120,10 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Simple JWT Configuration
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30), # for testing, set to 1 day. In production, consider shorter lifetimes and refresh tokens.
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'AUTH_HEADER_TYPES': ('Bearer',),
-    'AUTH_COOKIE': 'access_token',  # Name of the cookie
+    'AUTH_COOKIE': 'accessToken',  # Name of the cookie
     'AUTH_COOKIE_HTTP_ONLY': True,  # Prevents JS from reading it
     'AUTH_COOKIE_SECURE': True,     # Only sends over HTTPS
     'AUTH_COOKIE_SAMESITE': 'Lax',  # Protection against CSRF
@@ -147,4 +147,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS Configuration (allow frontend to talk to backend)
 CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:3000', cast=Csv())
+
+# Email backend for development (prints emails to console)
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 CORS_ALLOW_CREDENTIALS = True

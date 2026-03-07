@@ -1,0 +1,136 @@
+.pageWrapper {
+  width: 100%;
+  min-height: 100vh;
+  background: #f9fafb;
+}
+
+.mainContainer {
+  max-height: calc(100vh - 100px);
+  display: flex;
+  flex-direction: column;
+}
+
+.assigningSection {
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.patientCard {
+  padding: 10px 12px;
+  background: #f1f3f5;
+  border-radius: 6px;
+}
+
+.circularButtonWrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 20px;
+  background: linear-gradient(135deg, #f5f7fa 0%, #f9fafb 100%);
+  border-radius: 12px;
+}
+
+.circularRecordButton {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  font-size: 0;
+}
+
+.circularRecordButton:hover:not(:disabled) {
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.circularRecordButton:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.circularRecordButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.recordingButtonContainer {
+  background: linear-gradient(135deg, #f5f7fa 0%, #f9fafb 100%);
+  border-radius: 12px;
+  padding: 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}
+
+.recordButton {
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.recordButton:hover:not(:disabled) {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.recordButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.textareaContainer {
+  background: white;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  min-height: 300px;
+  height: 100%;
+}
+
+.transcriptionTextarea {
+  background: white;
+  height: 100%;
+  flex: 1;
+}
+
+.transcriptionTextarea > * {
+  height: 100% !important;
+}
+
+.transcriptionTextarea textarea {
+  height: 100% !important;
+  flex: 1;
+  resize: none;
+  padding: 16px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .pageWrapper {
+    min-height: auto;
+  }
+
+  .circularRecordButton {
+    width: 75px;
+    height: 75px;
+  }
+
+  .recordingButtonContainer {
+    min-height: 150px;
+    padding: 30px 15px;
+  }
+}

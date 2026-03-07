@@ -9,11 +9,27 @@
 
 html, body, #root { 
     height: 100%; 
+    background-color: var(--mantine-color-white);
 }
 * { box-sizing: border-box; }
 
 body {
   color: var(--text);
   font-family: var(--fonts);
-  background-color: var(--bg);
+}
+
+#root {
+  /* light mode default */
+  background: var(--mantine-color-white);
+}
+
+/* dark-mode overrides */
+html[data-mantine-color-scheme='dark'],
+body[data-mantine-color-scheme='dark'] {
+  background: var(--mantine-color-dark-7) !important;
+}
+
+/* apply dark background to root only when html is in dark mode */
+html[data-mantine-color-scheme='dark'] #root {
+  background: var(--mantine-color-dark-7) !important;
 }

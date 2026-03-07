@@ -40,6 +40,7 @@ export default function PatientLayout({ username = 'Patient Username', station =
         header={{ height: 64 }}
         padding="md"
         withBorder
+        className={styles.appShell}
     >
         {/* Left navbar: below the top bar */}
         <AppShell.Navbar>
@@ -61,7 +62,7 @@ export default function PatientLayout({ username = 'Patient Username', station =
         <AppShell.Main>
             {/* page header + body */}
             <Container size="responsive" px="md">
-                {pageTitle && <PageHeader title={pageTitle} />}
+                {pageTitle && <PageHeader title={pageTitle}/>}
                 <PageContainer>
                     <Suspense fallback={null /* TODO: add a Loader later */}>
                         <Outlet />

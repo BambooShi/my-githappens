@@ -51,6 +51,7 @@ export default function NurseLayout({ username = 'Sarah Jenkins, RN', station = 
         header={{ height: 64 }}
         padding={0}
         withBorder
+        className={styles.appShell}
     >
         {/* Left navbar: below the top bar */}
         <AppShell.Navbar>

@@ -1,5 +1,5 @@
 // src/pages/nurse/Dashboard/index.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Grid, Paper,
   Title,
@@ -13,6 +13,10 @@ import {
   ThemeIcon,
   SimpleGrid,
   Checkbox,
+  TextInput,
+  Textarea,
+  Modal,
+  Loader,
 } from '@mantine/core';
 import {
   IconCloudUpload,
@@ -22,6 +26,7 @@ import {
   IconStethoscope,
   IconChartBar,
   IconUserPlus,
+  IconPlus,
 } from '@tabler/icons-react';
 
 // Reused components on this page
@@ -29,6 +34,34 @@ import StatusPill from '../../../components/nurse/StatusPill.jsx';
 import TodoItem from '../../../components/nurse/TodoItem/TodoItem.jsx';
 import styles from './Dashboard.module.css';
 import { DropzoneButton } from '../../../components/ocr/DocUpload.jsx'
+import { getNurseTodos, createTodo, toggleTodoComplete, deleteTodo } from '../../../services';
+
+// ===== Helper function ========================================================
+/**
+ * Design Pattern - Adapter Pattern:
+ * Converts a backend todo object into the UI todo shape used by components.
+ * (Not conventional like in OOP, but serves the same purpose of decoupling two 
+ * different data models.)
+ *
+ * Why this was used:
+ * Keeps API field names (task_description, patient_name, completed)
+ * out of rendering logic.
+ *
+ * Problem it solves:
+ * Prevents tight coupling between backend DTOs and UI models.
+ *
+ * Extensibility/Maintainability impact:
+ * If the API contract changes, can update this adapter once instead of
+ * changing mapping code in multiple handlers/components.
+ */
+export const toUiTodo = (apiTodo) => ({
+  id: apiTodo.id,
+  label: apiTodo.task_description,
+  note: apiTodo.note || '',
+  patientName: apiTodo.patient_name,
+  patientRoom: apiTodo.patient_room,
+  done: apiTodo.completed,
+})
 
 export default function NurseDashboard() {
     
@@ -64,15 +97,96 @@ export default function NurseDashboard() {
     },
   ];
 
-  const [todos, setTodos] = useState([
-    { id: 1, label: 'Administer medication to Room 302', note: 'Due by 11:30 AM • Urgent', done: false },
-    { id: 2, label: 'Check vitals for Patient #210', note: 'Routine hourly check', done: false },
-    { id: 3, label: 'Update intake form for Sarah A.', note: 'Syncing from Voice Note', done: false },
-  ]);
+  // ===== Todo State with API Integration =====================================
+
+  const [todos, setTodos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [newTask, setNewTask] = useState({
+    task_description: '',
+    note: '',
+    patient_name: '',
+    patient_room: '',
+  });
+
+  // Handler for updating newTask fields
+  const updateNewTaskField = (field, value) => {
+    setNewTask(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Fetch todos on component mount
+  useEffect(() => {
+    fetchTodos();
+  }, []);
+
+  const fetchTodos = async () => {
+    try {
+      setLoading(true);
+      const response = await getNurseTodos();
+      // Transform each todo from backend data to match UI format
+      // Use the adapter function toUiTodo on each item in the response
+      const transformedTodos = response.data.map(toUiTodo);
+      setTodos(transformedTodos);
+    } catch (error) {
+      console.error('Failed to fetch todos:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const remainingTodos = todos.filter((t) => !t.done).length;
-  const toggleTodo = (id) =>
-    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+
+  const toggleTodo = async (id) => {
+    try {
+      // Optimistic UI update 
+      // (to remove delay while waiting for API response to make it seem like the toggle is instant)
+      setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+      
+      // API call
+      await toggleTodoComplete(id);
+    } catch (error) {
+      console.error('Failed to toggle todo:', error);
+      // Revert on error
+      setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+    }
+  };
+
+  const handleAddTask = async () => {
+    // Basic validation of the state that represents the new task form
+    if (!newTask.task_description.trim()) {
+      return;
+    }
+
+    try {
+      const response = await createTodo(newTask);
+      
+      // Add new task to UI (using the adapter to convert from backend format to UI format)
+      const newTodo = toUiTodo(response.data);
+      
+      setTodos((prev) => [newTodo, ...prev]);
+      
+      // Reset form and close modal
+      setNewTask({
+        task_description: '',
+        note: '',
+        patient_name: '',
+        patient_room: '',
+      });
+      setAddModalOpen(false);  // Close the form after successful submission
+    } catch (error) {
+      console.error('Failed to create todo:', error);
+      alert('Failed to create task. Please try again.');
+    }
+  };
+
+  const handleDeleteTodo = async (id) => {
+    try {
+      await deleteTodo(id);
+      setTodos((prev) => prev.filter((t) => t.id !== id));
+    } catch (error) {
+      console.error('Failed to delete todo:', error);
+    }
+  };
 
   // ===== Page Sections =======================================================
 
@@ -224,29 +338,49 @@ export default function NurseDashboard() {
           </Button>
         </Group>
 
-        <Stack gap="sm" className={styles.todoListStack}>
-          {todos.map((item) => (
-            <TodoItem
-              key={item.id}
-              id={item.id}
-              label={item.label}
-              note={item.note}
-              done={item.done}
-              onToggle={() => toggleTodo(item.id)}
-            />
-          ))}
-        </Stack>
+        {loading ? (
+          <Box py="xl" style={{ textAlign: 'center' }}>
+            <Loader size="sm" />
+            <Text size="sm" c="dimmed" mt="sm">Loading tasks...</Text>
+          </Box>
+        ) : (
+          <>
+            <Stack gap="sm" className={styles.todoListStack}>
+              {todos.length === 0 ? (
+                <Text size="sm" c="dimmed" ta="center" py="lg">
+                  No tasks yet.
+                </Text>
+              ) : (
+                todos.map((item) => (
+                  <TodoItem
+                    key={item.id}
+                    id={item.id}
+                    label={item.label}
+                    note={item.note}
+                    patientName={item.patientName}
+                    patientRoom={item.patientRoom}
+                    done={item.done}
+                    onToggle={() => toggleTodo(item.id)}
+                    onDelete={() => handleDeleteTodo(item.id)}
+                  />
+                ))
+              )}
+            </Stack>
 
-        <Button
-          mt="md"
-          variant="outline"
-          color="blue"
-          radius="md"
-          fullWidth
-          classNames={{ root: styles.todoAddTaskButton }}
-        >
-          + Add Task
-        </Button>
+            <Button
+              mt="md"
+              variant="outline"
+              color="blue"
+              radius="md"
+              fullWidth
+              leftSection={<IconPlus size={16} />}
+              classNames={{ root: styles.todoAddTaskButton }}
+              onClick={() => setAddModalOpen(true)}
+            >
+              Add Task
+            </Button>
+          </>
+        )}
       </Paper>
     );
   }
@@ -254,17 +388,71 @@ export default function NurseDashboard() {
   // ===== Layout composition ======================================================
 
   return (
-    <Grid gutter="md">
-      <Grid.Col span={{ base: 12, lg: 8 }}>
-        <Stack gap="md">
-          <DigitizationUploadSection />
-          <RecentIntakeTable />
-        </Stack>
-      </Grid.Col>
+    <>
+      <Grid gutter="xs" grow>
+        <Grid.Col span={{ base: 12, lg: 8 }}>
+          <Stack gap="md" h="100%">
+            <DigitizationUploadSection />
+            <RecentIntakeTable />
+          </Stack>
+        </Grid.Col>
 
-      <Grid.Col span={{ base: 12, lg: 4 }}>
-        <ShiftTodoSection />
-      </Grid.Col>
-    </Grid>
+        <Grid.Col span={{ base: 12, lg: 4 }}>
+          <ShiftTodoSection h="100%"/>
+        </Grid.Col>
+      </Grid>
+
+      {/* Add Task Modal - Rendered outside to prevent focus loss */}
+      <Modal
+        opened={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        title="Add New Task"
+        centered
+        trapFocus={false}
+      >
+        <Stack gap="md">
+          <TextInput
+            label="Task Description"
+            placeholder="e.g., Administer medication to Room 302"
+            required
+            value={newTask.task_description}
+            onChange={(e) => updateNewTaskField('task_description', e.target.value)}
+          />
+          
+          <Textarea
+            label="Notes"
+            placeholder="e.g., Due by 11:30 AM • Urgent"
+            value={newTask.note}
+            onChange={(e) => updateNewTaskField('note', e.target.value)}
+          />
+
+          <Group grow>
+            <TextInput
+              label="Patient Name"
+              placeholder="Optional"
+              value={newTask.patient_name}
+              onChange={(e) => updateNewTaskField('patient_name', e.target.value)}
+            />
+            
+            <TextInput
+              type="number"
+              label="Room Number"
+              placeholder="e.g., 302"
+              value={newTask.patient_room}
+              onChange={(e) => updateNewTaskField('patient_room', e.target.value)}
+            />
+          </Group>
+
+          <Group justify="flex-end" mt="md">
+            <Button variant="subtle" onClick={() => setAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleAddTask}>
+              Add Task
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </>
   );
 }

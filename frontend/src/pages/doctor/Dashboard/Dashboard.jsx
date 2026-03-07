@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Cookies from 'js-cookie';
 import {
   Grid,
@@ -145,7 +146,7 @@ export default function DoctorDashboard() {
               Launch the AI Voice Scribe to start digitizing clinical notes in real-time.
             </Text>
           </Stack>
-          <Button leftSection={<IconMicrophone size={16} />} color="blue" size="lg">
+          <Button leftSection={<IconMicrophone size={16} />} color="blue" size="lg" onClick={() => navigate('/doctor/voice-scribe')}>
             New Post-Exam Voice Scribe
           </Button>
         </Group>
