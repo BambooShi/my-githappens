@@ -8,6 +8,7 @@
  */
 
 import axios from 'axios'
+import Cookies from 'js-cookie'
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -15,7 +16,7 @@ export const api = axios.create({
 
 // Interceptor to add JWT token to requests that require authentication
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = Cookies.get('accessToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -42,6 +43,12 @@ export const uploadFile = async (file, fileType) =>{
 
 export const uploadOcr = async(text) =>{
   return api.post('/upload/ocr', text)
+export const transcribeAudio = async (formData) => {
+  return api.post('/transcribe/', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    }
+  })
 }
 export const getPatientDirectoryEntries = () => api.get('/patient-directory/')
 

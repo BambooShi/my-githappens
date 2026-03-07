@@ -1,22 +1,10 @@
+
 import easyocr
 import cv2
 import numpy as np
 from pdf2image import convert_from_bytes
-from pdf2image import convert_from_path
-import re
-
-from gliner import GLiNER
-import medspacy
-from .rules import MEDICAL_RULES
-from spellchecker import SpellChecker
 
 reader = easyocr.Reader(['en'])
-
-model = GLiNER.from_pretrained("urchade/gliner_small-v2.1")
-spell = SpellChecker()
-nlp = medspacy.load()
-target_matcher = nlp.get_pipe("medspacy_target_matcher")
-target_matcher.add(MEDICAL_RULES)
 
 def extract_text_from_pdf(file):
     pages = convert_pdf_to_image(file)
@@ -50,15 +38,11 @@ def extract_text_from_file(file, fileType):
         text =  extract_text_from_image(file)
 
     formatted_text = pre_process(text)
-
-    #print(formatted_text)
     
     if fileType =='Government ID': # update patient profile
         formatted_text = gov_id_format(text)
         
     elif fileType == 'Medical History':
-        if file_name.endswith('.pdf'):
-            return # we gotta convert it to image first I think..
         formatted_text = med_hist_format(text)
         
     elif fileType == 'Prescription':
@@ -126,7 +110,7 @@ def presc_format(text):
     return autofill(text, labels)
 
 def convert_pdf_to_image(file):
-    file.seek(0)
+    file.seek(0) #start of file
     images = convert_from_bytes(file.read())
     
     if not images:

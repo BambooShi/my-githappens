@@ -1,0 +1,420 @@
+import { useRef, useState, useEffect } from "react";
+import {
+  Button,
+  Group,
+  Text,
+  useMantineTheme,
+  Container,
+  Stack,
+  Textarea,
+  Box,
+  ThemeIcon,
+  Alert,
+  Paper,
+  Grid,
+  Badge,
+  Avatar,
+  Modal,
+} from "@mantine/core";
+import { IconMicrophone, IconCheck, IconArrowRight } from "@tabler/icons-react";
+import styles from "./VoiceScribe.module.css";
+import { transcribeAudio } from "../../services/api";
+
+export function VoiceScribe() {
+  const theme = useMantineTheme();
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const streamRef = useRef(null);
+
+  // Mock patient data - in real implementation, this would come from props or API
+  const [selectedPatient] = useState({
+    name: "John Doe",
+    id: "8Mffl-8B21",
+    avatar: "JD",
+  });
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [transcribedText, setTranscribedText] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [hasPermission, setHasPermission] = useState(null);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [showRecordingConfirm, setShowRecordingConfirm] = useState(false);
+
+  // Check microphone permission on component mount
+  useEffect(() => {
+    const checkMicrophonePermission = async () => {
+      try {
+        const result = await navigator.permissions.query({
+          name: "microphone",
+        });
+        setHasPermission(result.state === "granted");
+      } catch (e) {
+        // Fallback for browsers that don't support permissions query
+        setHasPermission(null);
+      }
+    };
+
+    checkMicrophonePermission();
+  }, []);
+
+  const requestMicrophoneAccess = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+      });
+      setHasPermission(true);
+      return stream;
+    } catch (err) {
+      setError("Microphone access denied. Please enable permissions in your browser.");
+      setHasPermission(false);
+      throw err;
+    }
+  };
+
+  const startRecording = async () => {
+    // If there's already text, show confirmation
+    if (transcribedText.trim()) {
+      setShowRecordingConfirm(true);
+      return;
+    }
+
+    // Otherwise, start recording directly
+    await startRecordingInternal();
+  };
+
+  const startRecordingInternal = async () => {
+    try {
+      setError(null);
+      let stream = streamRef.current;
+
+      // Request microphone access if not already granted
+      if (!stream) {
+        stream = await requestMicrophoneAccess();
+        streamRef.current = stream;
+      }
+
+      audioChunksRef.current = [];
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunksRef.current.push(event.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        await handleRecordingComplete();
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      console.error("Error starting recording:", err);
+      setError(
+        "Failed to start recording. Please check your microphone permissions."
+      );
+    }
+  };
+
+  const confirmStartRecording = async () => {
+    setShowRecordingConfirm(false);
+    setTranscribedText("");
+    audioChunksRef.current = [];
+    await startRecordingInternal();
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  const handleRecordingComplete = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Create blob from audio chunks
+      const audioBlob = new Blob(audioChunksRef.current, {
+        type: "audio/wav",
+      });
+
+      // Stop the media stream after recording
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => {
+          track.stop();
+        });
+        streamRef.current = null;
+      }
+
+      // Create FormData and send to backend
+      const formData = new FormData();
+      formData.append("audio", audioBlob, "recording.wav");
+
+      const response = await transcribeAudio(formData);
+      setTranscribedText(response.data.text);
+
+      // Clear audio chunks after successful transcription
+      audioChunksRef.current = [];
+    } catch (err) {
+      console.error("Transcription error:", err);
+      setError(
+        err.response?.data?.error ||
+        "Failed to transcribe audio. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirm = () => {
+    setShowSuccess(true);
+    setTimeout(() => {
+      setShowSuccess(false);
+      // Reset for next recording
+      setTranscribedText("");
+    }, 2000);
+  };
+
+  const handleDiscard = () => {
+    setShowDiscardConfirm(true);
+  };
+
+  const confirmDiscard = () => {
+    setTranscribedText("");
+    audioChunksRef.current = [];
+    setShowDiscardConfirm(false);
+  };
+
+  return (
+    <Box className={styles.pageWrapper}>
+      <Container size="100%" py="xl" px="lg" className={styles.mainContainer}>
+        <Modal
+          opened={showDiscardConfirm}
+          onClose={() => setShowDiscardConfirm(false)}
+          title="Discard Transcription?"
+          centered
+        >
+          <Stack gap="lg">
+            <Text>
+              Are you sure you want to discard this transcribed text? This action cannot be undone.
+            </Text>
+            <Group justify="flex-end" gap="md">
+              <Button
+                variant="outline"
+                onClick={() => setShowDiscardConfirm(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="red"
+                onClick={confirmDiscard}
+              >
+                Discard
+              </Button>
+            </Group>
+          </Stack>
+        </Modal>
+
+        <Modal
+          opened={showRecordingConfirm}
+          onClose={() => setShowRecordingConfirm(false)}
+          title="Start New Recording?"
+          centered
+        >
+          <Stack gap="lg">
+            <Text>
+              You have existing transcribed text. Starting a new recording will overwrite it. Do you want to continue?
+            </Text>
+            <Group justify="flex-end" gap="md">
+              <Button
+                variant="outline"
+                onClick={() => setShowRecordingConfirm(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="blue"
+                onClick={confirmStartRecording}
+              >
+                Start New Recording
+              </Button>
+            </Group>
+          </Stack>
+        </Modal>
+
+        <Stack gap="lg" style={{ height: "auto" }}>
+          {error && (
+            <Alert color="red" title="Error">
+              {error}
+            </Alert>
+          )}
+
+          {showSuccess && (
+            <Alert
+              icon={<IconCheck size={16} />}
+              title="Success"
+              color="green"
+            >
+              Successfully added voice note
+            </Alert>
+          )}
+
+          {/* Patient Assignment Section */}
+          <Paper className={styles.assigningSection} p="md">
+            <Group justify="space-between" align="center">
+              <Group gap="sm">
+                <Text size="md" fw={600} c="dimmed" tt="uppercase">
+                  Assigning Note To:
+                </Text>
+                <Group gap="xs" className={styles.patientCard}>
+                  <Avatar name={selectedPatient.avatar} color="blue" radius="md" />
+                  <Stack gap={0}>
+                    <Text fw={600} size="md">
+                      {selectedPatient.name}
+                    </Text>
+                    <Text size="sm" c="dimmed">
+                      ID: {selectedPatient.id}
+                    </Text>
+                  </Stack>
+                </Group>
+              </Group>
+              <Button
+                variant="subtle"
+                rightSection={<IconArrowRight size={16} />}
+                size="md"
+              >
+                Change Patient...
+              </Button>
+            </Group>
+          </Paper>
+
+          {/* Main Content Area - Title and Status */}
+          <Group justify="space-between" align="center" mb="md">
+            <Group gap="sm">
+              <ThemeIcon
+                variant="light"
+                size="xl"
+                color="blue"
+                radius="md"
+              >
+                <IconMicrophone size={32} />
+              </ThemeIcon>
+              <Text size="xl" fw={700}>
+                Post-Examination Voice Scribe
+              </Text>
+            </Group>
+            <Badge variant="light" color={isRecording ? "red" : "gray"}>
+              {isRecording ? "RECORDING..." : "LIVE TRANSCRIPTION"}
+            </Badge>
+          </Group>
+
+          {/* Recording Section and Transcription */}
+          <Stack gap="lg" style={{ flex: 1 }}>
+            {/* Large Circular Recording Button */}
+            <Box className={styles.circularButtonWrapper}>
+              {isRecording ? (
+                <button
+                  onClick={stopRecording}
+                  disabled={loading}
+                  className={styles.circularRecordButton}
+                  style={{ backgroundColor: "#ff4757" }}
+                  title="Stop Recording"
+                >
+                  <IconMicrophone size={28} color="white" />
+                </button>
+              ) : (
+                <button
+                  onClick={startRecording}
+                  disabled={loading}
+                  className={styles.circularRecordButton}
+                  style={{ backgroundColor: "#2196F3" }}
+                  title="Start Recording"
+                >
+                  <IconMicrophone size={28} color="white" />
+                </button>
+              )}
+            </Box>
+
+            {/* Button Label */}
+            <Text size="lg" fw={600} ta="center">
+              {isRecording ? "Stop Recording" : "Start Recording"}
+            </Text>
+
+            {loading && (
+              <Text c="dimmed" size="sm" ta="center">
+                Transcribing audio...
+              </Text>
+            )}
+
+            {!transcribedText && !isRecording && !loading && (
+              <Text c="dimmed" size="sm" ta="center">
+                Click to begin voice transcription
+              </Text>
+            )}
+
+            {/* Transcription Area - Below Button */}
+            <Box style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+              <Text size="sm" fw={500} mb="xs">
+                Transcribed Text
+              </Text>
+              <Box className={styles.textareaContainer} style={{ flex: 1 }}>
+                <Textarea
+                  value={transcribedText || ""}
+                  onChange={(e) => setTranscribedText(e.currentTarget.value)}
+                  placeholder="Transcribed text will appear here as you record..."
+                  className={styles.transcriptionTextarea}
+                  autoFocus={false}
+                  styles={{
+                    root: {
+                      height: "100%",
+                      display: "flex",
+                      flexDirection: "column",
+                    },
+                    wrapper: {
+                      height: "100%",
+                      flex: 1,
+                      display: "flex",
+                      flexDirection: "column",
+                    },
+                    input: {
+                      fontSize: "14px",
+                      lineHeight: 1.6,
+                      fontFamily: "inherit",
+                      height: "100%",
+                      minHeight: "300px",
+                      flex: 1,
+                      resize: "none",
+                      overflow: "auto",
+                    },
+                  }}
+                />
+              </Box>
+
+              {/* Action Buttons */}
+              {transcribedText && (
+                <Group justify="flex-end" gap="md" mt="md">
+                  <Button
+                    variant="outline"
+                    color="gray"
+                    onClick={handleDiscard}
+                  >
+                    Discard
+                  </Button>
+                  <Button
+                    color="blue"
+                    onClick={handleConfirm}
+                  >
+                    Finalize Record
+                  </Button>
+                </Group>
+              )}
+            </Box>
+          </Stack>
+        </Stack>
+      </Container>
+    </Box>
+  );
+}
