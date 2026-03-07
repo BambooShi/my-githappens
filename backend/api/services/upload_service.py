@@ -10,7 +10,9 @@ import pytesseract
 from pytesseract import Output
 
 # Point this to wherever you installed the .exe in Step 1
-# pytesseract.pytesseract.tesseract_cmd = config('TESSERACT_CMD')
+tesseract_cmd = config('TESSERACT_CMD', default=None)
+if tesseract_cmd:
+    pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
 
 """
 from paddleocr import PaddleOCR
