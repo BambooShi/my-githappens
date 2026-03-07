@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from api.views.views import CustomTokenObtainPairView
+from api.views.views import CustomTokenObtainPairView, PasswordResetConfirmView, PasswordResetRequestView
 from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
@@ -27,4 +27,8 @@ urlpatterns = [
     path('api/accounts/', include('api.urls')),  # Include built-in auth URLs
     path('api/token/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    # Add the trailing slash here to match your React fetch call
+    path('api/password-reset/', PasswordResetRequestView.as_view(), name='password_reset'),
+    # Ensure this one has the slash at the end too
+    path('api/password-reset-confirm/<str:uidb64>/<str:token>/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
 ]
