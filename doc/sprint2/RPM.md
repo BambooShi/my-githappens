@@ -8,7 +8,7 @@ Detail the primary goals for the sprint 2 release. Each objective should be Spec
 ## Specific Goals
 Finish login authentication for different roles (doctor, patient, nurse)
 Reset password 
-Finish OCR implementation + autofill for nurse document upload where nurse can verify auto-populated text fields before saving to a user’s profile in the database
+Finish OCR implementation + autofill for nurse document upload where nurse can verify auto-populated text fields before saving to a user’s profile.
 Implement dashboards functions 
 Complete Nurse to-do lists to enable shift tasks tracking and management
 Patient List for Doctors
@@ -65,7 +65,7 @@ Dashboard UI:
 Visually appealing & consistent interface for a better user experience
 Users have restricted access to dashboards not associated with their role
 OCR document scan functionality - User (nurse or patient) has access to an upload drop-box to upload an image file or pdf and have it converted to text that they can review, and then save to their profile
-Handle pdf files
+Handle pdf files and reject large files
 Should save/connect to the patient’s profile in database (define schema)
 Key feature: Pop-up of sectioned auto-filled data that user can review and edit before saving to database
 
