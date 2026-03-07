@@ -47,6 +47,7 @@ export default function DoctorDashboard() {
   //   },
   // ];
   const [appointments, setAppointments] = useState([]);
+  const navigate = useNavigate();
   
   const fetchDoctorId = async () => {
     try {
