@@ -6,6 +6,7 @@ Business logic for patient profile viewing and search.
 from django.db.models import Q
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 
 from ..models import PatientProfile
 from ..serializers import (
@@ -14,7 +15,7 @@ from ..serializers import (
 )
 
 
-class PatientProfileViewSet(viewsets.ReadOnlyModelViewSet):
+class PatientProfileViewSet(viewsets.ModelViewSet):
     """
     ViewSet for searching and viewing patient profiles.
     Used by nurses to find existing patients during check-in.
@@ -23,9 +24,12 @@ class PatientProfileViewSet(viewsets.ReadOnlyModelViewSet):
     - GET /api/patients/ - List all patients
     - GET /api/patients/?search=john - Search by name or MRN
     - GET /api/patients/{id}/ - Retrieve patient details
+    - POST /api/patients/ - Create new patient profile (linked to authenticated user)
+    - PUT /api/patients/{id}/ - Update patient profile (only if authenticated as a nurse or a doctor)
     """
     queryset = PatientProfile.objects.all()
     permission_classes = [IsAuthenticated]
+    lookup_field = 'user_id'
     
     def get_serializer_class(self):
         """
@@ -34,6 +38,23 @@ class PatientProfileViewSet(viewsets.ReadOnlyModelViewSet):
         if self.action in ['list']:  # Only use search serializer for list endpoint
             return PatientSearchSerializer
         return PatientProfileSerializer  # else, use full serializer for detail view for given id
+    
+    def perform_create(self, serializer):
+        """
+        When a user POSTS a new profile, automatically link it 
+        to their authenticated User account.
+        """
+        serializer.save(user=self.request.user)
+        
+    def perform_update(self, serializer):
+        """
+        Allows updates if the user is authenticated as a nurse or a doctor.
+        """
+        if self.request.user.role in ['nurse', 'doctor']:
+            serializer.save()
+        else:
+            # if the patient sent that request, they need to send a request to a nurse role to update their profile -- maybe implemented in the future
+            raise PermissionDenied("Only nurses or doctors can update patient profiles.")
     
     def get_queryset(self):
         """

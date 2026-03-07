@@ -20,9 +20,10 @@ import {
   Card,
   Textarea,
 } from '@mantine/core';
+import { useNavigate } from 'react-router-dom';
 
 export default function PatientDashboard() {
-    
+    const navigate = useNavigate();
   // ===== Data (demo, replace with API data later) =====================================
 
   const recentRows = [
@@ -55,11 +56,17 @@ export default function PatientDashboard() {
     },
   ];
 
+  function navigateToProfile() {
+    // Implement navigation to profile page
+    navigate('/patient/profile');
+  }
+
   // ===== Page Sections =======================================================
   function ActionSection() {
     return (
       <Paper p="md" withBorder radius="md">
         <Title order={2}>Actions</Title>
+        {/* <Button onClick={navigateToProfile}>View Profile</Button> */}
         <SimpleGrid cols={3}>
           <Card shadow="sm" padding="lg" radius="md">
             <Title order={3}>

@@ -7,6 +7,7 @@ from django.urls import path, include
 from rest_framework.routers import SimpleRouter
 from .views import (
     RegisterView,
+    get_current_user,
     PatientProfileViewSet,
     DailyQueueEntryViewSet,
     upload_file,
@@ -30,6 +31,9 @@ urlpatterns = [
     path('patient-directory/', PatientDirectoryEntryListCreateView.as_view(), name='patient_directory_list_create'),
     path('patient-directory/<int:pk>/', PatientDirectoryEntryRetrieveUpdateView.as_view(), name='patient_directory_detail'),
     path('patients/lookup/<str:username>/', PatientLookupByUsernameView.as_view(), name='patient_lookup_username'),
+    
+    # User check
+    path('me/', get_current_user, name='get_current_user'),
     
     # ViewSet routes (queue, patients, nurse tasks)
     path('', include(router.urls)),
