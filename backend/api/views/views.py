@@ -25,6 +25,20 @@ from rest_framework import status
 
 User = get_user_model()
 
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_current_user(request):
+    user = request.user
+    return Response(
+        {
+            'user_id': user.id,
+            'username': user.username,
+            'role': user.role,
+            'email': user.email,
+        }
+    )
+
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     permission_classes = (AllowAny, )
