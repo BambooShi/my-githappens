@@ -1,0 +1,86 @@
+.tableHeaderRow {
+  background: var(--mantine-color-gray-0);
+}
+
+:global([data-mantine-color-scheme='dark']) .tableHeaderRow {
+  background: var(--mantine-color-dark-6);
+}
+
+.typeCol {
+  width: 20%;
+}
+
+.timeCol {
+  width: 14%;
+  white-space: nowrap;
+}
+
+.tableHeaderRow th {
+  padding-left: 30px;
+  padding-right: 30px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--mantine-color-gray-7);
+}
+
+.tableBodyRow:hover {
+  background: var(--mantine-color-gray-1);
+}
+
+:global([data-mantine-color-scheme='dark']) .tableBodyRow:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.urgentRow {
+  background-color: var(--mantine-color-red-1);
+}
+
+:global([data-mantine-color-scheme='dark']) .urgentRow {
+  background-color: color-mix(in srgb, var(--mantine-color-red-8) 28%, var(--mantine-color-dark-7));
+}
+
+:global([data-mantine-color-scheme='dark']) .urgentRow:hover {
+  background-color: color-mix(in srgb, var(--mantine-color-red-8) 38%, var(--mantine-color-dark-6));
+}
+
+
+.centerCol {
+  text-align: center;
+}
+
+.centerCol > * {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.nameGroup {
+  justify-content: center;
+}
+
+.actionGroup {
+  justify-content: center;
+}
+
+.recentInitials {
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.recentInitialsBlue {
+  color: var(--mantine-color-blue-6);
+  background-color: var(--mantine-color-blue-1);
+}
+
+.recentInitialsViolet {
+  color: var(--mantine-color-violet-6);
+  background-color: var(--mantine-color-violet-1);
+}
+
+.recentInitialsRed {
+  color: var(--mantine-color-red-6);
+  background-color: var(--mantine-color-red-1);
+}
