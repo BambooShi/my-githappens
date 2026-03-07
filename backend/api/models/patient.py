@@ -25,6 +25,10 @@ class PatientProfile(models.Model):
         related_name='patient_profile',
         limit_choices_to={'role': 'patient'}
     )
+
+    first_name = models.CharField(max_length=150, blank=True)
+    last_name = models.CharField(max_length=150, blank=True)
+    
     medical_record_number = models.CharField(max_length=50, unique=True)  # i.e. MRN or Patient ID
 
     # Demographics
@@ -33,7 +37,7 @@ class PatientProfile(models.Model):
         ('male', 'Male'),
         ('female', 'Female'),
         ('other', 'Other'),
-        ('prefer_not_to_say', 'Prefer not to say'),
+        ('prefer not to say', 'Prefer not to say'),
     ], blank=True)
     age = models.IntegerField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(120)])
     address = models.TextField(blank=True)

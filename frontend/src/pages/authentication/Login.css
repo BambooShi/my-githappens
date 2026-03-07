@@ -243,6 +243,11 @@ html[data-mantine-color-scheme='dark'] .auth-footer a {
     margin-bottom: 2rem;
 }
 
+.role-selection-wrapper {
+    display: flex;
+    justify-content: center;
+}
+
 .role-card {
     border: 1px solid #e2e8f0;
     border-radius: 12px;
@@ -254,6 +259,13 @@ html[data-mantine-color-scheme='dark'] .auth-footer a {
     align-items: center;
     text-align: center;
     background: white;
+    width: 100%;
+}
+
+.role-card.centered {
+    max-width: 300px;
+    margin: 0 auto;
+    padding: 1.5rem 2rem;
 }
 
 .role-card:hover {
