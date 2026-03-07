@@ -1,6 +1,7 @@
 import os
 import tempfile
 import logging
+import time
 from django.views.decorators.csrf import csrf_exempt
 
 logger = logging.getLogger(__name__)
@@ -56,8 +57,21 @@ def transcribe_audio(audio_file):
             temp_audio_path = temp_audio.name
             logger.info(f"Temporary audio file created at: {temp_audio_path}")
             
-            # Transcribe using faster-whisper
-            segments, info = model.transcribe(temp_audio_path, language="en")
+            # On Windows, file may still be locked briefly after closing
+            # Retry transcription with a small delay to ensure file is fully released
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    # Transcribe using faster-whisper
+                    segments, info = model.transcribe(temp_audio_path, language="en")
+                    break
+                except (PermissionError, OSError) as e:
+                    if attempt < max_retries - 1:
+                        logger.warning(f"Attempt {attempt + 1} failed to read temp file, retrying in 0.1s: {str(e)}")
+                        time.sleep(0.1)
+                    else:
+                        logger.error(f"Failed to transcribe after {max_retries} attempts: {str(e)}")
+                        raise
             
             # Concatenate all segments into a single text
             transcribed_text = " ".join([segment.text for segment in segments])
