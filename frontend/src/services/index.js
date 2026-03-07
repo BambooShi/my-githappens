@@ -1,3 +1,12 @@
+// Core API utilities
+/**
+ * Services Index
+ * Central export point for all service modules.
+ * 
+ * Usage:
+ *   import { searchPatients, getQueue, assignToDoctor } from '@/services';
+ */
+
 // Nurse services
 export {
   getNurseTodos,
@@ -6,26 +15,26 @@ export {
   deleteTodo
 } from './nurseService';
 
-// Patient services (ready for implementation)
-// export {
-//   searchPatients,
-//   getPatientProfile,
-//   getAllPatients
-// } from './patientService';
+// Patient services
+export {
+  searchPatients,
+  getPatientProfile,
+  getAllPatients
+} from './patientService';
 
-// Queue services (ready for implementation)
-// export {
-//   getQueue,
-//   getQueueEntry,
-//   checkInPatient,
-//   updateQueueEntry,
-//   deleteQueueEntry,
-//   getAvailableDoctors,
-//   assignToDoctor,
-//   getPatientTags,
-//   addPatientTag,
-//   updatePatientTag
-// } from './queueService';
+// Queue services
+export {
+  getQueue,
+  getQueueEntry,
+  checkInPatient,
+  updateQueueEntry,
+  deleteQueueEntry,
+  getAvailableDoctors,
+  assignToDoctor,
+  getPatientTags,
+  addPatientTag,
+  updatePatientTag
+} from './queueService';
 
-// Core API utilities
+// Re-export existing services
 export { healthCheck, uploadFile } from './api';

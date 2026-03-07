@@ -1,3 +1,7 @@
+'''
+Deprecated: This file is no longer used. The CustomUser model has been moved to api/models/user.py for better organization.
+Can refactor once fully migrated to new structure.
+'''
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.conf import settings

@@ -284,7 +284,7 @@ export default function NurseDashboard() {
                   </Table.Td>
 
                   <Table.Td className={`${styles.statusCol} ${styles.centerCol}`}>
-                    <StatusPill status={row.status} />
+                    <StatusPill type="intake" status={row.status} size="xs" />
                   </Table.Td>
 
                   <Table.Td className={styles.centerCol}>

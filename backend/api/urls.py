@@ -1,17 +1,34 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views.views import RegisterView, upload_file
-from .views import NurseTodoTaskViewSet
+"""
+API URL Configuration
+Routes for all ViewSets and views (auth, queue, patients, nurse tasks).
+"""
 
-# Router for ViewSets
-router = DefaultRouter()
+from django.urls import path, include
+from rest_framework.routers import SimpleRouter
+from .views import (
+    RegisterView,
+    PatientProfileViewSet,
+    DailyQueueEntryViewSet,
+    NurseTodoTaskViewSet
+)
+from .views.views import get_current_user, upload_file
+
+# Create router and register ViewSets
+router = SimpleRouter()
+router.register(r'patients', PatientProfileViewSet, basename='patient')
+router.register(r'queue', DailyQueueEntryViewSet, basename='queue')
 router.register(r'nurse/todos', NurseTodoTaskViewSet, basename='nurse-todos')
 
 urlpatterns = [
+    # Auth endpoints
     path('register/', RegisterView.as_view(), name='auth_register'),
-    path('upload/', upload_file),
     
-    # Include all router URLs
-    # e.g. /api/nurse/todos/ is now a valid endpoint
+    # File upload
+    path('upload/', upload_file, name='upload_file'),
+    
+    # User check
+    path('me/', get_current_user, name='get_current_user'),
+    
+    # ViewSet routes (queue, patients, nurse tasks)
     path('', include(router.urls)),
 ]

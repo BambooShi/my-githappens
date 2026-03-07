@@ -1,12 +1,23 @@
 """
 Models Package
 Exports all models for easier imports throughout the API.
+
+Import examples:
+  from api.models import CustomUser, DailyQueueEntry, PatientProfile
 """
 
 from .user import CustomUser
-from .nurse import NurseTodoTask
+from .patient import PatientProfile, DailyQueueEntry, PatientTag
+from .nurse import NurseNote, NurseTodoTask
+from .assignment import AssignmentHistory, DoctorAvailability
 
 __all__ = [
     'CustomUser',
+    'PatientProfile',
+    'DailyQueueEntry',
+    'PatientTag',
+    'NurseNote',
     'NurseTodoTask'
+    'AssignmentHistory',
+    'DoctorAvailability',
 ]
