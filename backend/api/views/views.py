@@ -33,6 +33,8 @@ def get_current_user(request):
             'username': user.username,
             'role': user.role,
             'email': user.email,
+            'first_name': user.first_name,
+            'last_name': user.last_name,
         }
     )
 
@@ -117,16 +119,6 @@ def upload_file(request):
     return Response({
         'text': text,
     }, status=201)
-@api_view(['GET'])
-@permission_classes([IsAuthenticated])
-def get_current_user(request):
-    user = request.user
-    # Return the user ID and their associated patient profile ID
-    return Response({
-        'user_id': user.id,
-        'username': user.username,
-        'role': user.role,
-    })
 
 @api_view(['POST', 'OPTIONS'])
 @permission_classes([AllowAny])
