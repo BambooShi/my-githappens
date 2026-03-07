@@ -10,6 +10,7 @@ from .user import CustomUser
 from .patient import PatientProfile, DailyQueueEntry, PatientTag
 from .nurse import NurseNote
 from .assignment import AssignmentHistory, DoctorAvailability
+from .models import PatientDirectoryEntry
 
 __all__ = [
     'CustomUser',
@@ -19,4 +20,5 @@ __all__ = [
     'NurseNote',
     'AssignmentHistory',
     'DoctorAvailability',
+    'PatientDirectoryEntry',
 ]

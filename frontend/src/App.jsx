@@ -18,8 +18,10 @@ import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
+import NursePatients from './pages/nurse/Patients/Patients.jsx';
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
+import DoctorPatients from './pages/doctor/Patients/Patients.jsx';
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 import ForgotPassword from './pages/authentication/ForgotPassword.jsx';
@@ -73,6 +75,7 @@ function App() {
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
+                        <Route path="patients" element={<NursePatients />} />
                       </Route>
                     </Route>
         
@@ -93,6 +96,7 @@ function App() {
                       <Route path="/doctor" element={<DoctorLayout />}>
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<DoctorDashboard />} />
+                        <Route path="patients" element={<DoctorPatients />} />
                       </Route>
                     </Route>
                 </Routes>
