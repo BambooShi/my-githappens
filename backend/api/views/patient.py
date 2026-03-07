@@ -4,6 +4,7 @@ Business logic for patient profile viewing and search.
 """
 
 from django.db.models import Q
+from django.contrib.auth import get_user_model
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
@@ -13,6 +14,9 @@ from ..serializers import (
     PatientProfileSerializer,
     PatientSearchSerializer
 )
+
+
+User = get_user_model()
 
 
 class PatientProfileViewSet(viewsets.ModelViewSet):
@@ -44,7 +48,27 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
         When a user POSTS a new profile, automatically link it 
         to their authenticated User account.
         """
-        serializer.save(user=self.request.user)
+        request_user = self.request.user
+
+        if request_user.role in ['nurse', 'doctor']:
+            # Nurses/doctors can create patient profiles by specifying target user id
+            # Accept both "user" and "user_id" keys for compatibility.
+            target_user_id = self.request.data.get('user') or self.request.data.get('user_id')
+            if not target_user_id:
+                raise PermissionDenied("Nurses and doctors must specify a target patient user id.")
+
+            try:
+                target_user = User.objects.get(id=target_user_id, role='patient')
+            except User.DoesNotExist:
+                raise PermissionDenied("Target user must be an existing patient account.")
+
+            serializer.save(user=target_user)
+            return
+
+        if request_user.role != 'patient':
+            raise PermissionDenied("Only patient, nurse, or doctor users can create patient profiles.")
+
+        serializer.save(user=request_user)
         
     def perform_update(self, serializer):
         """

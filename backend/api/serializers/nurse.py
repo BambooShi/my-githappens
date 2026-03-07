@@ -15,6 +15,13 @@ from ..models import (
     AssignmentHistory
 )
 
+def _build_user_display_name(user):
+    if not user:
+        return ''
+    first_name = (getattr(user, 'first_name', '') or '').strip()
+    last_name = (getattr(user, 'last_name', '') or '').strip()
+    full_name = f"{first_name} {last_name}".strip()
+    return full_name or getattr(user, 'username', '')
 
 class NurseTodoTaskSerializer(serializers.ModelSerializer):
     """
@@ -51,13 +58,48 @@ class NurseTodoTaskSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
+
+class NurseTodoTaskSerializer(serializers.ModelSerializer):
+    """
+    Serializer for nurse todo tasks.
+    Automatically associates task with logged-in nurse user.
+    """
+    # Grabs the nurse's username through the foreign key relationship, 
+    # for displaying purpose in frontend.
+    nurse_username = serializers.ReadOnlyField(source='nurse.username')
+    
+    class Meta:
+        model = NurseTodoTask
+        fields = [
+            'id',
+            'nurse',
+            'nurse_username',  # TODO: change to full name later if wanted
+            'task_description',
+            'note',
+            'patient_name',
+            'patient_room',
+            'completed',
+            'created_at',
+            'completed_at'
+        ]
+        read_only_fields = ['id', 'nurse', 'created_at', 'completed_at']
+    
+    def create(self, validated_data):
+        """
+        Auto-assign the nurse from request context as the nurse for the task.
+        """
+        request = self.context.get('request')
+        if request and hasattr(request, 'user'):
+            validated_data['nurse'] = request.user
+        return super().create(validated_data)
+
 class PatientTagSerializer(serializers.ModelSerializer):
     """
     Serializer for patient tags/flags/alerts.
     Allows nurses to add flexible annotations to queue entries.
     """
     tag_type_display = serializers.CharField(source='get_tag_type_display', read_only=True)
-    created_by_name = serializers.CharField(source='created_by.get_full_name', read_only=True)
+    created_by_name = serializers.SerializerMethodField()
     
     class Meta:
         model = PatientTag
@@ -77,6 +119,9 @@ class PatientTagSerializer(serializers.ModelSerializer):
             'created_at'
         ]
         read_only_fields = ['id', 'is_system_generated', 'created_by', 'created_by_name', 'created_at']
+
+    def get_created_by_name(self, obj):
+        return _build_user_display_name(obj.created_by)
     
     def create(self, validated_data):
         """
@@ -118,7 +163,7 @@ class DoctorAvailabilityReadSerializer(serializers.ModelSerializer):
     Serializer for reading doctor availability and load information.
     Used to filter/display which doctors are available for nurse to assign patients.
     """
-    doctor_name = serializers.CharField(source='doctor.get_full_name', read_only=True)
+    doctor_name = serializers.SerializerMethodField()
     doctor_username = serializers.CharField(source='doctor.username', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     capacity_info = serializers.SerializerMethodField()
@@ -145,6 +190,9 @@ class DoctorAvailabilityReadSerializer(serializers.ModelSerializer):
             'shift_end'
         ]
         read_only_fields = fields
+
+    def get_doctor_name(self, obj):
+        return _build_user_display_name(obj.doctor)
     
     def get_capacity_info(self, obj):
         """
@@ -223,25 +271,13 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
     Includes patient info, status, priority, assignment details, and active tags.
     Automatically sorted by priority (highest first) via model Meta.
     """
-    patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
+    patient_name = serializers.SerializerMethodField()
     patient_username = serializers.CharField(source='patient.username', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     priority_display = serializers.CharField(source='get_priority_display', read_only=True)
-    assigned_doctor_name = serializers.CharField(
-        source='assigned_doctor.get_full_name',
-        read_only=True,
-        allow_null=True
-    )
-    assigned_by_name = serializers.CharField(
-        source='assigned_by.get_full_name',
-        read_only=True,
-        allow_null=True
-    )
-    triage_nurse_name = serializers.CharField(
-        source='triage_nurse.get_full_name',
-        read_only=True,
-        allow_null=True
-    )
+    assigned_doctor_name = serializers.SerializerMethodField()
+    assigned_by_name = serializers.SerializerMethodField()
+    triage_nurse_name = serializers.SerializerMethodField()
     wait_time_minutes = serializers.SerializerMethodField()
     triage_notes = serializers.SerializerMethodField()
     tags = serializers.SerializerMethodField()
@@ -283,6 +319,18 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
         """
         wait_time = obj.wait_time
         return round(wait_time) if wait_time else None
+
+    def get_patient_name(self, obj):
+        return _build_user_display_name(obj.patient)
+
+    def get_assigned_doctor_name(self, obj):
+        return _build_user_display_name(obj.assigned_doctor) if obj.assigned_doctor else None
+
+    def get_assigned_by_name(self, obj):
+        return _build_user_display_name(obj.assigned_by) if obj.assigned_by else None
+
+    def get_triage_nurse_name(self, obj):
+        return _build_user_display_name(obj.triage_nurse) if obj.triage_nurse else None
     
     def get_triage_notes(self, obj):
         """
@@ -364,12 +412,12 @@ class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
         
         if not availability:
             raise serializers.ValidationError(
-                f"Doctor {value.get_full_name()} is not available for assignment."
+                f"Doctor {_build_user_display_name(value)} is not available for assignment."
             )
         
         if availability.max_patients and availability.current_patients >= availability.max_patients:
             raise serializers.ValidationError(
-                f"Doctor {value.get_full_name()} is at maximum capacity."
+                f"Doctor {_build_user_display_name(value)} is at maximum capacity."
             )
         
         return value
@@ -495,24 +543,10 @@ class AssignmentHistorySerializer(serializers.ModelSerializer):
     Shows audit trail of all assignment changes.
     """
     action_display = serializers.CharField(source='get_action_display', read_only=True)
-    from_doctor_name = serializers.CharField(
-        source='from_doctor.get_full_name',
-        read_only=True,
-        allow_null=True
-    )
-    to_doctor_name = serializers.CharField(
-        source='to_doctor.get_full_name',
-        read_only=True,
-        allow_null=True
-    )
-    changed_by_name = serializers.CharField(
-        source='changed_by.get_full_name',
-        read_only=True
-    )
-    patient_name = serializers.CharField(
-        source='queue_entry.patient.get_full_name',
-        read_only=True
-    )
+    from_doctor_name = serializers.SerializerMethodField()
+    to_doctor_name = serializers.SerializerMethodField()
+    changed_by_name = serializers.SerializerMethodField()
+    patient_name = serializers.SerializerMethodField()
     
     class Meta:
         model = AssignmentHistory
@@ -536,3 +570,15 @@ class AssignmentHistorySerializer(serializers.ModelSerializer):
             'reason'
         ]
         read_only_fields = fields
+
+    def get_from_doctor_name(self, obj):
+        return _build_user_display_name(obj.from_doctor) if obj.from_doctor else None
+
+    def get_to_doctor_name(self, obj):
+        return _build_user_display_name(obj.to_doctor) if obj.to_doctor else None
+
+    def get_changed_by_name(self, obj):
+        return _build_user_display_name(obj.changed_by)
+
+    def get_patient_name(self, obj):
+        return _build_user_display_name(obj.queue_entry.patient)
