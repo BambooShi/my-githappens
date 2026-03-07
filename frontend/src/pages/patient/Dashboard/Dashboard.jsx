@@ -60,6 +60,34 @@ export default function PatientDashboard() {
     },
   ];
 
+  const essentialDocs = [
+    {
+      title: 'Health Card',
+      lines: ['Status: Verified', 'Last updated: Mar 1, 2026'],
+      actionText: 'View Document',
+    },
+    {
+      title: 'Insurance Information',
+      lines: ['Provider: GreenShield', 'Plan: Standard Care'],
+      actionText: 'Update Details',
+    },
+  ];
+
+  const pastAppointments = [
+    {
+      title: 'General Checkup',
+      date: 'Mar 02, 2026',
+      doctor: 'Chen',
+      room: '204',
+    },
+    {
+      title: 'Follow-up Visit',
+      date: 'Feb 20, 2026',
+      doctor: 'Patel',
+      room: '109',
+    },
+  ];
+
   function navigateToProfile() {
     // Implement navigation to profile page
     navigate('/patient/profile');
