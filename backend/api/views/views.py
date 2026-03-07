@@ -4,6 +4,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
+from rest_framework.exceptions import NotFound
+from ..models import PatientDirectoryEntry
+from ..serializers import (
+    PatientDirectoryEntrySerializer,
+    PatientLookupSerializer,
+)
 from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
 from rest_framework.views import APIView
@@ -19,6 +25,20 @@ from rest_framework import status
 
 User = get_user_model()
 
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_current_user(request):
+    user = request.user
+    return Response(
+        {
+            'user_id': user.id,
+            'username': user.username,
+            'role': user.role,
+            'email': user.email,
+        }
+    )
+
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     permission_classes = (AllowAny, )
@@ -26,6 +46,32 @@ class RegisterView(generics.CreateAPIView):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+
+
+class PatientDirectoryEntryListCreateView(generics.ListCreateAPIView):
+    queryset = PatientDirectoryEntry.objects.select_related('patient').all()
+    serializer_class = PatientDirectoryEntrySerializer
+    permission_classes = (AllowAny,)
+
+
+class PatientDirectoryEntryRetrieveUpdateView(generics.RetrieveUpdateAPIView):
+    queryset = PatientDirectoryEntry.objects.select_related('patient').all()
+    serializer_class = PatientDirectoryEntrySerializer
+    permission_classes = (AllowAny,)
+
+
+class PatientLookupByUsernameView(generics.GenericAPIView):
+    serializer_class = PatientLookupSerializer
+    permission_classes = (AllowAny,)
+
+    def get(self, request, username):
+        try:
+            patient = User.objects.get(username=username, role='patient')
+        except User.DoesNotExist as exc:
+            raise NotFound('Patient username not found.') from exc
+
+        serializer = self.get_serializer(patient)
+        return Response(serializer.data)
 
 @api_view(['POST'])
 def upload_file(request):

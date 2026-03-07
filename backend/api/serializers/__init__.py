@@ -20,6 +20,12 @@ from .nurse import (
     AssignmentHistorySerializer,
     NurseTodoTaskSerializer
 )
+from .serializers import (
+    RegisterSerializer,
+    CustomTokenObtainPairSerializer,
+    PatientLookupSerializer,
+    PatientDirectoryEntrySerializer,
+)
 
 __all__ = [
     # Patient serializers
@@ -33,5 +39,9 @@ __all__ = [
     'DailyQueueEntryListSerializer',
     'DailyQueueEntryAssignSerializer',
     'DailyQueueEntryUpdateSerializer',
-    'AssignmentHistorySerializer'
+    'AssignmentHistorySerializer',
+    'RegisterSerializer',
+    'CustomTokenObtainPairSerializer',
+    'PatientLookupSerializer',
+    'PatientDirectoryEntrySerializer',
 ]
