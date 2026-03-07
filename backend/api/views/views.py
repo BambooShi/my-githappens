@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
-from rest_framework import generics
+from rest_framework import generics, status
+from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.decorators import api_view, permission_classes
@@ -13,16 +14,11 @@ from ..serializers import (
 from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
 from ..services.voice_service import transcribe_audio
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
-from rest_framework.response import Response
-from rest_framework import status
 
 User = get_user_model()
 
@@ -121,6 +117,16 @@ def upload_file(request):
     return Response({
         'text': text,
     }, status=201)
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_current_user(request):
+    user = request.user
+    # Return the user ID and their associated patient profile ID
+    return Response({
+        'user_id': user.id,
+        'username': user.username,
+        'role': user.role,
+    })
 
 @api_view(['POST', 'OPTIONS'])
 @permission_classes([AllowAny])

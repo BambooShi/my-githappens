@@ -108,12 +108,13 @@ function App() {
         
                     {/*  Only be accessible by Patient role  */}
                     {/* Patient routes — wrapped by PatientLayout */}
-                    <Route element={<ProtectedRoute allowedRoles={['patient', 'nurse']} />}>
+                    <Route element={<ProtectedRoute allowedRoles={['patient', 'nurse', 'doctor']} />}>
                       <Route path="/patient" element={<PatientLayout />}>
                         {/* Default redirect: /patient -> /patient/dashboard */}
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<PatientDashboard />} />
-                        <Route path="profile" element={<PatientProfile />} />
+                        <Route path="/patient/profile/:doc_patient_id" element={<PatientProfile />} />
+                        <Route path="/patient/profile" element={<PatientProfile />} />
                       </Route>
                     </Route>  
 

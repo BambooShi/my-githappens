@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 import { 
@@ -23,6 +24,8 @@ export default function PatientProfilePage() {
         allergies: 'None',
         past_medical_history: '',
     });
+
+    const { doc_patient_id } = useParams();
 
     const [patient_username, setPatientUsername] = useState(''); // for nurse to input which patient's profile to view/edit
     
@@ -53,9 +56,13 @@ export default function PatientProfilePage() {
                     const myId = userRes.data.user_id;
                     setUserId(myId);
                     await fetchProfile(myId, token);
-                } else {
+                } else if (userRole === 'nurse') {
                     // If nurse, we wait for them to input a username
                     setLoading(false);
+                } else {
+                    // if doctor, they should only access specific patient profile
+                    setUserId(doc_patient_id);
+                    await fetchProfile(doc_patient_id, token);
                 }
             } catch (err) {
                 setError("Failed to initialize: " + err.message);
@@ -64,7 +71,7 @@ export default function PatientProfilePage() {
         };
 
         fetchInitialData();
-    }, []);
+    }, [doc_patient_id]);
 
     const fetchProfile = async (id, token) => {
         try {
