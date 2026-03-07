@@ -34,7 +34,7 @@ The primary goal of Sprint 1 is to establish the core architecture and provide a
     - **Nurse:** Access point for shift to-do lists and intake records.
     - **Doctor:** Access point for patient queues and clinical notes.
     - **Patient:** Basic landing page placeholder for future implementation.
-- [x] **OCR Document Scanning:** Image upload drop-box utilizing Tesseract for conversion.
+- [x] **OCR Document Scanning:** Image upload drop-box for conversion.
 
 ### Excluded Features
 * **Live Database Fetching for UI:** Most UI components currently use mock data/static structures due to Sprint 1 time constraints.
@@ -49,7 +49,6 @@ The primary goal of Sprint 1 is to establish the core architecture and provide a
 ---
 
 ##  Dependencies and Limitations
-* **Local Tesseract:** Requires Tesseract OCR engine installed on the local machine and `PyTesseract` python wrapper configured.
 * **Environmental Variables:** Requires a `.env` file for `VITE_API_URL` to connect React to the Django backend.
 
 ---

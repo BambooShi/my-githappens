@@ -88,11 +88,6 @@ export default function PatientDashboard() {
     },
   ];
 
-  function navigateToProfile() {
-    // Implement navigation to profile page
-    navigate('/patient/profile');
-  }
-
   // ===== Page Sections =======================================================
   function ActionSection() {
     return (
