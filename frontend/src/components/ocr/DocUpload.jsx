@@ -1,5 +1,15 @@
 import { useRef, useState } from "react";
-import { IconCloudUpload, IconDownload, IconX } from "@tabler/icons-react";
+import {
+  IconCloudUpload,
+  IconDownload,
+  IconX,
+  IconCheck,
+  IconAlertCircle,
+  IconFileText,
+  IconId,
+  IconHeartbeat,
+  IconPill,
+} from "@tabler/icons-react";
 import {
   Button,
   Group,
@@ -9,12 +19,12 @@ import {
   Textarea,
   Loader,
   Alert,
+  Select,
 } from "@mantine/core";
 import { Dropzone, MIME_TYPES } from "@mantine/dropzone";
-import { IconCheck } from "@tabler/icons-react";
 
 import classes from "./DropzoneButton.module.css";
-import { uploadFile } from "../../services/api";
+import { uploadFile, uploadOcr } from "../../services/api";
 
 export function DropzoneButton() {
   const theme = useMantineTheme();
@@ -24,12 +34,26 @@ export function DropzoneButton() {
   const [editableText, setEditableText] = useState("");
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showReject, setShowReject] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [fileType, setFileType] = useState("");
+  const [patientId, setpatientId] = useState("");
 
   const handleUpload = async (files) => {
     try {
+      if (fileType == "") {
+        setShowReject(true);
+        setErrorMessage("File Type has not been selected yet");
+        setTimeout(() => {
+          setShowReject(false);
+          setErrorMessage("");
+        }, 2500);
+        return;
+      }
+
       setLoading(true);
-      const response = await uploadFile(files[0]);
-      console.log("Upload success: ", response.data);
+      const response = await uploadFile(files[0], fileType);
+      //console.log("Upload success: ", response.data);
 
       // Open modal
       setEditableText(response.data.text);
@@ -44,25 +68,68 @@ export function DropzoneButton() {
   const handleConfirm = () => {
     setShowSuccess(true);
     setTimeout(() => setShowSuccess(false), 2000);
-
     setModalOpen(false);
+  };
+
+  const handleReject = (files) => {
+    const file = files[0];
+    const error = file.errors[0];
+
+    let message = "Invalid file.";
+    if (error.code === "file-too-large") {
+      message = "File is too large. Please keep it under 30MB.";
+    } else if (error.code === "file-invalid-type") {
+      message = "Invalid file type. Please upload a PDF, PNG, or JPEG.";
+    }
+
+    setErrorMessage(message);
+    setShowReject(true);
+
+    setTimeout(() => {
+      setShowReject(false);
+      setErrorMessage("");
+    }, 2500);
   };
 
   return (
     <div className={classes.wrapper}>
+      <Select
+        label="Document type"
+        placeholder="Choose a document type"
+        data={["Government ID", "Medical History", "Prescription"]}
+        radius="md"
+        size="md"
+        value={fileType}
+        onChange={setFileType}
+      />
+      {showReject && (
+        <Alert
+          icon={<IconAlertCircle size={16} />}
+          title="Upload Rejected"
+          color="red"
+          mb="md"
+          withCloseButton
+          onClose={() => setShowReject(false)}
+        >
+          {errorMessage}
+        </Alert>
+      )}
       {showSuccess && (
         <Alert
           icon={<IconCheck size={16} />}
           title="Success"
           color="green"
           mb="md"
+          withCloseButton
+          onClose={() => setShowSuccess(false)}
         >
-          Successfully added note
+          Successfully added note to {patientId || "the patient"}
         </Alert>
       )}
       <Dropzone
         openRef={openRef}
         onDrop={handleUpload}
+        onReject={(files) => handleReject(files)}
         className={classes.dropzone}
         radius="md"
         accept={[MIME_TYPES.pdf, MIME_TYPES.png, MIME_TYPES.jpeg]}
@@ -150,38 +217,86 @@ export function DropzoneButton() {
             flex: 1,
             display: "flex",
             flexDirection: "column",
-            marginBottom: "24px", 
+            marginBottom: "24px",
+            overflowY: "auto", 
+            paddingRight: "8px",
           }}
         >
-          <Textarea
-            value={editableText}
-            onChange={(e) => setEditableText(e.currentTarget.value)}
-            styles={{
-              root: { flex: 1, display: "flex", flexDirection: "column" },
-              wrapper: { flex: 1 },
-              input: {
-                height: "100%",
-                fontSize: "18px",
-                lineHeight: 1.5,
-              },
-            }}
-          />
+          {Object.keys(editableText).map((key) => (
+            <div key={key} style={{ marginBottom: "20px" }}>
+              <label
+                style={{
+                  fontWeight: "bold",
+                  marginBottom: "4px",
+                  display: "block",
+                }}
+              >
+                {key.replaceAll("_", " ").toUpperCase()}
+              </label>
+
+              <Textarea
+                value={
+                  typeof editableText[key] === "object"
+                    ? JSON.stringify(editableText[key], null, 2)
+                    : editableText[key]
+                }
+                onChange={(e) => {
+                  let newValue = e.currentTarget.value;
+                  try {
+                    if (typeof editableText[key] === "object") {
+                      newValue = JSON.parse(newValue);
+                    }
+                  } catch {}
+
+                  setEditableText((prev) => ({
+                    ...prev,
+                    [key]: newValue,
+                  }));
+                }}
+                autosize
+                minRows={1}
+                maxRows={10}
+                styles={{
+                  root: { display: "flex", flexDirection: "column" },
+                  wrapper: {},
+                  input: {
+                    fontSize: "16px",
+                    lineHeight: 1.5,
+                    resize: "none",
+                  },
+                }}
+              />
+            </div>
+          ))}
         </div>
 
-        <Button
-          className={classes.control}
-          fullWidth
-          size="lg"
-          radius="xl"
-          color={theme.colors.blue[6]}
-          onClick={handleConfirm}
-          style={{
-            flexShrink: 0,
-            marginBottom: "25px",
-          }}
-        >
-          Confirm
-        </Button>
+        <div style={{ paddingTop: "20px", paddingBottom: "20px" }}>
+          <Select
+            label="Select Patient to save to"
+            placeholder="Search patient by name/id"
+            data={["name1", "name2", "name3"]}
+            radius="md"
+            size="md"
+            value={patientId}
+            onChange={setpatientId}
+            style={{ marginBottom: "24px" }}
+          />
+
+          <Button
+            className={classes.control}
+            fullWidth
+            size="lg"
+            radius="xl"
+            color={theme.colors.blue[6]}
+            onClick={handleConfirm}
+            style={{
+              flexShrink: 0,
+              marginBottom: "25px",
+            }}
+          >
+            Confirm
+          </Button>
+        </div>
       </Modal>
     </div>
   );

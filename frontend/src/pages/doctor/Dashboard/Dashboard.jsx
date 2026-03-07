@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Grid,
   Paper,
@@ -14,7 +15,7 @@ import { IconMicrophone } from '@tabler/icons-react';
 import { AppointmentCard, RecentNoteCard } from '../../../components/doctor/DashboardCards.jsx';
 
 export default function DoctorDashboard() {
-  // Demo data - replace with API calls later
+  const navigate = useNavigate();
   const appointments = [
     {
       id: 1,
@@ -85,7 +86,7 @@ export default function DoctorDashboard() {
               Launch the AI Voice Scribe to start digitizing clinical notes in real-time.
             </Text>
           </Stack>
-          <Button leftSection={<IconMicrophone size={16} />} color="blue" size="lg">
+          <Button leftSection={<IconMicrophone size={16} />} color="blue" size="lg" onClick={() => navigate('/doctor/voice-scribe')}>
             New Post-Exam Voice Scribe
           </Button>
         </Group>

@@ -4,6 +4,17 @@
   background: color-mix(in srgb, var(--mantine-color-gray-1) 50%, transparent);
 }
 
+:global([data-mantine-color-scheme='dark']) .digitizationDropzone {
+  border-color: var(--mantine-color-dark-4);
+  background: color-mix(in srgb, var(--mantine-color-dark-6) 50%, transparent);
+}
+
+:global([data-mantine-color-scheme='dark']) .todoListStack {
+  /* ensure scrollable area doesn't stay light */
+  background: var(--mantine-color-dark-7);
+}
+
+
 .recentInitials {
   border-radius: 999px;
   display: grid;
@@ -43,8 +54,8 @@
 }
 
 .tableHeaderRow th {
-  padding-left: 30px;
-  padding-right: 30px;
+  padding-left: 15px;
+  padding-right: 15px;
 }
 
 .centerCol {
