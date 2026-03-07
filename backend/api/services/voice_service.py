@@ -1,6 +1,7 @@
 import os
 import tempfile
 import logging
+import time
 from django.views.decorators.csrf import csrf_exempt
 
 logger = logging.getLogger(__name__)
@@ -36,24 +37,41 @@ def transcribe_audio(audio_file):
     if not WHISPER_AVAILABLE:
         raise Exception("faster-whisper is not installed. Please run: pip install faster-whisper pydub")
     
+    temp_audio_path = None
     try:
         logger.info(f"Received audio file: {audio_file.name}, size: {audio_file.size} bytes")
         
         # Create a temporary file to store the audio
-        with tempfile.NamedTemporaryFile(
-            delete=True, 
+        # Using delete=False to avoid Windows permission issues when the model reads the file
+        temp_audio = tempfile.NamedTemporaryFile(
+            delete=False, 
             suffix='.wav'
-        ) as temp_audio:
+        )
+        try:
             # Write the uploaded file to temporary location
             for chunk in audio_file.chunks():
                 temp_audio.write(chunk)
             
             temp_audio.flush()
+            temp_audio.close()  # Close before transcription (critical for Windows compatibility)
             temp_audio_path = temp_audio.name
             logger.info(f"Temporary audio file created at: {temp_audio_path}")
             
-            # Transcribe using faster-whisper
-            segments, info = model.transcribe(temp_audio_path, language="en")
+            # On Windows, file may still be locked briefly after closing
+            # Retry transcription with a small delay to ensure file is fully released
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    # Transcribe using faster-whisper
+                    segments, info = model.transcribe(temp_audio_path, language="en")
+                    break
+                except (PermissionError, OSError) as e:
+                    if attempt < max_retries - 1:
+                        logger.warning(f"Attempt {attempt + 1} failed to read temp file, retrying in 0.1s: {str(e)}")
+                        time.sleep(0.1)
+                    else:
+                        logger.error(f"Failed to transcribe after {max_retries} attempts: {str(e)}")
+                        raise
             
             # Concatenate all segments into a single text
             transcribed_text = " ".join([segment.text for segment in segments])
@@ -65,6 +83,13 @@ def transcribe_audio(audio_file):
                 "language": info.language,
                 "language_probability": info.language_probability,
             }
+        finally:
+            # Clean up the temporary file
+            if temp_audio_path and os.path.exists(temp_audio_path):
+                try:
+                    os.unlink(temp_audio_path)
+                except Exception as e:
+                    logger.warning(f"Failed to delete temporary file {temp_audio_path}: {str(e)}")
             
     except Exception as e:
         logger.error(f"Audio transcription failed: {str(e)}", exc_info=True)
