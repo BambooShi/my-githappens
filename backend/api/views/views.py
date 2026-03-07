@@ -12,6 +12,7 @@ from ..serializers import (
 )
 from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
+from ..services.voice_service import transcribe_audio
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -46,6 +47,36 @@ class RegisterView(generics.CreateAPIView):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+    
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_patient_id(request):
+    user = request.user
+    try:
+        if user.role == 'patient':
+            return Response({
+                'patient_id': user.id,
+                'first_name': user.first_name,
+                'last_name': user.last_name
+                })
+        elif user.role == 'nurse':
+            # Get the 'username' from the URL (e.g., /api/patient-id/?username=test4)
+            target_username = request.query_params.get('username')
+            
+            if not target_username:
+                return Response({'error': 'Username parameter is required'}, status=400)
+                
+            try:
+                target_user = User.objects.get(username=target_username, role='patient')
+                return Response({
+                    'patient_id': target_user.id,
+                    'first_name': target_user.first_name,
+                    'last_name': target_user.last_name
+                    })
+            except User.DoesNotExist:
+                return Response({'error': 'Patient not found'}, status=404)
+    except Exception as e:
+        return Response({'error': 'Patient profile not found'}, status=404)
 
 
 class PatientDirectoryEntryListCreateView(generics.ListCreateAPIView):
@@ -74,6 +105,7 @@ class PatientLookupByUsernameView(generics.GenericAPIView):
         return Response(serializer.data)
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def upload_file(request):
     file = request.FILES.get('file')
     if not file:
@@ -89,6 +121,33 @@ def upload_file(request):
         'text': text,
     }, status=201)
 
+@api_view(['POST', 'OPTIONS'])
+@permission_classes([AllowAny])
+def transcribe(request):
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    if request.method == 'OPTIONS':
+        return Response(status=200)
+    
+    logger.info(f"Transcribe request received. METHOD: {request.method}")
+    logger.info(f"REQUEST.FILES: {request.FILES}")
+    logger.info(f"REQUEST.POST: {request.POST}")
+    logger.info(f"Content-Type: {request.META.get('CONTENT_TYPE')}")
+    logger.info(f"Content-Length: {request.META.get('CONTENT_LENGTH')}")
+    
+    audio_file = request.FILES.get('audio')
+    if not audio_file:
+        logger.error("No audio file found in request.FILES")
+        return Response({'error': 'No audio file uploaded'}, status=400)
+
+    try:
+        logger.info(f"Processing audio file: {audio_file.name}, size: {audio_file.size}")
+        result = transcribe_audio(audio_file)
+        return Response(result, status=201)
+    except Exception as e:
+        logger.error(f"Transcription error: {str(e)}", exc_info=True)
+        return Response({'error': str(e)}, status=400)
 class PasswordResetConfirmView(APIView):
     def post(self, request, uidb64, token):
         try:

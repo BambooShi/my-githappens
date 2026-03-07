@@ -3,14 +3,18 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 import { 
     Stack, Title, Text, TextInput, Textarea, 
-    Button, Select, Loader, Alert, Container, Paper 
+    Button, Select, Loader, Alert, Container, Paper, Group
 } from '@mantine/core';
+
 
 export default function PatientProfilePage() {
     // Data State
     const [patient, setPatient] = useState({
         date_of_birth: '',
-        name: '',
+        first_name: '',
+        last_name: '',
+        weight_kg: '',
+        height_cm: '',
         gender: '',
         address: '',
         phone_number: '',
@@ -19,8 +23,11 @@ export default function PatientProfilePage() {
         allergies: 'None',
         past_medical_history: '',
     });
+
+    const [patient_username, setPatientUsername] = useState(''); // for nurse to input which patient's profile to view/edit
     
     const [userId, setUserId] = useState(null);
+    const userRole = Cookies.get('userRole'); // Get user role from cookies
     
     // UI State
     const [loading, setLoading] = useState(true);
@@ -29,7 +36,7 @@ export default function PatientProfilePage() {
     const [isEditing, setIsEditing] = useState(false);
 
     useEffect(() => {
-        const fetchPatientData = async () => {
+        const fetchInitialData = async () => {
             try {
                 const token = Cookies.get('accessToken');
                 if (!token) {
@@ -38,39 +45,67 @@ export default function PatientProfilePage() {
                     return;
                 }
 
-                // 1. Identify the logged-in User
-                const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                
-                const fetchedId = userRes.data.user_id;
-                setUserId(fetchedId);
-
-                // 2. Try to fetch the specific Patient Profile
-                try {
-                    const profileRes = await axios.get(`${import.meta.env.VITE_API_URL}/patients/${fetchedId}/`, {
+                // If user is a patient, load their own profile automatically
+                if (userRole === 'patient') {
+                    const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
                         headers: { Authorization: `Bearer ${token}` }
                     });
-                    setPatient(profileRes.data);
-                    setIsCreateMode(false);
-                } catch (err) {
-                    // If backend returns 404, the user exists but has no profile record yet
-                    if (err.response && err.response.status === 404) {
-                        setIsCreateMode(true);
-                    } else {
-                        throw err;
-                    }
+                    const myId = userRes.data.user_id;
+                    setUserId(myId);
+                    await fetchProfile(myId, token);
+                } else {
+                    // If nurse, we wait for them to input a username
+                    setLoading(false);
                 }
             } catch (err) {
-                console.error("Fetch Error:", err);
-                setError(err.data  || "Failed to load profile data.");
-            } finally {
+                setError("Failed to initialize: " + err.message);
                 setLoading(false);
             }
         };
 
-        fetchPatientData();
+        fetchInitialData();
     }, []);
+
+    const fetchProfile = async (id, token) => {
+        try {
+            const profileRes = await axios.get(`${import.meta.env.VITE_API_URL}/patients/${id}/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setPatient(profileRes.data);
+            setIsCreateMode(false);
+        } catch (err) {
+            if (err.response && err.response.status === 404) {
+                setIsCreateMode(true);
+                // Reset form for creation but keep names if available
+                setPatient(prev => ({ ...prev, medical_record_number: '' }));
+            } else {
+                throw err;
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Nurse helper to find patient ID by username
+    const handleSearchPatient = async () => {
+        if (!patient_username) return;
+        setLoading(true);
+        setError(null);
+        const token = Cookies.get('accessToken');
+        try {
+            // Updated to correct query param syntax: ?username=...
+            const res = await axios.get(`${import.meta.env.VITE_API_URL}/get_patient_id/?username=${patient_username}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const foundId = res.data.patient_id;
+            setPatient(prev => ({ ...prev, first_name: res.data.first_name, last_name: res.data.last_name }));
+            setUserId(foundId);
+            await fetchProfile(foundId, token);
+        } catch (err) {
+            setError("Patient user not found. Ensure the username is correct and registered.");
+            setLoading(false);
+        }
+    };
 
     const handleChange = (e) => {
         const name = e.target.name;
@@ -89,14 +124,13 @@ export default function PatientProfilePage() {
 
         try {
             if (isCreateMode) {
-                // POST request to create. We include the user ID.
+                // Both Nurse and Patient use POST to create, sending the target userId
                 await axios.post(`${import.meta.env.VITE_API_URL}/patients/`, 
                     { ...patient, user: userId }, 
                     { headers: { Authorization: `Bearer ${token}` } }
                 );
                 setIsCreateMode(false);
             } else {
-                // PUT request to update
                 await axios.put(`${import.meta.env.VITE_API_URL}/patients/${userId}/`, 
                     patient, 
                     { headers: { Authorization: `Bearer ${token}` } }
@@ -104,6 +138,8 @@ export default function PatientProfilePage() {
                 setIsEditing(false);
             }
             alert("Profile saved successfully!");
+            // Refresh data to show auto-generated MRN
+            await fetchProfile(userId, token);
         } catch (err) {
             setError("Save failed: " + JSON.stringify(err.response?.data || err.message));
         } finally {
@@ -111,142 +147,160 @@ export default function PatientProfilePage() {
         }
     };
 
-    if (loading) return <Container mt="xl" textalign="center"><Loader size="xl" /></Container>;
+    if (loading) return <Container mt="xl" style={{ textAlign: 'center' }}><Loader size="xl" /></Container>;
 
     return (
         <Container size="sm" py="xl">
             <Paper shadow="xs" p="xl" withBorder>
                 <Stack spacing="md">
                     <Title order={1}>
-                        {isCreateMode ? "Create Patient Profile" : "Your Medical Profile"}
+                        {isCreateMode ? "Create Patient Profile" : (userRole === 'nurse' ? "Manage Patient Profile" : "Your Medical Profile")}
                     </Title>
 
-                    {error && <Alert color="red" title="Error">{error}</Alert>}
+                    {error && <Alert color="red" title="Error" withCloseButton onClose={() => setError(null)}>{error}</Alert>}
 
-                    <form onSubmit={handleSubmit}>
-                        <Stack spacing="sm">
-                            <Text weight={700} size="lg" mt="md">Identification</Text>
-                            {/* no changes, readonly field */}
-                            <TextInput
-                                label="Medical Record Number (MRN)"
-                                name="medical_record_number"
-                                value={patient.medical_record_number || 'Will be auto-generated upon submission -- refresh after saving to see it here'}
-                                readOnly
-                            />
+                    {/* Nurse Search Bar */}
+                    {userRole === 'nurse' && !userId && (
+                        <Paper withBorder p="md" mb="md" bg="gray.0">
+                            <Text weight={500} mb="xs">Step 1: Locate Patient Account</Text>
+                            <Group align="flex-end">
+                                <TextInput 
+                                    label="Enter Patient Username" 
+                                    placeholder="e.g. jdoe123" 
+                                    value={patient_username}
+                                    onChange={(e) => setPatientUsername(e.target.value)}
+                                    style={{ flex: 1 }}
+                                />
+                                <Button onClick={handleSearchPatient}>Find Patient</Button>
+                            </Group>
+                        </Paper>
+                    )}
 
-                            <TextInput
-                                label="Full Name"
-                                name="full_name"
-                                value={patient.patient_name || ''}
-                                onChange={handleChange}
-                                readOnly={!isCreateMode && !isEditing}
-                            />
-
-                            <Text weight={700} size="lg" mt="md">Demographics</Text>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                    {(userId) && (
+                        <form onSubmit={handleSubmit}>
+                            <Stack spacing="sm">
+                                <Text weight={700} size="lg" mt="md">Identification</Text>
                                 <TextInput
-                                    type="date"
-                                    label="Date of Birth"
-                                    name="date_of_birth"
-                                    value={patient.date_of_birth || ''}
+                                    label="Medical Record Number (MRN)"
+                                    value={patient.medical_record_number || 'Auto-generated on save'}
+                                    readOnly
+                                    variant="filled"
+                                />
+
+                                <Group grow>
+                                    <TextInput
+                                        label="First Name"
+                                        name="first_name"
+                                        value={patient.first_name || ''}
+                                        onChange={handleChange}
+                                        readOnly={!isCreateMode && !isEditing}
+                                        required
+                                    />
+                                    <TextInput
+                                        label="Last Name"
+                                        name="last_name"
+                                        value={patient.last_name || ''}
+                                        onChange={handleChange}
+                                        readOnly={!isCreateMode && !isEditing}
+                                        required
+                                    />
+                                </Group>
+
+                                <Text weight={700} size="lg" mt="md">Demographics</Text>
+                                <Group grow>
+                                    <TextInput
+                                        type="date"
+                                        label="Date of Birth"
+                                        name="date_of_birth"
+                                        value={patient.date_of_birth || ''}
+                                        onChange={handleChange}
+                                        readOnly={!isCreateMode && !isEditing}
+                                        required
+                                    />
+                                    <Select
+                                        label="Gender"
+                                        placeholder="Select gender"
+                                        data={['male', 'female', 'other', 'prefer not to say']}
+                                        value={patient.gender}
+                                        onChange={(val) => handleSelectChange('gender', val)}
+                                        disabled={!isCreateMode && !isEditing}
+                                        required
+                                    />
+                                </Group>
+
+                                <TextInput
+                                    label="Phone Number"
+                                    name="phone_number"
+                                    value={patient.phone_number || ''}
                                     onChange={handleChange}
                                     readOnly={!isCreateMode && !isEditing}
                                 />
-                                <Select
-                                    label="Gender"
-                                    placeholder="Select gender"
-                                    data={[
-                                        { value: 'male', label: 'Male' },
-                                        { value: 'female', label: 'Female' },
-                                        { value: 'other', label: 'Other' },
-                                        { value: 'prefer_not_to_say', label: 'Prefer not to say' },
-                                    ]}
-                                    value={patient.gender}
-                                    onChange={(val) => handleSelectChange('gender', val)}
-                                    disabled={!isCreateMode && !isEditing}
-                                />
-                            </div>
 
-                            <TextInput
-                                label="Phone Number"
-                                name="phone_number"
-                                value={patient.phone_number}
-                                onChange={handleChange}
-                                readOnly={!isCreateMode && !isEditing}
-                            />
-
-                            <Textarea
-                                label="Residential Address"
-                                name="address"
-                                value={patient.address}
-                                onChange={handleChange}
-                                readOnly={!isCreateMode && !isEditing}
-                            />
-
-                            <Text weight={700} size="lg" mt="md">Physical Attributes</Text>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                                <TextInput
-                                    label="Weight (kg)"
-                                    name="weight_kg"
-                                    placeholder="e.g. 70.5"
-                                    type="number"
-                                    step="0.1"
-                                    value={patient.weight_kg || ''}
+                                <Textarea
+                                    label="Residential Address"
+                                    name="address"
+                                    value={patient.address || ''}
                                     onChange={handleChange}
                                     readOnly={!isCreateMode && !isEditing}
                                 />
-                                <TextInput
-                                    label="Height (cm)"
-                                    name="height_cm"
-                                    placeholder="e.g. 175"
-                                    type="number"
-                                    value={patient.height_cm || ''}
+
+                                <Text weight={700} size="lg" mt="md">Physical Attributes</Text>
+                                <Group grow>
+                                    <TextInput
+                                        label="Weight (kg)"
+                                        name="weight_kg"
+                                        type="number"
+                                        step="0.1"
+                                        value={patient.weight_kg || ''}
+                                        onChange={handleChange}
+                                        readOnly={!isCreateMode && !isEditing}
+                                    />
+                                    <TextInput
+                                        label="Height (cm)"
+                                        name="height_cm"
+                                        type="number"
+                                        value={patient.height_cm || ''}
+                                        onChange={handleChange}
+                                        readOnly={!isCreateMode && !isEditing}
+                                    />
+                                </Group>
+
+                                <Text weight={700} size="lg" mt="md">Medical History</Text>
+                                <Textarea
+                                    label="Known Allergies"
+                                    name="allergies"
+                                    value={patient.allergies || ''}
                                     onChange={handleChange}
                                     readOnly={!isCreateMode && !isEditing}
                                 />
-                            </div>
+                                <Textarea
+                                    label="Past Medical History"
+                                    name="past_medical_history"
+                                    value={patient.past_medical_history || ''}
+                                    onChange={handleChange}
+                                    readOnly={!isCreateMode && !isEditing}
+                                />
 
-                            <Text weight={700} size="lg" mt="md">Medical History</Text>
-                            <Textarea
-                                label="Known Allergies"
-                                name="allergies"
-                                value={patient.allergies}
-                                onChange={handleChange}
-                                readOnly={!isCreateMode && !isEditing}
-                            />
-
-                            <Textarea
-                                label="Past Medical History"
-                                name="past_medical_history"
-                                value={patient.past_medical_history}
-                                onChange={handleChange}
-                                readOnly={!isCreateMode && !isEditing}
-                                placeholder="Describe chronic conditions or past illnesses"
-                            />
-
-                            <Text weight={700} size="lg" mt="md">Emergency Contact</Text>
-                            <TextInput
-                                label="Contact Name"
-                                name="emergency_contact_name"
-                                value={patient.emergency_contact_name}
-                                onChange={handleChange}
-                                readOnly={!isCreateMode && !isEditing}
-                            />
-
-                            <div style={{ marginTop: '20px' }}>
-                                {isCreateMode ? (
-                                    <Button type="submit" fullWidth color="blue">Create Profile</Button>
-                                ) : isEditing ? (
-                                    <div style={{ display: 'flex', gap: '10px' }}>
-                                        <Button type="submit" color="green" style={{ flex: 1 }}>Save Changes</Button>
-                                        <Button variant="outline" color="gray" onClick={() => setIsEditing(false)}>Cancel</Button>
-                                    </div>
-                                ) : (
-                                    <Button onClick={() => setIsEditing(true)} fullWidth variant="light">Edit Profile</Button>
-                                )}
-                            </div>
-                        </Stack>
-                    </form>
+                                <div style={{ marginTop: '20px' }}>
+                                    {isCreateMode ? (
+                                        <Button type="submit" fullWidth color="blue">Create Profile</Button>
+                                    ) : isEditing ? (
+                                        <Group grow>
+                                            <Button type="submit" color="green">Save Changes</Button>
+                                            <Button variant="outline" color="gray" onClick={() => setIsEditing(false)}>Cancel</Button>
+                                        </Group>
+                                    ) : (
+                                        <Group grow>
+                                            <Button onClick={() => setIsEditing(true)} variant="light">Edit Profile</Button>
+                                            {userRole === 'nurse' && (
+                                                <Button variant="outline" color="red" onClick={() => {setUserId(null); setPatientUsername('');}}>Switch Patient</Button>
+                                            )}
+                                        </Group>
+                                    )}
+                                </div>
+                            </Stack>
+                        </form>
+                    )}
                 </Stack>
             </Paper>
         </Container>

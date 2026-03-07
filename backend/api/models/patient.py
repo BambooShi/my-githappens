@@ -80,6 +80,7 @@ class PatientProfile(models.Model):
         indexes = [
             models.Index(fields=['medical_record_number']),
         ]
+
     
     def __str__(self):
         return f"{self.user.get_full_name()} - MRN: {self.medical_record_number}"
