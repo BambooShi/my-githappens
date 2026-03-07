@@ -17,7 +17,7 @@ from .nurse import (
     DailyQueueEntryListSerializer,
     DailyQueueEntryAssignSerializer,
     DailyQueueEntryUpdateSerializer,
-    AssignmentHistorySerializer
+    AssignmentHistorySerializer,
     NurseTodoTaskSerializer
 )
 
@@ -26,7 +26,7 @@ __all__ = [
     'PatientProfileSerializer',
     'PatientSearchSerializer',
     # Nurse serializers (includes queue management)
-    'NurseTodoTaskSerializer'
+    'NurseTodoTaskSerializer',
     'PatientTagSerializer',
     'DoctorAvailabilityReadSerializer',
     'DailyQueueEntryCreateSerializer',
