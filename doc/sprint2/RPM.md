@@ -19,6 +19,8 @@ Nurse Register Patient Page
 Unify components used & style
 Initialize basic Voice-To-Text functionality
 Allow Doctors, Nurses, and Patients to input text through speech
+Implement Daily Queue Management System (check-in, doctor assignment, patient tagging, prioritization, status tracking)
+Support doctor assignment and capacity management
 
 ##  Metrics for Measurement
 ### Login UI & functionality: 
@@ -34,6 +36,14 @@ Autofill populated boxes that are user editable and has user review before savin
 Text fields in Doctor, Nurse, and Patient pages can be completed using speech
 Capable of transcribing natural language
 Accurate transcription of medical terms/numeral parsing is a bonus metric
+### Daily Queue Management:
+Nurses can check in patients to the queue
+Nurses can assign patients to available doctors
+Patients can be tagged with custom labels (allergies, alerts, special requirements)
+Queue entries display real-time status (checked in, in triage, pending assignment, in service)
+Priority levels can be assigned and updated (low, medium, high, critical)
+Doctor availability and capacity tracking functions correctly
+Status transitions trigger appropriate updates (e.g., discharge clears doctor availability)
 
 # Release Scope
 Outline what is included in and excluded from the release, detailing key features or improvements, bug fixes, non-functional requirements, etc.
@@ -52,11 +62,19 @@ OCR document scan functionality - User (nurse or patient) has access to an uploa
 Handle pdf files
 Should save/connect to the patient’s profile in database (define schema)
 Key feature: Pop-up of sectioned auto-filled data that user can review and edit before saving to database
+
 Nurse-specific feature:
-Document upload
-Autofill confirmation
-Todo list function (backend)
-Flag patients
+- Document upload
+- Autofill confirmation
+- Todo list function (backend)
+- Daily Queue Management System
+  - Check in patients to the queue
+  - Real-time queue display/changes
+  - Patient tagging system
+  - Doctor assignment
+  - Status workflow management (checked in → in triage → pending assignment → in service → completed)
+  - Priority tagging (low, medium, high, critical)
+
 Night Mode
 Users can toggle between light mode/night mode for dashboard & login UI
 Baseline Voice-To-Text

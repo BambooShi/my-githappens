@@ -19,3 +19,14 @@ export const uploadFile = async (file) =>{
     }
   })
 }
+
+export const getPatientDirectoryEntries = () => api.get('/patient-directory/')
+
+export const createPatientDirectoryEntry = (payload) =>
+  api.post('/patient-directory/', payload)
+
+export const updatePatientDirectoryEntry = (id, payload) =>
+  api.patch(`/patient-directory/${id}/`, payload)
+
+export const lookupPatientByUsername = (username) =>
+  api.get(`/patients/lookup/${encodeURIComponent(username)}/`)
