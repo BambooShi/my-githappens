@@ -108,11 +108,12 @@ class PatientLookupByUsernameView(generics.GenericAPIView):
 @permission_classes([AllowAny])
 def upload_file(request):
     file = request.FILES.get('file')
+    file_type = request.POST.get('fileType') 
     if not file:
         return Response({'error': 'No file uploaded'}, status=400)
     
     try:
-        text = handle_file_upload(file)
+        text = handle_file_upload(file, file_type)
     except ValueError as e:
         return Response({'error': str(e)}, status=400)
    

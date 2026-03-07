@@ -29,20 +29,20 @@ api.interceptors.request.use((config) => {
  */
 export const healthCheck = () => api.get('/healthcheck/')
 
-/**
- * Upload a file to the backend for OCR/document processing
- * @param {File} file - The file to upload
- * @returns {Promise} Axios response with extracted text
- */
-export const uploadFile = async (file) => {
+export const uploadFile = async (file, fileType) =>{
   const formData = new FormData();
   formData.append('file', file);
+  formData.append('fileType', fileType);
 
   return api.post('/upload/', formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     }
   })
+}
+
+export const uploadOcr = async(text) =>{
+  return api.post('/upload/ocr', text)
 }
 
 export const transcribeAudio = async (formData) => {
