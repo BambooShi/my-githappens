@@ -78,12 +78,30 @@ export default function Register() {
 
                 <form onSubmit={handleSubmit} className="auth-form">
                     {/* Role Selection Cards */}
-                    <div className="role-selection-grid">
-                        {roles.map((role) => (
+                    {userRole === 'nurse' ? (
+                        <div className="role-selection-wrapper">
                             <div 
-                                key={role.id}
-                                className={`role-card ${formData.role === role.id ? 'selected' : ''}`}
-                                onClick={() => setFormData({ ...formData, role: role.id })}
+                                className={`role-card selected centered`}
+                                onClick={() => setFormData({ ...formData, role: 'patient' })}
+                            >
+                                <div className="role-icon">
+                                    {roles[0].icon}
+                                </div>
+                                <h4>{roles[0].label}</h4>
+                                <span className="role-desc">{roles[0].desc}</span>
+                                
+                                <div className="role-radio">
+                                    <div className="radio-inner"></div>
+                                </div>
+                            </div>
+                        </div>
+                        ) : (
+                        <div className="role-selection-grid">
+                            {roles.map((role) => (
+                                <div 
+                                    key={role.id}
+                                    className={`role-card ${formData.role === role.id ? 'selected' : ''}`}
+                                    onClick={() => setFormData({ ...formData, role: role.id })}
                             >
                                 <div className="role-icon">
                                     {role.icon}
@@ -96,7 +114,8 @@ export default function Register() {
                                 </div>
                             </div>
                         ))}
-                    </div>
+                        </div>
+                    )}
 
                     {/* Form Inputs */}
                     <div className="input-group">
