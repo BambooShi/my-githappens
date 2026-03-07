@@ -61,6 +61,16 @@ TEST_PATIENTS = [
         'gender': 'male',
         'date_of_birth': '1969-07-20',
     },
+    {
+        'username': 'emily_davis',
+        'email': 'emily@example.com',
+        'first_name': 'Emily',
+        'last_name': 'Davis',
+        'mrn': 'PAT000006',
+        'age': 34,
+        'gender': 'female',
+        'date_of_birth': '1990-11-05',
+    },
 ]
 
 

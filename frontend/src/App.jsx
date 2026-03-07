@@ -1,11 +1,13 @@
 import './App.css';
 import '@mantine/core/styles.css';
 import Cookies from 'js-cookie';
+import '@mantine/notifications/styles.css';
 
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
+import { Notifications } from '@mantine/notifications';
 
 import TopBar from './components/layout/TopBar/TopBar.jsx'
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
@@ -50,6 +52,7 @@ function App() {
             fontFamily: 'Inter, sans-serif',
         }}
     >
+        <Notifications position="top-right" zIndex={2077} />
         <Container size="lg" py="xl" sx={{ backgroundColor: '#f9f9f9' }}>
             <Stack spacing="lg">       {/* Arranges components vertically with large spacing */}
                 {/* <TopBar user={user} loggedIn={loginstatus}></TopBar> */}

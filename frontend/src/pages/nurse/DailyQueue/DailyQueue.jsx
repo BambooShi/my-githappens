@@ -21,6 +21,7 @@ import {
   Tooltip,
   Alert,
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import {
   IconSearch,
   IconUser,
@@ -47,8 +48,12 @@ import {
   updatePatientTag,
   updateQueueEntry,
 } from '../../../services/queueService.js';
+import { queueAdapter } from './queue.adapters.js';
+import { useQueueState } from './useQueueState.js';
+import { QueueSection, EmptyQueueState } from './QueueSection.jsx';
 import styles from './DailyQueue.module.css';
 
+{/* TODO1: right now, when we fetch tags, the tags are not returned with the quee entry they are associated with when we use any DailyQueueList methods. Can we modify the code so that backend does support nested tags in queue response when we load queues, the queue entry already contains the tags. (so we can remove the batch fetch). In the DailyQueueListSerializer, I added a TODO, not sure if this is how we can implement this?     TODO2: Sometimes, the error message that always appear right below the page header, so if we are down in the page or in a model, we can't really see the error clearly. What's a good fix as a senior developer would do?  TODO3: should we also have adapters to adapt the frontend data from form or model into data suitable for sedning to API calls? for example, in handleAddTag when we call addPatientTag()  TODO4: for tags, right now, when remove, we set it to not active. But what if when we create? will that create a new entry or set an existing one to active? Should we just delete it entirely, and recreate if needed, or when we create a tag, we check if that tag exists first, and if so set it to active instead of creating a new entry? wait, but if a tag associates to a queue entry, then it's true that we will need one tag table entry per queue entry? */}
 const priorityOptions = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -62,39 +67,6 @@ const extractList = (payload) => {
   return [];
 };
 
-const formatCheckInTime = (dateTime) => {
-  if (!dateTime) return '';
-  try {
-    return new Date(dateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
-  }
-};
-
-const mapTag = (tag) => ({
-  id: tag.id,
-  name: tag.label,
-  notes: tag.description,
-  color: tag.color || 'blue',
-  isActive: tag.is_active,
-});
-
-const mapQueueEntryToPatientCard = (entry, tags, localTriageNote = '') => ({
-  id: entry.id,
-  patientUserId: entry.patient,
-  name: entry.patient_name || 'Unknown Patient',
-  username: entry.patient_username || '',
-  reason: entry.chief_complaint || '',
-  status: entry.status,
-  priority: entry.priority,
-  assignedDoctor: entry.assigned_doctor ? String(entry.assigned_doctor) : null,
-  assignedDoctorName: entry.assigned_doctor_name || null,
-  triageNotes: localTriageNote,
-  checkInTime: formatCheckInTime(entry.check_in_time),
-  tags,
-});
-
-// ===== Helper Components =====================================================
 // Helper Component to render a tag editor form and handle its state changes
 function TagEditor({ patientId, onAdd, onCancel }) {
   // Local state: Typing here ONLY re-renders this tiny box.
@@ -139,47 +111,27 @@ function TagEditor({ patientId, onAdd, onCancel }) {
 }
 
 export default function DailyQueue() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterTab, setFilterTab] = useState('all');
+  // Use custom hook for all state management
+  const state = useQueueState();
 
-  const [openCheckInModal, setOpenCheckInModal] = useState(false);
-  const [searchingPatient, setSearchingPatient] = useState(false);
-  const [patientSearchResults, setPatientSearchResults] = useState([]);
-  const [selectedPatient, setSelectedPatient] = useState(null);
-  const [checkInForm, setCheckInForm] = useState({
-    chiefComplaint: '',
-    triageNotes: '',
-    priority: 'medium',
-  });
-
-  const [patients, setPatients] = useState([]);
-  const [doctors, setDoctors] = useState([]);
-  const [queueLoading, setQueueLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-
-  const [editingPatientId, setEditingPatientId] = useState(null);
-  const [tagFormState, setTagFormState] = useState({});
-
-  const [triageNotesByEntry, setTriageNotesByEntry] = useState({});
-
+  // Memoize today's label
   const todayLabel = useMemo(
     () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }),
     []
   );
 
-  // ===== Initial Queue Load =====================================================
+  // ===== API calls handlers =====================================================
 
   const loadDoctors = async (queueEntryId) => {
     if (!queueEntryId) {
-      setDoctors([]);
+      state.setDoctors([]);
       return;
     }
 
     try {
       const { data } = await getAvailableDoctors(queueEntryId);
       const availableDoctors = extractList(data?.available_doctors || data);
-      setDoctors(
+      state.setDoctors(
         availableDoctors.map((doc) => {
           const used = doc.current_patients ?? 0;
           const max = doc.max_patients ?? 0;
@@ -192,307 +144,247 @@ export default function DailyQueue() {
         })
       );
     } catch {
-      setDoctors([]);
+      state.setDoctors([]);
     }
   };
 
   const loadQueueData = async () => {
-    setQueueLoading(true);
-    setErrorMessage('');
+    state.setQueueLoading(true);
 
     try {
       const response = await getQueue();
       const queueEntries = extractList(response.data);
 
-      const tagsByQueueEntry = await Promise.all(
-        queueEntries.map(async (entry) => {
+      // Transforming API response to UI model using adapter with error handling
+      const transformedPatients = queueEntries
+        .map((entry) => {
           try {
-            const tagResponse = await getPatientTags(entry.id);
-            const rawTags = extractList(tagResponse.data);
-            const activeTags = rawTags.filter((tag) => tag.is_active !== false).map(mapTag);
-            return { queueEntryId: entry.id, tags: activeTags };
-          } catch {
-            return { queueEntryId: entry.id, tags: [] };
+            // Extract nested tags from entry and transform to UI model
+            const entryTags = Array.isArray(entry.tags) ? entry.tags : [];
+            const tags = entryTags.map(queueAdapter.toUiTag);
+
+            // Transform entry using adapter
+            return queueAdapter.toUiPatient(entry, tags, state.triageNotesByEntry[entry.id] || '');
+          } catch (error) {
+            console.error(`Failed to transform patient entry ${entry.id}:`, error);
+            // Return null for failed transformations so we can filter them out
+            return null;
           }
         })
-      );
+        .filter(Boolean); // Remove any null entries from failed transformations
 
-      const tagMap = tagsByQueueEntry.reduce((acc, current) => {
-        acc[current.queueEntryId] = current.tags;
-        return acc;
-      }, {});
+      state.setPatients(transformedPatients);
 
-      setPatients(
-        queueEntries.map((entry) =>
-          mapQueueEntryToPatientCard(entry, tagMap[entry.id] || [], triageNotesByEntry[entry.id] || '')
-        )
-      );
-
+      // Load doctors for the first patient
       const seedEntryId = queueEntries[0]?.id;
       await loadDoctors(seedEntryId);
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.detail ||
+      notifications.show({
+        title: 'Error Loading Queue',
+        message: error?.response?.data?.detail ||
           error?.response?.data?.error ||
-          'Failed to load queue data. Please refresh.'
-      );
-      setPatients([]);
-      setDoctors([]);
+          error?.message ||
+          'Failed to load queue data. Please refresh.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
+      state.setPatients([]);
+      state.setDoctors([]);
     } finally {
-      setQueueLoading(false);
+      state.setQueueLoading(false);
     }
   };
-
-  useEffect(() => {
-    loadQueueData();
-  }, []);
 
   // ===== Event Handlers =====================================================
 
-  // Handle patients search based on query (name, MRN, etc.)
   const handleSearchPatient = async (query) => {
     if (!query || query.trim().length < 1) {
-      setPatientSearchResults([]);
+      state.setPatientSearchResults([]);
       return;
     }
 
-    setSearchingPatient(true);
+    state.setSearchingPatient(true);
     try {
       const response = await searchPatients(query.trim());
       const results = extractList(response.data);
-      const mapped = results.map((item) => ({
-        id: item.id,
-        user: item.user,
-        name: item.patient_name,
-        mrn: item.medical_record_number,
-        age: item.age,
-        gender: item.gender,
-        username: item.patient_username,
-      }));
-      setPatientSearchResults(mapped);
+      const mapped = results.map(queueAdapter.toUiPatientSearchResult);
+      state.setPatientSearchResults(mapped);
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.detail ||
-          'Failed to search patients. Please try again.'
-      );
-      setPatientSearchResults([]);
+      notifications.show({
+        title: 'Search Failed',
+        message: error?.response?.data?.detail ||
+          'Failed to search patients. Please try again.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
+      state.setPatientSearchResults([]);
     } finally {
-      setSearchingPatient(false);
+      state.setSearchingPatient(false);
     }
   };
 
-  // Handle checking in a patient from the modal form
   const handleCheckInPatient = async () => {
-    if (!selectedPatient || !checkInForm.chiefComplaint.trim()) {
-      setErrorMessage('Please select a patient and enter a chief complaint.');
+    if (!state.selectedPatient || !state.checkInForm.chiefComplaint.trim()) {
+      notifications.show({
+        title: 'Validation Error',
+        message: 'Please select a patient and enter a chief complaint.',
+        color: 'orange',
+        icon: <IconAlertCircle size={16} />,
+      });
       return;
     }
 
-    setBusy(true);
-    setErrorMessage('');
+    state.setBusy('checkIn', true);
     try {
       await checkInPatient({
-        patient: selectedPatient.user,
-        chief_complaint: checkInForm.chiefComplaint.trim(),
-        priority: checkInForm.priority || 'medium',
+        patient: state.selectedPatient.user,
+        chief_complaint: state.checkInForm.chiefComplaint.trim(),
+        priority: state.checkInForm.priority || 'medium',
       });
 
-      setOpenCheckInModal(false);
-      setSelectedPatient(null);
-      setCheckInForm({ chiefComplaint: '', triageNotes: '', priority: 'medium' });
-      setPatientSearchResults([]);
-      await loadQueueData();  // reload queue to reflect new patient
+      state.resetCheckInModal();
+      await loadQueueData();
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.detail ||
+      notifications.show({
+        title: 'Check-In Failed',
+        message: error?.response?.data?.detail ||
           error?.response?.data?.patient?.[0] ||
-          'Failed to check in patient.'
-      );
+          'Failed to check in patient.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     } finally {
-      setBusy(false);
+      state.setBusy('checkIn', false);
     }
   };
 
-  // Handle assigning a doctor to a patient in the queue
   const handleAssignDoctor = async (queueEntryId, doctorId) => {
-    setBusy(true);
-    setErrorMessage('');
+    state.setBusy(`assign-${queueEntryId}`, true);
     try {
       await assignToDoctor(queueEntryId, {
         assigned_doctor: doctorId ? Number(doctorId) : null,
       });
       await loadQueueData();
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.assigned_doctor?.[0] ||
+      notifications.show({
+        title: 'Assignment Failed',
+        message: error?.response?.data?.assigned_doctor?.[0] ||
           error?.response?.data?.detail ||
-          'Failed to assign doctor.'
-      );
+          'Failed to assign doctor.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     } finally {
-      setBusy(false);
+      state.setBusy(`assign-${queueEntryId}`, false);
     }
   };
 
-  // Handle changing patient priority in the queue
   const handlePriorityChange = async (queueEntryId, priority) => {
     if (!priority) return;
 
-    setBusy(true);
-    setErrorMessage('');
+    state.setBusy(`priority-${queueEntryId}`, true);
     try {
       await updateQueueEntry(queueEntryId, { priority });
       await loadQueueData();
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.priority?.[0] ||
+      notifications.show({
+        title: 'Priority Update Failed',
+        message: error?.response?.data?.priority?.[0] ||
           error?.response?.data?.detail ||
-          'Failed to update priority.'
-      );
+          'Failed to update priority.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     } finally {
-      setBusy(false);
+      state.setBusy(`priority-${queueEntryId}`, false);
     }
   };
 
-  // Handle adding a tag to a patient in the queue
   const handleAddTag = async (queueEntryId, tagData) => {
-    setBusy(true);
-    setErrorMessage('');
+    state.setBusy(`addTag-${queueEntryId}`, true);
     try {
-      await addPatientTag(queueEntryId, {
-        queue_entry: queueEntryId,
-        tag_type: 'note',
-        label: tagData.name.trim(),
-        description: tagData.notes ? tagData.notes.trim() : '',
-        color: 'blue',
-      });
+      // Use adapter to convert UI tag data to API payload
+      const apiPayload = queueAdapter.toApiTag(queueEntryId, tagData);
+      await addPatientTag(queueEntryId, apiPayload);
 
-      // Set to null to close tag form
-      setEditingPatientId(null);
-
-      // Reload the queue to reflect changes
+      state.setEditingPatientId(null);
       await loadQueueData();
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.detail ||
+      notifications.show({
+        title: 'Failed to Add Tag',
+        message: error?.response?.data?.detail ||
           error?.response?.data?.label?.[0] ||
-          'Failed to add tag.'
-      );
+          'Failed to add tag.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     } finally {
-      setBusy(false);
+      state.setBusy(`addTag-${queueEntryId}`, false);
     }
   };
 
-  // Handle removing a tag from a patient in the queue (soft delete by setting is_active to false)
   const handleRemoveTag = async (queueEntryId, tagId) => {
-    setBusy(true);
-    setErrorMessage('');
+    state.setBusy(`removeTag-${queueEntryId}`, true);
     try {
       await updatePatientTag(queueEntryId, tagId, { is_active: false });
       await loadQueueData();
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.detail || 'Failed to remove tag.'
-      );
+      notifications.show({
+        title: 'Failed to Remove Tag',
+        message: error?.response?.data?.detail || 'Failed to remove tag.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     } finally {
-      setBusy(false);
+      state.setBusy(`removeTag-${queueEntryId}`, false);
     }
   };
 
-  // Handle updating triage notes locally for a patient (not yet saved to backend)
+  // For future usage when triage notes for a queue entry gets updated
+  // Triage notes will likely be edited else where and not in the patient card
   const handleUpdateTriageNotes = (queueEntryId, notes) => {
-    setTriageNotesByEntry((prev) => ({
+    state.setTriageNotesByEntry((prev) => ({
       ...prev,
       [queueEntryId]: notes,
     }));
 
-    setPatients((prev) =>
+    state.setPatients((prev) =>
       prev.map((patient) =>
         patient.id === queueEntryId ? { ...patient, triageNotes: notes } : patient
       )
     );
   };
 
-  // Handle changing patient status (e.g., marking as completed or cancelled)
   const handleStatusChange = async (queueEntryId, nextStatus) => {
-    setBusy(true);
-    setErrorMessage('');
+    state.setBusy(`status-${queueEntryId}`, true);
     try {
       await updateQueueEntry(queueEntryId, { status: nextStatus });
       await loadQueueData();
     } catch (error) {
-      setErrorMessage(
-        error?.response?.data?.status?.[0] ||
+      notifications.show({
+        title: 'Status Update Failed',
+        message: error?.response?.data?.status?.[0] ||
           error?.response?.data?.detail ||
-          'Failed to update patient status.'
-      );
+          'Failed to update patient status.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     } finally {
-      setBusy(false);
+      state.setBusy(`status-${queueEntryId}`, false);
     }
   };
 
-  // ===== Filter and Search Logic =====================================================
+  // ===== Initialization of queue =====================================================
 
-  // Used to filter patients based on the search query (not searching for patient to check in)
-  const normalizedSearch = searchQuery.trim().toLowerCase();
-
-  const searchFilteredPatients = patients.filter((patient) => {
-    if (!normalizedSearch) return true;
-    return [
-      patient.name,
-      patient.username,
-      patient.reason,
-      patient.assignedDoctorName,
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(normalizedSearch);
-  });
-
-  // Filter patients by status group
-  const checkedInPatients = searchFilteredPatients.filter(
-    (patient) => patient.status === 'checked_in'
-  );
-
-  const inTriagePatients = searchFilteredPatients.filter(
-    (patient) => patient.status === 'in_triage'
-  );
-
-  const unassignedPatients = searchFilteredPatients.filter(
-    (patient) => patient.status === 'pending_assignment'
-  );
-
-  const assignedPatients = searchFilteredPatients.filter(
-    (patient) =>
-      patient.status !== 'pending_assignment' &&
-      patient.status !== 'checked_in' &&
-      patient.status !== 'in_triage' &&
-      patient.status !== 'completed' &&
-      patient.status !== 'cancelled'
-  );
-
-  // Apply filter tab
-  const filteredCheckedIn = checkedInPatients.filter(
-    (patient) => filterTab === 'all' || filterTab === 'checked_in'
-  );
-
-  const filteredInTriage = inTriagePatients.filter(
-    (patient) => filterTab === 'all' || filterTab === 'in_triage'
-  );
-
-  const filteredUnassigned = unassignedPatients.filter(
-    (patient) => filterTab === 'all' || filterTab === 'unassigned'
-  );
-
-  const filteredAssigned = assignedPatients.filter(
-    (patient) => filterTab === 'all' || filterTab === 'assigned'
-  );
+  useEffect(() => {
+    loadQueueData();
+  }, []);
 
 
-  // ===== Patient Card Component =====================================================
+  // ===== PatientCard Component =====================================================
 
   function PatientCard({ patient }) {
-    const assignedDoctor = doctors.find((doctor) => doctor.value === patient.assignedDoctor);
+    const assignedDoctor = state.doctors.find((doctor) => doctor.value === patient.assignedDoctor);
 
     return (
       <Paper p="lg" withBorder radius="lg" className={styles.patientCard}>
@@ -533,7 +425,7 @@ export default function DailyQueue() {
                 </Text>
               </Box>
 
-              {/* Triage Notes - Mock data (TODO: feature/backend to be added in future) */}
+              {/* Triage Notes */}
               <Box>
                 <Group gap={4} mb={4}>
                   <IconNotes size={14} />
@@ -558,9 +450,9 @@ export default function DailyQueue() {
                   <Button
                     size="xs"
                     variant="subtle"
-                    onClick={() => setEditingPatientId(editingPatientId === patient.id ? null : patient.id)}
+                    onClick={() => state.setEditingPatientId(state.editingPatientId === patient.id ? null : patient.id)}
                   >
-                    {editingPatientId === patient.id ? 'Cancel' : 'Add Tag'}
+                    {state.editingPatientId === patient.id ? 'Cancel' : 'Add Tag'}
                   </Button>
                 </Group>
 
@@ -581,6 +473,7 @@ export default function DailyQueue() {
                               radius="xl"
                               variant="transparent"
                               onClick={() => handleRemoveTag(patient.id, tag.id)}
+                              loading={state.isBusy(`removeTag-${patient.id}`)}
                             >
                               <IconX size={10} color="black" />
                             </ActionIcon>
@@ -594,11 +487,11 @@ export default function DailyQueue() {
                 )}
 
                 {/* Add New Tag Form */}
-                {editingPatientId === patient.id && (
+                {state.editingPatientId === patient.id && (
                   <TagEditor 
                     patientId={patient.id} 
                     onAdd={handleAddTag} 
-                    onCancel={() => setEditingPatientId(null)} 
+                    onCancel={() => state.setEditingPatientId(null)}
                   />
                 )}
               </Box>
@@ -619,6 +512,7 @@ export default function DailyQueue() {
                   onChange={(value) => handlePriorityChange(patient.id, value)}
                   size="sm"
                   radius="md"
+                  disabled={state.isBusy(`priority-${patient.id}`)}
                 />
               </Box>
 
@@ -653,6 +547,7 @@ export default function DailyQueue() {
                           onClick={() => handleAssignDoctor(patient.id, null)}
                           aria-label="Remove doctor assignment"
                           title="Remove assignment"
+                          loading={state.isBusy(`assign-${patient.id}`)}
                         >
                           <IconX size={14} />
                         </ActionIcon>
@@ -662,7 +557,7 @@ export default function DailyQueue() {
                 ) : (
                   <Select
                     placeholder="Search & Select Doctor..."
-                    data={doctors.map((doctor) => ({
+                    data={state.doctors.map((doctor) => ({
                       value: doctor.value,
                       label: doctor.label,
                     }))}
@@ -671,6 +566,7 @@ export default function DailyQueue() {
                     searchable
                     size="sm"
                     radius="md"
+                    disabled={state.isBusy(`assign-${patient.id}`)}
                   />
                 )}
               </Box>
@@ -682,28 +578,16 @@ export default function DailyQueue() {
                 </Text>
                 <Group gap="xs" wrap="wrap">
                   {patient.status === 'checked_in' && (
-                    <>
-                      {/* TODO: Future Triage Feature - uncomment when triage UI is ready */}
-                      {/* <Button
-                        size="xs"
-                        color="blue"
-                        leftSection={<IconEdit size={14} />}
-                        onClick={() => handleStatusChange(patient.id, 'in_triage')}
-                        fullWidth
-                      >
-                        Start Triage
-                      </Button> */}
-                      {/* Skip triage for now - move directly to pending assignment */}
-                      <Button
-                        size="xs"
-                        color="blue"
-                        leftSection={<IconCheck size={14} />}
-                        onClick={() => handleStatusChange(patient.id, 'pending_assignment')}
-                        fullWidth
-                      >
-                        Ready for Assignment
-                      </Button>
-                    </>
+                    <Button
+                      size="xs"
+                      color="blue"
+                      leftSection={<IconCheck size={14} />}
+                      onClick={() => handleStatusChange(patient.id, 'pending_assignment')}
+                      fullWidth
+                      loading={state.isBusy(`status-${patient.id}`)}
+                    >
+                      Ready for Assignment
+                    </Button>
                   )}
                   {patient.status === 'in_triage' && (
                     <Button
@@ -712,6 +596,7 @@ export default function DailyQueue() {
                       leftSection={<IconCheck size={14} />}
                       onClick={() => handleStatusChange(patient.id, 'pending_assignment')}
                       fullWidth
+                      loading={state.isBusy(`status-${patient.id}`)}
                     >
                       Complete Triage
                     </Button>
@@ -723,6 +608,7 @@ export default function DailyQueue() {
                       leftSection={<IconCheck size={14} />}
                       onClick={() => handleStatusChange(patient.id, 'completed')}
                       fullWidth
+                      loading={state.isBusy(`status-${patient.id}`)}
                     >
                       Discharge
                     </Button>
@@ -735,6 +621,7 @@ export default function DailyQueue() {
                       leftSection={<IconX size={14} />}
                       onClick={() => handleStatusChange(patient.id, 'cancelled')}
                       fullWidth
+                      loading={state.isBusy(`status-${patient.id}`)}
                     >
                       Cancel Visit
                     </Button>
@@ -762,32 +649,15 @@ export default function DailyQueue() {
 
   return (
     <Stack gap="xl">
-      {errorMessage && (
-        <Alert color="red" title="Error" icon={<IconAlertCircle size={16} />}>
-          {errorMessage}
-        </Alert>
-      )}
-
       {/* Modal: Check In Patient */}
       <Modal
-        opened={openCheckInModal}
-        onClose={() => {
-          setOpenCheckInModal(false);
-          setSelectedPatient(null);
-          setCheckInForm({ chiefComplaint: '', triageNotes: '', priority: 'medium' });
-          setPatientSearchResults([]);
-          setTagFormState({});
-        }}
+        opened={state.openCheckInModal}
+        onClose={() => state.resetCheckInModal()}
         title="Check In Patient"
         size="lg"
       >
         <Stack gap="md">
-          {errorMessage && (
-            <Alert color="red" title="Queue Error" icon={<IconAlertCircle size={16} />}>
-              {errorMessage}
-            </Alert>
-          )}
-          {!selectedPatient ? (
+          {!state.selectedPatient ? (
             <>
               {/* Patient Search */}
               <Box>
@@ -797,26 +667,26 @@ export default function DailyQueue() {
                 <TextInput
                   placeholder="e.g., John Doe or MRN-001234"
                   onChange={(event) => handleSearchPatient(event.currentTarget.value)}
-                  rightSection={searchingPatient && <Loader size={16} />}
+                  rightSection={state.searchingPatient && <Loader size={16} />}
                   size="sm"
                 />
               </Box>
 
               {/* Search Results */}
-              {patientSearchResults.length > 0 && (
+              {state.patientSearchResults.length > 0 && (
                 <Box>
                   <Text size="sm" fw={600} mb={4}>
                     Search Results
                   </Text>
                   <Stack gap="xs">
-                    {patientSearchResults.map((result) => (
+                    {state.patientSearchResults.map((result) => (
                       <Paper
                         key={result.id}
                         p="sm"
                         radius="md"
                         withBorder
                         style={{ cursor: 'pointer' }}
-                        onClick={() => setSelectedPatient(result)}
+                        onClick={() => state.setSelectedPatient(result)}
                         className={styles.patientSearchResult}
                       >
                         <Group justify="space-between">
@@ -835,27 +705,46 @@ export default function DailyQueue() {
                   </Stack>
                 </Box>
               )}
+
+              {/* Register New Patient Button */}
+              <Divider label="OR" labelPosition="center" />
+              <Button
+                variant="light"
+                color="blue"
+                leftSection={<IconPlus size={16} />}
+                onClick={() => {
+                  // TODO: Implement patient registration functionality
+                  notifications.show({
+                    title: 'Coming Soon',
+                    message: 'Patient registration functionality will be implemented here.',
+                    color: 'blue',
+                  });
+                }}
+                fullWidth
+              >
+                Register New Patient
+              </Button>
             </>
           ) : (
             <>
               {/* Selected Patient */}
-              <Box p="sm" bg="blue.0" radius="md" withBorder>
+              <Paper p="sm" bg="blue.0" radius="md" withBorder>
                 <Group justify="space-between" align="center">
                   <Stack gap={0}>
-                    <Text fw={700}>{selectedPatient.name}</Text>
+                    <Text fw={700}>{state.selectedPatient.name}</Text>
                     <Text size="sm" c="dimmed">
-                      {selectedPatient.mrn} • Age: {selectedPatient.age}
+                      {state.selectedPatient.mrn} • Age: {state.selectedPatient.age}
                     </Text>
                   </Stack>
                   <Button
                     size="xs"
                     variant="subtle"
-                    onClick={() => setSelectedPatient(null)}
+                    onClick={() => state.setSelectedPatient(null)}
                   >
                     Change
                   </Button>
                 </Group>
-              </Box>
+              </Paper>
 
               {/* Check In Form */}
               <Stack gap="md">
@@ -865,10 +754,10 @@ export default function DailyQueue() {
                   </Text>
                   <Textarea
                     placeholder="e.g., Chest pain, difficulty breathing, etc."
-                    value={checkInForm.chiefComplaint}
+                    value={state.checkInForm.chiefComplaint}
                     onChange={(event) =>
-                      setCheckInForm({
-                        ...checkInForm,
+                      state.setCheckInForm({
+                        ...state.checkInForm,
                         chiefComplaint: event.currentTarget.value,
                       })
                     }
@@ -883,9 +772,9 @@ export default function DailyQueue() {
                   </Text>
                   <Select
                     data={priorityOptions}
-                    value={checkInForm.priority}
+                    value={state.checkInForm.priority}
                     onChange={(value) =>
-                      setCheckInForm({ ...checkInForm, priority: value || 'medium' })
+                      state.setCheckInForm({ ...state.checkInForm, priority: value || 'medium' })
                     }
                     size="sm"
                   />
@@ -897,10 +786,10 @@ export default function DailyQueue() {
                   </Text>
                   <Textarea
                     placeholder="e.g., Vitals, initial observations, etc."
-                    value={checkInForm.triageNotes}
+                    value={state.checkInForm.triageNotes}
                     onChange={(event) =>
-                      setCheckInForm({
-                        ...checkInForm,
+                      state.setCheckInForm({
+                        ...state.checkInForm,
                         triageNotes: event.currentTarget.value,
                       })
                     }
@@ -914,18 +803,14 @@ export default function DailyQueue() {
               <Group justify="flex-end" gap="xs">
                 <Button
                   variant="outline"
-                  onClick={() => {
-                    setOpenCheckInModal(false);
-                    setSelectedPatient(null);
-                    setCheckInForm({ chiefComplaint: '', triageNotes: '', priority: 'medium' });
-                  }}
+                  onClick={() => state.resetCheckInModal()}
                 >
                   Cancel
                 </Button>
                 <Button
                   onClick={handleCheckInPatient}
                   leftSection={<IconPlus size={16} />}
-                  loading={busy}
+                  loading={state.isBusy('checkIn')}
                 >
                   Check In
                 </Button>
@@ -944,7 +829,7 @@ export default function DailyQueue() {
           <Button
             leftSection={<IconPlus size={18} />}
             size="md"
-            onClick={() => setOpenCheckInModal(true)}
+            onClick={() => state.setOpenCheckInModal(true)}
           >
             Add Patient to Queue
           </Button>
@@ -959,7 +844,7 @@ export default function DailyQueue() {
             fw={900}
             leftSection={<IconCircleDot size={12} />}
           >
-            {checkedInPatients.length} Checked In
+            {state.statusGroupCounts.checkedIn} Checked In
           </Badge>
           <Badge
             variant="light"
@@ -969,7 +854,7 @@ export default function DailyQueue() {
             fw={900}
             leftSection={<IconCircleDot size={12} />}
           >
-            {inTriagePatients.length} In Triage
+            {state.statusGroupCounts.inTriage} In Triage
           </Badge>
           <Badge
             variant="light"
@@ -979,7 +864,7 @@ export default function DailyQueue() {
             fw={900}
             leftSection={<IconCircleDot size={12} />}
           >
-            {unassignedPatients.length} Pending Assignment
+            {state.statusGroupCounts.pending} Pending Assignment
           </Badge>
           <Badge
             variant="light"
@@ -989,7 +874,7 @@ export default function DailyQueue() {
             fw={900}
             leftSection={<IconCircleDot size={12} />}
           >
-            {assignedPatients.length} In Progress
+            {state.statusGroupCounts.inService} In Progress
           </Badge>
         </Group>
       </Box>
@@ -997,8 +882,8 @@ export default function DailyQueue() {
       {/* Filter Tabs and Search */}
       <Group gap="md" wrap="wrap">
         <SegmentedControl
-          value={filterTab}
-          onChange={setFilterTab}
+          value={state.filterTab}
+          onChange={state.setFilterTab}
           data={[
             { label: 'All Patients', value: 'all' },
             { label: 'Checked In', value: 'checked_in' },
@@ -1017,8 +902,8 @@ export default function DailyQueue() {
         <TextInput
           placeholder="Search patients or doctors..."
           leftSection={<IconSearch size={16} />}
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
+          value={state.searchQuery}
+          onChange={(event) => state.setSearchQuery(event.target.value)}
           radius="md"
           size="sm"
           style={{ flex: 1, maxWidth: 400 }}
@@ -1026,99 +911,54 @@ export default function DailyQueue() {
       </Group>
 
       {/* Queue Section */}
-      {queueLoading ? (
+      {state.queueLoading ? (
         <Center py="xl">
           <Loader />
         </Center>
       ) : (
         <>
           {/* Checked In section */}
-          {(filterTab === 'all' || filterTab === 'checked_in') && filteredCheckedIn.length > 0 && (
-            <Box>
-              <Group gap="xs" mb="md">
-                <Box className={styles.sectionDot} style={{ backgroundColor: 'var(--mantine-color-gray-5)' }} />
-                <Text size="md" tt="uppercase" fw={900}>
-                  Checked In (Ready for Triage)
-                </Text>
-              </Group>
-              <Stack gap="sm">
-                {filteredCheckedIn.map((patient) => (
-                  <PatientCard key={patient.id} patient={patient} />
-                ))}
-              </Stack>
-            </Box>
-          )}
+          <QueueSection
+            title="Checked In (Ready for Triage)"
+            dotColor="var(--mantine-color-gray-5)"
+            patients={state.filteredStatusGroups.checkedIn}
+            renderCard={(patient) => <PatientCard key={patient.id} patient={patient} />}
+          />
 
-          {/* In Triage section - for future triage implementation */}
-          {(filterTab === 'all' || filterTab === 'in_triage') && filteredInTriage.length > 0 && (
-            <Box>
-              <Group gap="xs" mb="md">
-                <Box className={styles.sectionDot} style={{ backgroundColor: 'var(--mantine-color-orange-6)' }} />
-                <Text size="md" tt="uppercase" fw={900}>
-                  In Triage
-                </Text>
-              </Group>
-              <Stack gap="sm">
-                {filteredInTriage.map((patient) => (
-                  <PatientCard key={patient.id} patient={patient} />
-                ))}
-              </Stack>
-            </Box>
-          )}
+          {/* In Triage section */}
+          <QueueSection
+            title="In Triage"
+            dotColor="var(--mantine-color-orange-6)"
+            patients={state.filteredStatusGroups.inTriage}
+            renderCard={(patient) => <PatientCard key={patient.id} patient={patient} />}
+          />
 
           {/* Pending Assignment section */}
-          {(filterTab === 'all' || filterTab === 'unassigned') && filteredUnassigned.length > 0 && (
-            <Box>
-              <Group gap="xs" mb="md">
-                <Box className={styles.sectionDot} style={{ backgroundColor: 'var(--mantine-color-yellow-6)' }} />
-                <Text size="md" tt="uppercase" fw={900}>
-                  Pending Assignment
-                </Text>
-              </Group>
-              <Stack gap="sm">
-                {filteredUnassigned.map((patient) => (
-                  <PatientCard key={patient.id} patient={patient} />
-                ))}
-              </Stack>
-            </Box>
-          )}
+          <QueueSection
+            title="Pending Assignment"
+            dotColor="var(--mantine-color-yellow-6)"
+            patients={state.filteredStatusGroups.pending}
+            renderCard={(patient) => <PatientCard key={patient.id} patient={patient} />}
+          />
 
           {/* Assigned/In Service section */}
-          {(filterTab === 'all' || filterTab === 'assigned') && filteredAssigned.length > 0 && (
-            <Box>
-              <Group gap="xs" mb="md">
-                <Box className={styles.sectionDot} style={{ backgroundColor: 'var(--mantine-color-green-6)' }} />
-                <Text size="md" tt="uppercase" fw={900}>
-                  Assigned & In Progress
-                </Text>
-              </Group>
-              <Stack gap="sm">
-                {filteredAssigned.map((patient) => (
-                  <PatientCard key={patient.id} patient={patient} />
-                ))}
-              </Stack>
-            </Box>
-          )}
+          <QueueSection
+            title="Assigned & In Progress"
+            dotColor="var(--mantine-color-green-6)"
+            patients={state.filteredStatusGroups.inService}
+            renderCard={(patient) => <PatientCard key={patient.id} patient={patient} />}
+          />
 
           {/* No Patients state */}
-          {filteredCheckedIn.length === 0 && 
-           filteredInTriage.length === 0 && 
-           filteredUnassigned.length === 0 && 
-           filteredAssigned.length === 0 && (
-            <Center py="xl">
-              <Stack align="center" gap="sm">
-                <IconAlertCircle size={48} color="gray" />
-                <Text c="dimmed" size="lg" fw={600}>
-                  No patients to display
-                </Text>
-                <Text c="dimmed" size="sm">
-                  {filterTab === 'all'
-                    ? 'Add a patient to get started'
-                    : 'No patients in this section'}
-                </Text>
-              </Stack>
-            </Center>
-          )}
+          <EmptyQueueState
+            hasAnyPatients={
+              state.filteredStatusGroups.checkedIn.length > 0 ||
+              state.filteredStatusGroups.inTriage.length > 0 ||
+              state.filteredStatusGroups.pending.length > 0 ||
+              state.filteredStatusGroups.inService.length > 0
+            }
+            filterTab={state.filterTab}
+          />
         </>
       )}
     </Stack>
