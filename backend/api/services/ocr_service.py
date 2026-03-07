@@ -3,8 +3,19 @@ import easyocr
 import cv2
 import numpy as np
 from pdf2image import convert_from_bytes
+import re
+
+from gliner import GLiNER
+import medspacy
+from .rules import MEDICAL_RULES
+from spellchecker import SpellChecker
 
 reader = easyocr.Reader(['en'])
+model = GLiNER.from_pretrained("urchade/gliner_small-v2.1")
+spell = SpellChecker()
+nlp = medspacy.load()
+target_matcher = nlp.get_pipe("medspacy_target_matcher")
+target_matcher.add(MEDICAL_RULES)
 
 def extract_text_from_pdf(file):
     pages = convert_pdf_to_image(file)
