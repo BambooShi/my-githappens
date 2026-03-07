@@ -12,7 +12,15 @@ class CustomUser(AbstractUser):
     Custom user model with role-based access control.
     Roles: 'doctor', 'nurse', 'patient'
     """
-    role = models.CharField(max_length=20, default='patient')  # 'doctor', 'nurse', or 'patient'
+    role = models.CharField(
+        max_length=20, 
+        default='patient',
+        choices=[
+            ('doctor', 'Doctor'),
+            ('nurse', 'Nurse'),
+            ('patient', 'Patient'),
+        ]
+    )
     
     def __str__(self):
         return f"{self.username} ({self.get_role()})"
@@ -20,6 +28,7 @@ class CustomUser(AbstractUser):
     def get_role(self):
         if self.role == 'doctor':
             return "Doctor"
-        if self.role == 'nurse':
+        elif self.role == 'nurse':
             return "Nurse"
-        return "Patient"
+        else:
+            return "Patient"

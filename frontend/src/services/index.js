@@ -1,3 +1,4 @@
+// Core API utilities
 /**
  * Services Index
  * Central export point for all service modules.
@@ -5,6 +6,14 @@
  * Usage:
  *   import { searchPatients, getQueue, assignToDoctor } from '@/services';
  */
+
+// Nurse services
+export {
+  getNurseTodos,
+  createTodo,
+  toggleTodoComplete,
+  deleteTodo
+} from './nurseService';
 
 // Patient services
 export {

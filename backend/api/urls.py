@@ -10,6 +10,7 @@ from .views import (
     get_current_user,
     PatientProfileViewSet,
     DailyQueueEntryViewSet,
+    NurseTodoTaskViewSet
     upload_file,
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
@@ -20,6 +21,7 @@ from .views import (
 router = SimpleRouter()
 router.register(r'patients', PatientProfileViewSet, basename='patient')
 router.register(r'queue', DailyQueueEntryViewSet, basename='queue')
+router.register(r'nurse/todos', NurseTodoTaskViewSet, basename='nurse-todos')
 
 urlpatterns = [
     # Auth endpoints
