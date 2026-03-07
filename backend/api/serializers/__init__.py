@@ -17,7 +17,14 @@ from .nurse import (
     DailyQueueEntryListSerializer,
     DailyQueueEntryAssignSerializer,
     DailyQueueEntryUpdateSerializer,
-    AssignmentHistorySerializer
+    AssignmentHistorySerializer,
+    NurseTodoTaskSerializer
+)
+from .serializers import (
+    RegisterSerializer,
+    CustomTokenObtainPairSerializer,
+    PatientLookupSerializer,
+    PatientDirectoryEntrySerializer,
 )
 
 __all__ = [
@@ -25,11 +32,16 @@ __all__ = [
     'PatientProfileSerializer',
     'PatientSearchSerializer',
     # Nurse serializers (includes queue management)
+    'NurseTodoTaskSerializer',
     'PatientTagSerializer',
     'DoctorAvailabilityReadSerializer',
     'DailyQueueEntryCreateSerializer',
     'DailyQueueEntryListSerializer',
     'DailyQueueEntryAssignSerializer',
     'DailyQueueEntryUpdateSerializer',
-    'AssignmentHistorySerializer'
+    'AssignmentHistorySerializer',
+    'RegisterSerializer',
+    'CustomTokenObtainPairSerializer',
+    'PatientLookupSerializer',
+    'PatientDirectoryEntrySerializer',
 ]

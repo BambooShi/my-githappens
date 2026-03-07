@@ -8,13 +8,12 @@ from django.utils import timezone
 from django.db.models import F
 
 from ..models import (
-    # NurseTodoTask,
+    NurseTodoTask,
     PatientTag,
     DailyQueueEntry,
     DoctorAvailability,
     AssignmentHistory
 )
-
 
 def _build_user_display_name(user):
     if not user:
@@ -23,6 +22,76 @@ def _build_user_display_name(user):
     last_name = (getattr(user, 'last_name', '') or '').strip()
     full_name = f"{first_name} {last_name}".strip()
     return full_name or getattr(user, 'username', '')
+
+class NurseTodoTaskSerializer(serializers.ModelSerializer):
+    """
+    Serializer for nurse todo tasks.
+    Automatically associates task with logged-in nurse user.
+    """
+    # Grabs the nurse's username through the foreign key relationship, 
+    # for displaying purpose in frontend.
+    nurse_username = serializers.ReadOnlyField(source='nurse.username')
+    
+    class Meta:
+        model = NurseTodoTask
+        fields = [
+            'id',
+            'nurse',
+            'nurse_username',  # TODO: change to full name later if wanted
+            'task_description',
+            'note',
+            'patient_name',
+            'patient_room',
+            'completed',
+            'created_at',
+            'completed_at'
+        ]
+        read_only_fields = ['id', 'nurse', 'created_at', 'completed_at']
+    
+    def create(self, validated_data):
+        """
+        Auto-assign the nurse from request context as the nurse for the task.
+        """
+        request = self.context.get('request')
+        if request and hasattr(request, 'user'):
+            validated_data['nurse'] = request.user
+        return super().create(validated_data)
+
+
+
+class NurseTodoTaskSerializer(serializers.ModelSerializer):
+    """
+    Serializer for nurse todo tasks.
+    Automatically associates task with logged-in nurse user.
+    """
+    # Grabs the nurse's username through the foreign key relationship, 
+    # for displaying purpose in frontend.
+    nurse_username = serializers.ReadOnlyField(source='nurse.username')
+    
+    class Meta:
+        model = NurseTodoTask
+        fields = [
+            'id',
+            'nurse',
+            'nurse_username',  # TODO: change to full name later if wanted
+            'task_description',
+            'note',
+            'patient_name',
+            'patient_room',
+            'completed',
+            'created_at',
+            'completed_at'
+        ]
+        read_only_fields = ['id', 'nurse', 'created_at', 'completed_at']
+    
+    def create(self, validated_data):
+        """
+        Auto-assign the nurse from request context as the nurse for the task.
+        """
+        request = self.context.get('request')
+        if request and hasattr(request, 'user'):
+            validated_data['nurse'] = request.user
+        return super().create(validated_data)
 
 class PatientTagSerializer(serializers.ModelSerializer):
     """
