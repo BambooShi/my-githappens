@@ -20,6 +20,8 @@ Detail the primary goals for the sprint 2 release. Each objective should be Spec
   - Unify components used & style  
 - Initialize basic Voice-To-Text functionality  
   - Allow Doctors, Nurses, and Patients to input text through speech
+- Implement Daily Queue Management System (check-in, doctor assignment, patient tagging, prioritization, status tracking)
+- Support doctor assignment and capacity management
 
 ###  **Metrics for Measurement**
 
@@ -36,7 +38,20 @@ Detail the primary goals for the sprint 2 release. Each objective should be Spec
   - Text fields in Doctor, Nurse, and Patient pages can be completed using speech  
   - Capable of transcribing natural language  
   - Accurate transcription of medical terms/numeral parsing is a bonus metric
-
+- ### Nurse Todo System:
+  - Nurses can create task items with descriptions and optional notes
+  - Tasks can be linked to specific patients by name and room number
+  - Task completion can be toggled with visual feedback
+  - Task counter displays remaining incomplete tasks
+  - Tasks are automatically associated with the logged-in nurse
+- ### Daily Queue Management:
+  - Nurses can check in patients to the queue
+  - Nurses can assign patients to available doctors
+  - Patients can be tagged with custom labels (allergies, alerts, special requirements)
+  - Queue entries display real-time status (checked in, in triage, pending assignment, in service)
+  - Priority levels can be assigned and updated (low, medium, high, critical)
+  - Doctor availability and capacity tracking functions correctly
+  - Status transitions trigger appropriate updates (e.g., discharge clears doctor availability)
 
 # **Release Scope**
 
@@ -54,11 +69,21 @@ Outline what is included in and excluded from the release, detailing key feature
 * OCR document scan functionality \- User (nurse or patient) has access to an upload drop-box to upload an image file or pdf and have it converted to text that they can review, and then save to their profile  
   * Handle pdf files  
   * Key feature: Pop-up of sectioned auto-filled data that user can review and edit  
-* Nurse-specific feature:  
-  * Document upload  
-  * Autofill confirmation  
-  * Todo list function (backend)  
-  * Flag patients  
+- Nurse-specific feature:
+	- Document upload
+	- Autofill confirmation
+	- Nurse Shift Todo List System
+	  - Task creation (model form)
+	  - Toggle task completion status
+	  - Delete tasks
+	  - Task list sidebar in nurse dashboard with real-time updates
+	- Daily Queue Management System
+	  - Check in patients to the queue
+	  - Real-time queue display/changes
+	  - Patient tagging system
+	  - Doctor assignment
+	  - Status workflow management (checked in → in triage → pending assignment → in service → completed)
+	  - Priority tagging (low, medium, high, critical)
 * Night Mode  
   * Users can toggle between light mode/night mode for dashboard & login UI  
 * Baseline Voice-To-Text  
