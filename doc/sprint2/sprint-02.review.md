@@ -54,22 +54,22 @@ List any process-related changes you are planning to make (if there are any)
  * If a goal/task was not part of the original iteration plan, please mention it.
 
 - Finish login authentication for different roles (doctor, patient, nurse)   
-  - [KAN-86: User role Enforcements]([https://c01w26-project-githappens.atlassian.net/browse/KAN-86](https://c01w26-project-githappens.atlassian.net/browse/KAN-86))  
-- User Reset password [KAN-25]([https://c01w26-project-githappens.atlassian.net/browse/KAN-25](https://c01w26-project-githappens.atlassian.net/browse/KAN-25))  
+  - [KAN-86: User role Enforcements](https://c01w26-project-githappens.atlassian.net/browse/KAN-86)
+- User Reset password [KAN-25](https://c01w26-project-githappens.atlassian.net/browse/KAN-25)
 - Finish OCR implementation \+ autofill for nurse document upload where nurse can verify auto-populated text fields before saving to a user’s profile in the database  
-  [KAN-69]([https://c01w26-project-githappens.atlassian.net/browse/KAN-69](https://c01w26-project-githappens.atlassian.net/browse/KAN-69))   
-  [KAN-33]([https://c01w26-project-githappens.atlassian.net/browse/KAN-33](https://c01w26-project-githappens.atlassian.net/browse/KAN-33))  
+  [KAN-69](https://c01w26-project-githappens.atlassian.net/browse/KAN-69)
+  [KAN-33](https://c01w26-project-githappens.atlassian.net/browse/KAN-33)
   - Spell checks relevant to the medical field were also implemented   
 - Implement dashboards functions   
-  - Nurse to-do lists [KAN-85]([https://c01w26-project-githappens.atlassian.net/browse/KAN-85](https://c01w26-project-githappens.atlassian.net/browse/KAN-85))  
-  - Nurse Patient Queue [KAN-88]([https://c01w26-project-githappens.atlassian.net/browse/KAN-88](https://c01w26-project-githappens.atlassian.net/browse/KAN-88))  
-  - Patient List for Doctors [KAN-35]([https://c01w26-project-githappens.atlassian.net/browse/KAN-35](https://c01w26-project-githappens.atlassian.net/browse/KAN-35?atlOrigin=eyJpIjoiNWE1NjhkOGU0ODMzNGI3Y2FlOWQ4OWU1NGQzYjM3MjYiLCJwIjoiaiJ9))  
+  - Nurse to-do lists [KAN-85](https://c01w26-project-githappens.atlassian.net/browse/KAN-85)
+  - Nurse Patient Queue [KAN-88](https://c01w26-project-githappens.atlassian.net/browse/KAN-88)
+  - Patient List for Doctors [KAN-35](https://c01w26-project-githappens.atlassian.net/browse/KAN-35?atlOrigin=eyJpIjoiNWE1NjhkOGU0ODMzNGI3Y2FlOWQ4OWU1NGQzYjM3MjYiLCJwIjoiaiJ9)
 - UI components fix for home/dashboard pages for each user role (patient, doctor, nurse)  
-  - Night mode [KAN-41]([https://c01w26-project-githappens.atlassian.net/browse/KAN-41](https://c01w26-project-githappens.atlassian.net/browse/KAN-41?atlOrigin=eyJpIjoiMmUxYTU5OTFiNTVjNDFiYWJhN2I2Yjg3NzIxOWI1N2UiLCJwIjoiaiJ9))  
-  - Nurse Register Patient Page [KAN-26]([https://c01w26-project-githappens.atlassian.net/browse/KAN-26](https://c01w26-project-githappens.atlassian.net/browse/KAN-26?atlOrigin=eyJpIjoiOTI3NmM1MmJiZjcxNDA0NWIxMWMwZTQyNWRhMjhjN2QiLCJwIjoiaiJ9))   
-  - Unify components used & style [KAN-71]([https://c01w26-project-githappens.atlassian.net/browse/KAN-71](https://c01w26-project-githappens.atlassian.net/browse/KAN-71?atlOrigin=eyJpIjoiZTY4M2U3OTBkZjU1NGQzYWI4ZTFiMjQxYmVkNDY5ZjEiLCJwIjoiaiJ9))  
+  - Night mode [KAN-41](https://c01w26-project-githappens.atlassian.net/browse/KAN-41?atlOrigin=eyJpIjoiMmUxYTU5OTFiNTVjNDFiYWJhN2I2Yjg3NzIxOWI1N2UiLCJwIjoiaiJ9)
+  - Nurse Register Patient Page [KAN-26](https://c01w26-project-githappens.atlassian.net/browse/KAN-26?atlOrigin=eyJpIjoiOTI3NmM1MmJiZjcxNDA0NWIxMWMwZTQyNWRhMjhjN2QiLCJwIjoiaiJ9)
+  - Unify components used & style [KAN-71](https://c01w26-project-githappens.atlassian.net/browse/KAN-71?atlOrigin=eyJpIjoiZTY4M2U3OTBkZjU1NGQzYWI4ZTFiMjQxYmVkNDY5ZjEiLCJwIjoiaiJ9)
 - Initialize basic Voice-To-Text functionality  
-  - Allow Doctors to input text through speech [KAN-72]([https://c01w26-project-githappens.atlassian.net/browse/KAN-72](https://c01w26-project-githappens.atlassian.net/browse/KAN-72))
+  - Allow Doctors to input text through speech [KAN-72](https://c01w26-project-githappens.atlassian.net/browse/KAN-72)
 
 #### Goals and/or tasks that were planned but not met/completed:
 
