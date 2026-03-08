@@ -8,8 +8,9 @@ logger = logging.getLogger(__name__)
 
 try:
     from faster_whisper import WhisperModel
-    # Initialize the Whisper model (base model is a good balance between speed and accuracy)
-    # The model will be downloaded on first use and cached for subsequent calls
+    # SINGLETON PATTERN: Initialize the model (base model is a good balance between speed and accuracy) once
+    # This ensures only one WhisperModel instance exists for the entire application
+    # The model is cached and reused across all transcribe_audio() calls
     # Using device="cpu" and compute_type="int8" for CPU-only mode without CUDA
     model = WhisperModel("base", device="cpu", compute_type="int8")
     WHISPER_AVAILABLE = True
