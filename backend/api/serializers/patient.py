@@ -136,7 +136,7 @@ class PatientSearchSerializer(serializers.ModelSerializer):
     """
     patient_name = serializers.SerializerMethodField()
     patient_username = serializers.CharField(source='user.username', read_only=True)
-    
+
     class Meta:
         model = PatientProfile
         fields = [
@@ -146,7 +146,10 @@ class PatientSearchSerializer(serializers.ModelSerializer):
             'patient_username',
             'medical_record_number',
             'age',
-            'gender'
+            'gender',
+            'date_of_birth',
+            'height_cm',
+            'weight_kg',
         ]
         read_only_fields = fields
 
