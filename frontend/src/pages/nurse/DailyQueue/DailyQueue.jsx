@@ -573,6 +573,11 @@ export default function DailyQueue() {
                     size="sm"
                     radius="md"
                     disabled={state.isBusy(`assign-${patient.id}`)}
+                    classNames={{
+                      input: styles.darkQueueSelectInput,
+                      dropdown: styles.darkQueueSelectDropdown,
+                      option: styles.darkQueueSelectOption,
+                    }}
                   />
                 )}
               </Box>

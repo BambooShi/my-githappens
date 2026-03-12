@@ -7,6 +7,8 @@ import {
     Button, Select, Loader, Alert, Container, Paper, Group
 } from '@mantine/core';
 
+import styles from './PatientProfile.module.css';
+
 
 export default function PatientProfilePage() {
     // Data State
@@ -176,7 +178,7 @@ export default function PatientProfilePage() {
 
                     {/* Nurse Search Bar */}
                     {userRole === 'nurse' && !userId && (
-                        <Paper withBorder p="md" mb="md" bg="gray.0">
+                        <Paper withBorder p="md" mb="md" className={styles.patientProfile}>
                             <Text weight={500} mb="xs">Step 1: Locate Patient Account</Text>
                             <Group align="flex-end">
                                 <TextInput 
@@ -239,6 +241,11 @@ export default function PatientProfilePage() {
                                         value={patient.gender}
                                         onChange={(val) => handleSelectChange('gender', val)}
                                         disabled={!isCreateMode && !isEditing}
+                                        classNames={{
+                                            input: styles.selectGenderInput,
+                                            dropdown: styles.selectGenderDropdown,
+                                            option: styles.selectGenderOption,
+                                        }}
                                         required
                                     />
                                 </Group>
