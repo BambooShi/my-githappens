@@ -93,7 +93,8 @@ export default function DoctorDashboard() {
             initials: apt.patient_name.split(' ').map(n => n[0]).join(''), // Get initials from name
             color: apt.urgent ? 'red' : 'yellow',
             name: apt.patient_name,
-            waitTime: `${apt.urgent ? 'Urgent' : 'Pending'} · ${apt.estimated_wait_time}m`,
+            waitTime: 'test',
+            // waitTime: `${apt.urgent ? 'Urgent' : 'Pending'} · ${apt.wait_time()}m`,
             status: apt.urgent ? 'urgent' : 'review',
             urgent: apt.urgent,
           }));

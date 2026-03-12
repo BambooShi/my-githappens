@@ -84,7 +84,7 @@ export default function PatientProfilePage() {
             // only reset editing if requested
             if (shouldResetEditMode) setIsEditing(false);
         } catch (err) {
-            if (err.response && err.response.status === 404) {
+            if (err.response && err.response.status === 404 && userRole === 'patient') {
                 // new patient profile -- read from user object
                 const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
                     headers: { Authorization: `Bearer ${token}` }
@@ -93,6 +93,13 @@ export default function PatientProfilePage() {
                 setIsCreateMode(true);
                 // Reset form for creation but keep names if available
                 setPatient(prev => ({ ...prev, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' }));
+            } else if (err.response && err.response.status === 404) {
+                // read the patient first name and last name from the user object
+                const patientRes = await axios.get(`${import.meta.env.VITE_API_URL}/users/${id}/`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setPatient(prev => ({ ...prev, first_name: patientRes.data.first_name, last_name: patientRes.data.last_name }));
+                setIsCreateMode(true);
             } else {
                 throw err;
             }
@@ -112,12 +119,18 @@ export default function PatientProfilePage() {
             const res = await axios.get(`${import.meta.env.VITE_API_URL}/get_patient_id/?username=${patient_username}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
+            console.log("Search response:", res.data); // Debugging
             const foundId = res.data.patient_id;
+            console.log("Found patient ID:", foundId);
             setPatient(prev => ({ ...prev, first_name: res.data.first_name, last_name: res.data.last_name }));
             setUserId(foundId);
             await fetchProfile(foundId, token);
         } catch (err) {
-            setError("Patient user not found. Ensure the username is correct and registered.");
+            if (isCreateMode) {
+                setError("No existing patient found. You can create a new profile for this username.");
+            } else {
+                setError("Patient user not found. Ensure the username is correct and registered.");
+            }
             setLoading(false);
         }
     };
@@ -197,7 +210,7 @@ export default function PatientProfilePage() {
                                 <Text weight={700} size="lg" mt="md">Identification</Text>
                                 <TextInput
                                     label="Medical Record Number (MRN)"
-                                    value={patient.medical_record_number || 'Auto-generated on save'}
+                                    value={patient.medical_record_number || 'Auto-generated on create'}
                                     readOnly
                                     variant="filled"
                                 />
