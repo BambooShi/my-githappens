@@ -1,43 +1,41 @@
 import React, { useEffect, useMemo } from 'react';
 import { Table, Group, Text, Box, Title, Button, TextInput, Paper, Divider } from '@mantine/core';
-import { getPatientDirectoryEntries } from '../../../services/api.js';
+import { getPatientProfiles } from '../../../services/api.js';
 import styles from './Patients.module.css';
 
-function formatWaitTime(admittedAt) {
-  if (!admittedAt) return '—';
-  const admittedDate = new Date(admittedAt);
-  if (Number.isNaN(admittedDate.getTime())) return '—';
+const COLORS = ['blue', 'violet', 'red'];
 
-  const nowMs = Date.now();
-  let diffMs = nowMs - admittedDate.getTime();
+function getInitials(name) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
 
-  if (diffMs < 0) {
-    const timezoneOffsetMs = new Date().getTimezoneOffset() * 60000;
-    const correctedDiffMs = nowMs - (admittedDate.getTime() - timezoneOffsetMs);
-    if (correctedDiffMs >= 0) {
-      diffMs = correctedDiffMs;
-    }
-  }
-
-  const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
-  const hours = Math.floor(diffMinutes / 60);
-  const minutes = diffMinutes % 60;
-
-  if (hours === 0) return `${minutes}m`;
-  return `${hours}h ${minutes}m`;
+function formatDate(dob) {
+  if (!dob) return '—';
+  const date = new Date(dob);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function mapEntryToRow(entry) {
-  const firstName = entry.first_name || '';
-  const lastName = entry.last_name || '';
-  const fullName = `${firstName} ${lastName}`.trim();
+  const color = COLORS[entry.id % COLORS.length];
+  const fullName = entry.patient_name || 'Unknown Patient';
 
   return {
     id: entry.id,
+    username: entry.patient_username || '',
     name: fullName || 'Unknown Patient',
-    complaint: entry.complaint,
-    admittedAt: new Date(entry.admitted_at),
-    urgent: entry.urgent,
+    initials: getInitials(fullName || 'Unknown Patient'),
+    color,
+    dateOfBirth: entry.date_of_birth || null,
+    gender: entry.gender || '',
+    heightCm: entry.height_cm ?? null,
+    weightKg: entry.weight_kg ?? null,
   };
 }
 
@@ -46,16 +44,15 @@ export default function Patients() {
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(false);
-  const [, setWaitTimeTick] = React.useState(0);
   const pageSize = 7;
 
   async function loadDirectoryEntries() {
     try {
       setLoading(true);
-      const response = await getPatientDirectoryEntries();
+      const response = await getPatientProfiles();
       setRowsData(response.data.map(mapEntryToRow));
     } catch (error) {
-      console.error('Failed to load patient directory entries:', error);
+      console.error('Failed to load patient profiles:', error);
     } finally {
       setLoading(false);
     }
@@ -65,60 +62,47 @@ export default function Patients() {
     loadDirectoryEntries();
   }, []);
 
-  useEffect(() => {
-    const intervalId = setInterval(() => {
-      setWaitTimeTick((prev) => prev + 1);
-    }, 60000);
-
-    return () => clearInterval(intervalId);
-  }, []);
-
-  // sort with urgent first then by assign time ascending, and filter by search
+  // filter by search
   const sorted = useMemo(() => {
-    return [...rowsData]
-      .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => {
-        if (a.urgent && !b.urgent) return -1;
-        if (!a.urgent && b.urgent) return 1;
-        return a.admittedAt - b.admittedAt;
-      });
+    return rowsData.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()));
   }, [rowsData, search]);
 
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const pagedRows = sorted.slice((page - 1) * pageSize, page * pageSize);
 
   function PatientDirectoryRow({ patient }) {
-    const initials = patient.name
-      .split(' ')
-      .map((w) => w[0])
-      .join('');
-    const waitTime = formatWaitTime(patient.admittedAt);
-
     return (
-      <Table.Tr className={`${styles.tableBodyRow} ${patient.urgent ? styles.urgentRow : ''}`}>
+      <Table.Tr className={styles.tableBodyRow}>
         <Table.Td>
-          <Group className={styles.avatarCell} spacing="sm">
-            <Box className={styles.avatarInitials}>{initials}</Box>
-            <Text fw={600}>{patient.name}</Text>
+          <Group gap="sm" wrap="nowrap">
+            <Box
+              w={32}
+              h={32}
+              className={`${styles.recentInitials} ${styles[
+                `recentInitials${patient.color.charAt(0).toUpperCase()}${patient.color.slice(1)}`
+              ] || ''}`}
+            >
+              {patient.initials}
+            </Box>
+            <Text fw={600} size="sm" truncate>
+              {patient.name}
+            </Text>
           </Group>
         </Table.Td>
         <Table.Td>
-          <Text size="sm" c="dimmed">
-            {patient.complaint}
-          </Text>
+          <Text size="sm">{patient.username}</Text>
         </Table.Td>
-        <Table.Td className={styles.centerCol}>
-          <Text size="sm" fw={600}>
-            {waitTime}
-          </Text>
+        <Table.Td>
+          <Text size="sm">{formatDate(patient.dateOfBirth)}</Text>
         </Table.Td>
-        <Table.Td className={styles.centerCol}>
-          {patient.urgent && <span className={styles.urgentBadge}>URGENT</span>}
+        <Table.Td>
+          <Text size="sm" tt="capitalize">{patient.gender || '—'}</Text>
         </Table.Td>
-        <Table.Td className={styles.centerCol}>
-          <Button size="xs" variant="filled" color="blue">
-            Start Session
-          </Button>
+        <Table.Td>
+          <Text size="sm">{patient.heightCm != null ? `${patient.heightCm} cm` : '—'}</Text>
+        </Table.Td>
+        <Table.Td>
+          <Text size="sm">{patient.weightKg != null ? `${patient.weightKg} kg` : '—'}</Text>
         </Table.Td>
       </Table.Tr>
     );
@@ -153,22 +137,27 @@ export default function Patients() {
               </Table.Th>
               <Table.Th>
                 <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                  Complaint
+                  Username
                 </Text>
               </Table.Th>
-              <Table.Th className={styles.centerCol}>
+              <Table.Th>
                 <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                  Wait Time
+                  Date of Birth
                 </Text>
               </Table.Th>
-              <Table.Th className={styles.centerCol}>
+              <Table.Th>
                 <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                  Urgent
+                  Gender
                 </Text>
               </Table.Th>
-              <Table.Th className={styles.centerCol}>
+              <Table.Th>
                 <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                  Action
+                  Height
+                </Text>
+              </Table.Th>
+              <Table.Th>
+                <Text size="xs" c="dimmed" fw={800} tt="uppercase">
+                  Weight
                 </Text>
               </Table.Th>
             </Table.Tr>

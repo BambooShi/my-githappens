@@ -10,6 +10,7 @@ import {
   Paper,
   Divider,
 } from '@mantine/core';
+import { IconPlus } from '@tabler/icons-react';
 import { getPatientProfiles } from '../../../services/api.js';
 import styles from './Patients.module.css';
 
@@ -128,6 +129,10 @@ export default function NursePatients() {
 
   return (
     <Box>
+      <Button mb="sm" color="blue" leftSection={<IconPlus size={16} />}>
+        Register New Patient
+      </Button>
+
       <Paper withBorder radius="md">
         <Group justify="space-between" px="md" py="sm" sx={{ alignItems: 'center' }}>
           <Title order={3} style={{ flex: '0 0 auto' }}>Patient Directory</Title>
