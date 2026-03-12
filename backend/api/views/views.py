@@ -18,6 +18,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 User = get_user_model()
 
@@ -42,7 +43,7 @@ class RegisterView(generics.CreateAPIView):
     permission_classes = (AllowAny, )
     serializer_class = RegisterSerializer
 
-class CustomTokenObtainPairView():
+class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
     
 @api_view(['GET'])
