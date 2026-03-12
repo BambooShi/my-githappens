@@ -83,7 +83,7 @@ function TagEditor({ patientId, onAdd, onCancel }) {
   };
 
   return (
-    <Stack gap="xs" p="sm" radius="md" bg="gray.0">
+    <Stack gap="xs" p="sm" radius="md" className={styles.tagEditorPanel}>
       <TextInput
         placeholder="Tag name (e.g., Diabetic)"
         value={tagName}
@@ -476,7 +476,7 @@ export default function DailyQueue() {
                               onClick={() => handleRemoveTag(patient.id, tag.id)}
                               loading={state.isBusy(`removeTag-${patient.id}`)}
                             >
-                              <IconX size={10} color="black" />
+                              <IconX size={10} className={styles.tagCloseIcon} />
                             </ActionIcon>
                           }
                         >
@@ -514,6 +514,11 @@ export default function DailyQueue() {
                   size="sm"
                   radius="md"
                   disabled={state.isBusy(`priority-${patient.id}`)}
+                  classNames={{
+                    input: styles.darkQueueSelectInput,
+                    dropdown: styles.darkQueueSelectDropdown,
+                    option: styles.darkQueueSelectOption,
+                  }}
                 />
               </Box>
 
@@ -524,7 +529,7 @@ export default function DailyQueue() {
                 </Text>
                 {patient.assignedDoctor ? (
                   <Stack gap="xs">
-                    <Paper p="xs" bg="blue.0" radius="md" withBorder>
+                    <Paper p="xs" radius="md" withBorder className={styles.assignedDoctorBox}>
                       <Group justify="space-between">
                         <Group gap="xs" wrap="nowrap">
                           <Group gap={4}>
@@ -632,7 +637,7 @@ export default function DailyQueue() {
 
               {/* Check In Time */}
               {patient.checkInTime && (
-                <Box p="xs" bg="gray.2" radius="md">
+                <Box p="xs" radius="md" className={styles.checkInTimeBox}>
                   <Group gap={4}>
                     <IconClock size={14} />
                     <Text size="xs" fw={600}>
@@ -656,13 +661,19 @@ export default function DailyQueue() {
   }
 
   return (
-    <Stack gap="xl">
+    <Stack gap="xl" className={styles.queueRoot}>
       {/* Modal: Check In Patient */}
       <Modal
         opened={state.openCheckInModal}
         onClose={() => state.resetCheckInModal()}
         title="Check In Patient"
         size="lg"
+        classNames={{
+          content: styles.darkModalContent,
+          header: styles.darkModalHeader,
+          title: styles.darkModalTitle,
+          body: styles.darkModalBody,
+        }}
       >
         <Stack gap="md">
           {!state.selectedPatient ? (
@@ -729,7 +740,7 @@ export default function DailyQueue() {
           ) : (
             <>
               {/* Selected Patient */}
-              <Paper p="sm" bg="blue.0" radius="md" withBorder>
+              <Paper p="sm" radius="md" withBorder className={styles.selectedPatientBox}>
                 <Group justify="space-between" align="center">
                   <Stack gap={0}>
                     <Text fw={700}>{state.selectedPatient.name}</Text>
@@ -778,6 +789,11 @@ export default function DailyQueue() {
                       state.setCheckInForm({ ...state.checkInForm, priority: value || 'medium' })
                     }
                     size="sm"
+                    classNames={{
+                      input: styles.darkModalSelectInput,
+                      dropdown: styles.darkModalSelectDropdown,
+                      option: styles.darkModalSelectOption,
+                    }}
                   />
                 </Box>
 

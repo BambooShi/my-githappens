@@ -13,6 +13,13 @@
   /* ensure scrollable area doesn't stay light */
   background: var(--mantine-color-dark-7);
 }
+	.todoForm {
+
+  }
+
+:global([data-mantine-color-scheme='dark']) .todoForm {
+  color: var(--mantine-color-white);
+}
 
 
 .recentInitials {
