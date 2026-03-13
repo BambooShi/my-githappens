@@ -346,211 +346,163 @@ export default function PatientDashboard() {
     },
   ];
 
-  // ===== Page Sections =======================================================
-  function ActionSection() {
-    return (
-      <Paper p="md" withBorder radius="md">
-        <Title order={2}>Actions</Title>
-
-        <Modal
-          opened={checkInModalOpen}
-          onClose={handleCloseCheckInModal}
-          title="Check In for Today"
-          className={styles.checkInForm}
-          centered
-        >
-          <Stack gap="sm">
-            <Text size="sm" c="dimmed">
-              Please enter your reason for visit to complete check-in.
-            </Text>
-            <Textarea
-              label={(
-                <Group gap="xs" align="center">
-                  <Text size="sm" fw={500}>Reason for Visit (Required)</Text>
-                  <ActionIcon
-                    size="sm"
-                    variant="light"
-                    color={isMicRecording ? 'red' : 'blue'}
-                    onClick={isMicRecording ? stopReasonRecording : startReasonRecording}
-                    disabled={isActionLoading || isTranscribingReason}
-                    aria-label={isMicRecording ? 'Stop recording' : 'Start voice scribe'}
-                  >
-                    {isMicRecording ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
-                  </ActionIcon>
-                </Group>
-              )}
-              placeholder="e.g., headache, follow-up appointment, chest discomfort"
-              value={reasonForVisit}
-              onChange={(event) => setReasonForVisit(event.currentTarget.value)}
-              minRows={3}
-            />
-            {(isMicRecording || isTranscribingReason) ? (
-              <Text size="xs" c="dimmed">
-                Use microphone for auto-fill, then edit if needed.
-              </Text>
-            ) : null}
-            {reasonError ? (
-              <Alert color="red" variant="light">{reasonError}</Alert>
-            ) : null}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={handleCloseCheckInModal} disabled={isActionLoading}>
-                Cancel
-              </Button>
-              <Button onClick={handleConfirmCheckIn} loading={isActionLoading}>
-                Confirm Check-In
-              </Button>
-            </Group>
-          </Stack>
-        </Modal>
-
-        <SimpleGrid cols={{ base: 1, md: 1 }} mt="sm">
-          <Card shadow="sm" padding="lg" radius="md" withBorder>
-            <Group justify="space-between" mb="xs">
-              <Title order={3}>Patient Check-In</Title>
-              <Badge color={activeQueueEntry ? 'orange' : 'gray'} variant="light">
-                {activeQueueEntry ? formatStatus(activeQueueEntry.status) : 'Not Checked In'}
-              </Badge>
-            </Group>
-
-            {isStatusLoading ? (
-              <Group gap="xs">
-                <Loader size="sm" />
-                <Text size="sm" c="dimmed">Loading your visit status...</Text>
-              </Group>
-            ) : (
-              <Stack gap="xs">
-                {statusError ? (
-                  <Alert color="red" variant="light">{statusError}</Alert>
-                ) : null}
-
-                <Text size="sm">
-                  <strong>Assignment:</strong> {getAssignmentText(activeQueueEntry)}
-                </Text>
-
-                {activeQueueEntry ? (
-                  <Text size="sm">
-                    <strong>Your Queue Position:</strong> {queuePosition || 'Calculating...'}
-                  </Text>
-                ) : (
-                  <Text size="sm">
-                    <strong>People Currently in Queue:</strong> {queueEntries.length}
-                  </Text>
-                )}
-
-                {!hasPatientProfile ? (
-                  <Alert color="orange" variant="light">
-                    You need to complete your patient profile before check-in is available.
-                  </Alert>
-                ) : null}
-
-                {activeQueueEntry ? (
-                  <Button
-                    fullWidth
-                    color="red"
-                    variant="light"
-                    onClick={handleCancelVisit}
-                    loading={isActionLoading}
-                  >
-                    Cancel Visit
-                  </Button>
-                ) : (
-                  <Button
-                    fullWidth
-                    color="blue"
-                    onClick={handleOpenCheckInModal}
-                    disabled={!canCheckIn || isActionLoading}
-                  >
-                    Check-In
-                  </Button>
-                )}
-              </Stack>
-            )}
-          </Card>
-        </SimpleGrid>
-      </Paper>
-    )
-  }
-
-  function TranscribeSection() {
-    return (
-      <Paper p="md" withBorder radius="md">
-        <Title order={2} style={{ paddingLeft: 5, paddingTop: 5 }}> Voice Symptom Note</Title>
-        <Card shadow="sm" padding="lg" radius="md">
-          <Grid>
-            <Grid.Col span={{ base: 12, md: 5 }}> 
-              <Text size="sm">Record your current health status</Text>
-              <Button 
-              fullWidth
-              color="blue" 
-              size="md"
-              variant="gradient"
-              gradient={{ from: 'blue', to: 'cyan', deg: 90 }}>
-              Describe Your Symptoms
-            </Button>
-            <Text size="xs" fs="italic" c="dimmed">
-
-              AI will automatically transcribe and structure your notes.
-            </Text>
-          </Grid.Col>
-          <Grid.Col span={{ base: 12, md: 7 }}>
-            <Text size="sm" fs="italic" c="dimmed">
-              Transcribed Text (Editable)
-            </Text>
-            <Textarea
-              variant="filled"
-              size="lg"
-              placeholder="No Text Transcribed."
-            />
-            <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
-              Save to Voice Symptom Notes
-            </Button>
-          </Grid.Col>
-        </Grid>
-        </Card>
-      </Paper>
-    )
-  }
-
-  function DocumentSection() {
-    return (
-      <Paper p="md" withBorder radius="md">
-        <Grid>
-          <Grid.Col span={6}>
-            <Title order={2}>Essential Documents</Title>
-            <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
-              View All
-            </Button>
-            <Stack gap="md">
-              {essentialDocs.map((doc, i) => (
-                <DocumentCard key={i} doc={doc} />
-              ))}
-            </Stack>
-          </Grid.Col>
-          
-          <Grid.Col span={6}>
-            <Title order={2}>Past Appointments</Title>
-            <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
-              View All
-            </Button>
-
-            <Stack gap="md">
-              {pastAppointments.map((appt, i) => (
-                <PastAppointmentCard key={i} appointment={appt} />
-              ))}
-            </Stack>
-          </Grid.Col>
-        </Grid>
-      </Paper>
-    )
-  }
-
   // ===== Layout composition ======================================================
 
   return (
     <Box mx="auto" w="100%" px="md">
       <Stack gap="md">
-        <ActionSection />
-        <DocumentSection />
+
+        {/* Actions / Check-In Section */}
+        <Paper p="md" withBorder radius="md">
+          <Title order={2}>Actions</Title>
+
+          <Modal
+            opened={checkInModalOpen}
+            onClose={handleCloseCheckInModal}
+            title="Check In for Today"
+            className={styles.checkInForm}
+            centered
+          >
+            <Stack gap="sm">
+              <Text size="sm" c="dimmed">
+                Please enter your reason for visit to complete check-in.
+              </Text>
+              <Textarea
+                label={(
+                  <Group gap="xs" align="center">
+                    <Text size="sm" fw={500}>Reason for Visit</Text>
+                    <Text size="sm" fw={700} c="red">*</Text>
+                    <ActionIcon
+                      size="sm"
+                      variant="light"
+                      color={isMicRecording ? 'red' : 'blue'}
+                      onClick={isMicRecording ? stopReasonRecording : startReasonRecording}
+                      disabled={isActionLoading || isTranscribingReason}
+                      aria-label={isMicRecording ? 'Stop recording' : 'Start voice scribe'}
+                    >
+                      {isMicRecording ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
+                    </ActionIcon>
+                  </Group>
+                )}
+                placeholder="e.g., headache, follow-up appointment, chest discomfort"
+                value={reasonForVisit}
+                onChange={(event) => setReasonForVisit(event.currentTarget.value)}
+                minRows={3}
+              />
+              {(isMicRecording || isTranscribingReason) ? (
+                <Text size="xs" c="dimmed">
+                  Use microphone for auto-fill, then edit if needed.
+                </Text>
+              ) : null}
+              {reasonError ? (
+                <Alert color="red" variant="light">{reasonError}</Alert>
+              ) : null}
+              <Group justify="flex-end">
+                <Button variant="default" onClick={handleCloseCheckInModal} disabled={isActionLoading}>
+                  Cancel
+                </Button>
+                <Button onClick={handleConfirmCheckIn} loading={isActionLoading}>
+                  Confirm Check-In
+                </Button>
+              </Group>
+            </Stack>
+          </Modal>
+
+          <SimpleGrid cols={{ base: 1, md: 1 }} mt="sm">
+            <Card shadow="sm" padding="lg" radius="md" withBorder>
+              <Group justify="space-between" mb="xs">
+                <Title order={3}>Patient Check-In</Title>
+                <Badge color={activeQueueEntry ? 'orange' : 'gray'} variant="light">
+                  {activeQueueEntry ? formatStatus(activeQueueEntry.status) : 'Not Checked In'}
+                </Badge>
+              </Group>
+
+              {isStatusLoading ? (
+                <Group gap="xs">
+                  <Loader size="sm" />
+                  <Text size="sm" c="dimmed">Loading your visit status...</Text>
+                </Group>
+              ) : (
+                <Stack gap="xs">
+                  {statusError ? (
+                    <Alert color="red" variant="light">{statusError}</Alert>
+                  ) : null}
+
+                  <Text size="sm">
+                    <strong>Assignment:</strong> {getAssignmentText(activeQueueEntry)}
+                  </Text>
+
+                  {activeQueueEntry ? (
+                    <Text size="sm">
+                      <strong>Your Queue Position:</strong> {queuePosition || 'Calculating...'}
+                    </Text>
+                  ) : (
+                    <Text size="sm">
+                      <strong>People Currently in Queue:</strong> {queueEntries.length}
+                    </Text>
+                  )}
+
+                  {!hasPatientProfile ? (
+                    <Alert color="orange" variant="light">
+                      You need to complete your patient profile before check-in is available.
+                    </Alert>
+                  ) : null}
+
+                  {activeQueueEntry ? (
+                    <Button
+                      fullWidth
+                      color="red"
+                      variant="light"
+                      onClick={handleCancelVisit}
+                      loading={isActionLoading}
+                    >
+                      Cancel Visit
+                    </Button>
+                  ) : (
+                    <Button
+                      fullWidth
+                      color="blue"
+                      onClick={handleOpenCheckInModal}
+                      disabled={!canCheckIn || isActionLoading}
+                    >
+                      Check-In
+                    </Button>
+                  )}
+                </Stack>
+              )}
+            </Card>
+          </SimpleGrid>
+        </Paper>
+
+        {/* Documents & Past Appointments Section */}
+        <Paper p="md" withBorder radius="md">
+          <Grid>
+            <Grid.Col span={6}>
+              <Title order={2}>Essential Documents</Title>
+              <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
+                View All
+              </Button>
+              <Stack gap="md">
+                {essentialDocs.map((doc, i) => (
+                  <DocumentCard key={i} doc={doc} />
+                ))}
+              </Stack>
+            </Grid.Col>
+
+            <Grid.Col span={6}>
+              <Title order={2}>Past Appointments</Title>
+              <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
+                View All
+              </Button>
+              <Stack gap="md">
+                {pastAppointments.map((appt, i) => (
+                  <PastAppointmentCard key={i} appointment={appt} />
+                ))}
+              </Stack>
+            </Grid.Col>
+          </Grid>
+        </Paper>
+
       </Stack>
     </Box>
   );
