@@ -17,6 +17,7 @@ import PatientProfile from './pages/patient/Profile/PatientProfile.jsx';
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
+import DoctorDailyQueue from './pages/doctor/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import NursePatients from './pages/nurse/Patients/Patients.jsx';
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
@@ -126,6 +127,7 @@ function App() {
                         <Route path="dashboard" element={<DoctorDashboard />} />
                         <Route path="patients" element={<DoctorPatients />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
+                        <Route path="daily-queue" element={<DoctorDailyQueue />} />
                       </Route>
                     </Route>
                 </Routes>

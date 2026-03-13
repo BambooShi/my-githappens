@@ -62,3 +62,5 @@ export const updatePatientDirectoryEntry = (id, payload) =>
 
 export const lookupPatientByUsername = (username) =>
   api.get(`/patients/lookup/${encodeURIComponent(username)}/`)
+
+export const getCurrentUser = () => api.get('/me/')
