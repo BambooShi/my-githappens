@@ -30,6 +30,8 @@ import { DocumentCard } from '../../../components/patient/DocumentCards';
 import { getCurrentUser, getPatientProfileByUserId } from '../../../services/api';
 import { checkInPatient, deleteQueueEntry, getQueue } from '../../../services/queueService';
 
+import styles from './Dashboard.module.css';
+
 export default function PatientDashboard() {
   const navigate = useNavigate();
 
@@ -264,6 +266,7 @@ export default function PatientDashboard() {
           opened={checkInModalOpen}
           onClose={() => setCheckInModalOpen(false)}
           title="Check In for Today"
+          className={styles.checkInForm}
           centered
         >
           <Stack gap="sm">

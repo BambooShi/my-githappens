@@ -72,3 +72,11 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   transform: translateY(-2px);
 }
+
+.checkInForm {
+  color: var(--mantine-color-dark-7);
+}
+
+:global([data-mantine-color-scheme='dark']) .checkInForm {
+  color: var(--mantine-color-white);
+}
