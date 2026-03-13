@@ -1,6 +1,6 @@
 import '@mantine/core/styles.css';
 import "./Dashboard.module.css";
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Grid, Paper,
   Title,
@@ -17,17 +17,19 @@ import {
   Loader,
   Tabs,
   Card,
+  ActionIcon,
   Textarea,
   Modal,
   Alert,
   Badge,
 } from '@mantine/core';
+import { IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 
 // components
 import { PastAppointmentCard } from '../../../components/patient/AppointmentCards';
 import { DocumentCard } from '../../../components/patient/DocumentCards';
-import { getCurrentUser, getPatientProfileByUserId } from '../../../services/api';
+import { getCurrentUser, getPatientProfileByUserId, transcribeAudio } from '../../../services/api';
 import { checkInPatient, deleteQueueEntry, getQueue } from '../../../services/queueService';
 
 import styles from './Dashboard.module.css';
@@ -46,6 +48,12 @@ export default function PatientDashboard() {
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
   const [reasonForVisit, setReasonForVisit] = useState('');
   const [reasonError, setReasonError] = useState('');
+  const [isMicRecording, setIsMicRecording] = useState(false);
+  const [isTranscribingReason, setIsTranscribingReason] = useState(false);
+
+  const reasonMediaRecorderRef = useRef(null);
+  const reasonAudioChunksRef = useRef([]);
+  const reasonStreamRef = useRef(null);
 
   const ACTIVE_STATUSES = ['checked_in', 'in_triage', 'pending_assignment', 'assigned', 'in_service', 'awaiting_labs', 'ready_discharge'];
 
@@ -140,11 +148,93 @@ export default function PatientDashboard() {
 
   const canCheckIn = hasPatientProfile && !activeQueueEntry;
 
+  const cleanupReasonRecording = () => {
+    if (reasonStreamRef.current) {
+      reasonStreamRef.current.getTracks().forEach((track) => track.stop());
+      reasonStreamRef.current = null;
+    }
+    reasonMediaRecorderRef.current = null;
+    reasonAudioChunksRef.current = [];
+    setIsMicRecording(false);
+  };
+
+  const startReasonRecording = async () => {
+    if (isMicRecording || isTranscribingReason) return;
+
+    try {
+      setReasonError('');
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      reasonStreamRef.current = stream;
+      reasonAudioChunksRef.current = [];
+
+      const mediaRecorder = new MediaRecorder(stream);
+      reasonMediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          reasonAudioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        try {
+          setIsMicRecording(false);
+          setIsTranscribingReason(true);
+
+          const audioBlob = new Blob(reasonAudioChunksRef.current, { type: 'audio/webm' });
+          const formData = new FormData();
+          formData.append('audio', audioBlob, 'reason-for-visit.webm');
+
+          const response = await transcribeAudio(formData);
+          const transcript = response?.data?.text?.trim();
+
+          if (transcript) {
+            setReasonForVisit((prev) => (prev ? `${prev}\n${transcript}` : transcript));
+          }
+        } catch (error) {
+          setReasonError(
+            error?.response?.data?.error ||
+            error?.response?.data?.detail ||
+            'Failed to transcribe recording. Please try again.'
+          );
+        } finally {
+          setIsTranscribingReason(false);
+          cleanupReasonRecording();
+        }
+      };
+
+      mediaRecorder.start();
+      setIsMicRecording(true);
+    } catch (error) {
+      setReasonError('Unable to access microphone. Please allow microphone permissions and try again.');
+      cleanupReasonRecording();
+    }
+  };
+
+  const stopReasonRecording = () => {
+    if (reasonMediaRecorderRef.current && isMicRecording) {
+      reasonMediaRecorderRef.current.stop();
+    }
+  };
+
+  const handleCloseCheckInModal = () => {
+    if (isMicRecording) {
+      stopReasonRecording();
+    }
+    setCheckInModalOpen(false);
+  };
+
   const handleOpenCheckInModal = () => {
     setReasonError('');
     setReasonForVisit('');
     setCheckInModalOpen(true);
   };
+
+  useEffect(() => {
+    return () => {
+      cleanupReasonRecording();
+    };
+  }, []);
 
   const handleConfirmCheckIn = async () => {
     if (!reasonForVisit.trim()) {
@@ -264,7 +354,7 @@ export default function PatientDashboard() {
 
         <Modal
           opened={checkInModalOpen}
-          onClose={() => setCheckInModalOpen(false)}
+          onClose={handleCloseCheckInModal}
           title="Check In for Today"
           className={styles.checkInForm}
           centered
@@ -274,18 +364,36 @@ export default function PatientDashboard() {
               Please enter your reason for visit to complete check-in.
             </Text>
             <Textarea
-              label="Reason for Visit"
+              label={(
+                <Group gap="xs" align="center">
+                  <Text size="sm" fw={500}>Reason for Visit (Required)</Text>
+                  <ActionIcon
+                    size="sm"
+                    variant="light"
+                    color={isMicRecording ? 'red' : 'blue'}
+                    onClick={isMicRecording ? stopReasonRecording : startReasonRecording}
+                    disabled={isActionLoading || isTranscribingReason}
+                    aria-label={isMicRecording ? 'Stop recording' : 'Start voice scribe'}
+                  >
+                    {isMicRecording ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
+                  </ActionIcon>
+                </Group>
+              )}
               placeholder="e.g., headache, follow-up appointment, chest discomfort"
               value={reasonForVisit}
               onChange={(event) => setReasonForVisit(event.currentTarget.value)}
               minRows={3}
-              required
             />
+            {(isMicRecording || isTranscribingReason) ? (
+              <Text size="xs" c="dimmed">
+                Use microphone for auto-fill, then edit if needed.
+              </Text>
+            ) : null}
             {reasonError ? (
               <Alert color="red" variant="light">{reasonError}</Alert>
             ) : null}
             <Group justify="flex-end">
-              <Button variant="default" onClick={() => setCheckInModalOpen(false)} disabled={isActionLoading}>
+              <Button variant="default" onClick={handleCloseCheckInModal} disabled={isActionLoading}>
                 Cancel
               </Button>
               <Button onClick={handleConfirmCheckIn} loading={isActionLoading}>
@@ -442,7 +550,6 @@ export default function PatientDashboard() {
     <Box mx="auto" w="100%" px="md">
       <Stack gap="md">
         <ActionSection />
-        <TranscribeSection />
         <DocumentSection />
       </Stack>
     </Box>
