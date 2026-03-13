@@ -30,7 +30,7 @@ import { useNavigate } from 'react-router-dom';
 import { PastAppointmentCard } from '../../../components/patient/AppointmentCards';
 import { DocumentCard } from '../../../components/patient/DocumentCards';
 import { getCurrentUser, getPatientProfileByUserId, transcribeAudio } from '../../../services/api';
-import { checkInPatient, deleteQueueEntry, getQueue } from '../../../services/queueService';
+import { checkInPatient, getQueue } from '../../../services/queueService';
 
 import styles from './Dashboard.module.css';
 
@@ -270,22 +270,6 @@ export default function PatientDashboard() {
     }
   };
 
-  const handleCancelVisit = async () => {
-    if (!activeQueueEntry?.id) return;
-
-    setIsActionLoading(true);
-    try {
-      await deleteQueueEntry(activeQueueEntry.id);
-      await refreshCheckInState(false);
-    } catch (error) {
-      setStatusError(
-        error?.response?.data?.detail ||
-        'Failed to cancel your visit. Please try again.'
-      );
-    } finally {
-      setIsActionLoading(false);
-    }
-  };
   // ===== Data (demo, replace with API data later) =====================================
 
   const recentRows = [
@@ -449,15 +433,9 @@ export default function PatientDashboard() {
                   ) : null}
 
                   {activeQueueEntry ? (
-                    <Button
-                      fullWidth
-                      color="red"
-                      variant="light"
-                      onClick={handleCancelVisit}
-                      loading={isActionLoading}
-                    >
-                      Cancel Visit
-                    </Button>
+                    <Text size="sm" c="dimmed">
+                      You are currently checked in. Please wait for assistance.
+                    </Text>
                   ) : (
                     <Button
                       fullWidth
