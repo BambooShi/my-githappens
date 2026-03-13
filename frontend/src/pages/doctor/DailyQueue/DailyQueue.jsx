@@ -420,7 +420,7 @@ export default function DailyQueue() {
                   </Text>
                 </Group>
                 <Text size="sm" c={patient.triageNotes ? "dimmed" : "gray.6"} fs={patient.triageNotes ? "normal" : "italic"}>
-                  {patient.triageNotes || "No triage notes yet. Will be added during triage."}
+                  {patient.triageNotes || "No triage notes."}
                 </Text>
               </Box>
 
@@ -551,6 +551,13 @@ export default function DailyQueue() {
                       size="xs"
                       color="blue"
                       leftSection={<IconEdit size={14} />}
+                      onClick={() => navigate(`/doctor/sessions/${patient.id}`, {
+                        state: {
+                          queueEntryId: patient.id,
+                          patientUserId: patient.patientUserId,
+                          patientName: patient.name,
+                        },
+                      })}
                       fullWidth
                     >
                       Start Session

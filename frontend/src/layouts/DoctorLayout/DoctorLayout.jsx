@@ -31,6 +31,7 @@ export default function DoctorLayout({ username = 'Dr. Sarah Jenkins', specialty
   const pageTitle = (() => {
     if (pathname.includes('/doctor/dashboard')) return 'Doctor Dashboard';
     if (pathname.includes('/doctor/daily-queue')) return 'Daily Queue';
+    if (pathname.includes('/doctor/sessions/')) return 'Patient Assessment';
     if (pathname.includes('/doctor/patients')) return 'Patients';
     if (pathname.includes('/doctor/voice-scribe')) return 'Voice Scribe';
     if (pathname.includes('/doctor/archive')) return 'Archive';

@@ -24,6 +24,7 @@ import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 import VoiceScribePage from './pages/doctor/VoiceScribe.jsx';
 import DoctorPatients from './pages/doctor/Patients/Patients.jsx';
+import DoctorSession from './pages/doctor/Session/Session.jsx';
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 import ForgotPassword from './pages/authentication/ForgotPassword.jsx';
@@ -128,6 +129,7 @@ function App() {
                         <Route path="patients" element={<DoctorPatients />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
                         <Route path="daily-queue" element={<DoctorDailyQueue />} />
+                        <Route path="sessions/:queueEntryId" element={<DoctorSession />} />
                       </Route>
                     </Route>
                 </Routes>

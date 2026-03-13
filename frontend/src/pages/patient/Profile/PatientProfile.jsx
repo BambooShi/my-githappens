@@ -8,7 +8,7 @@ import {
 } from '@mantine/core';
 
 
-export default function PatientProfilePage() {
+export default function PatientProfilePage({ patientIdOverride = null }) {
     // Data State
     const [patient, setPatient] = useState({
         date_of_birth: '',
@@ -26,6 +26,7 @@ export default function PatientProfilePage() {
     });
 
     const { doc_patient_id } = useParams();
+    const resolvedPatientId = patientIdOverride ?? doc_patient_id;
 
     const [patient_username, setPatientUsername] = useState(''); // for nurse to input which patient's profile to view/edit
     
@@ -60,8 +61,8 @@ export default function PatientProfilePage() {
                     setLoading(false);
                 } else {
                     // if doctor, they should only access specific patient profile
-                    setUserId(doc_patient_id);
-                    await fetchProfile(doc_patient_id, token);
+                    setUserId(resolvedPatientId);
+                    await fetchProfile(resolvedPatientId, token);
                 }
             } catch (err) {
                 setError("Failed to initialize: " + err.message);
@@ -71,7 +72,7 @@ export default function PatientProfilePage() {
 
     useEffect(() => {
         fetchInitialData();
-    }, [doc_patient_id]);
+    }, [resolvedPatientId]);
 
     const fetchProfile = async (id, token, shouldResetEditMode = true) => {
         try {
