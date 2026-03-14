@@ -126,7 +126,12 @@ export default function PatientProfilePage() {
             setUserId(foundId);
             await fetchProfile(foundId, token);
         } catch (err) {
-            setError("Patient user not found. Ensure the username is correct and registered.");
+            if (!patient.medical_record_number) { // if no patient data, it means search failed
+                setError("Patient not yet registered. You can create a new profile for this user.");
+                setIsCreateMode(true);
+            } else {
+                setError("Patient user not found. Ensure the username is correct and registered.");
+            }
             setLoading(false);
         }
     };
