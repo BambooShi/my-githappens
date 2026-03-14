@@ -7,23 +7,23 @@ import {
     Button, Select, Loader, Alert, Container, Paper, Group
 } from '@mantine/core';
 
+const INITIALPATIENT = {
+    date_of_birth: '',
+    first_name: '',
+    last_name: '',
+    weight_kg: '',
+    height_cm: '',
+    gender: '',
+    address: '',
+    phone_number: '',
+    emergency_contact_name: '',
+    emergency_contact_phone: '',
+    allergies: 'None'
+};
 
 export default function PatientProfilePage() {
     // Data State
-    const [patient, setPatient] = useState({
-        date_of_birth: '',
-        first_name: '',
-        last_name: '',
-        weight_kg: '',
-        height_cm: '',
-        gender: '',
-        address: '',
-        phone_number: '',
-        emergency_contact_name: '',
-        emergency_contact_phone: '',
-        allergies: 'None',
-        past_medical_history: '',
-    });
+    const [patient, setPatient] = useState(INITIALPATIENT);
 
     const { doc_patient_id } = useParams();
 
@@ -84,22 +84,24 @@ export default function PatientProfilePage() {
             // only reset editing if requested
             if (shouldResetEditMode) setIsEditing(false);
         } catch (err) {
+            if (!patient.medical_record_number) { // a cheeky way to check if patient data is empty, since 404 could mean either user doesn't exist or patient profile doesn't exist
+                setIsCreateMode(true);
+            }
             if (err.response && err.response.status === 404 && userRole === 'patient') {
                 // new patient profile -- read from user object
                 const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
 
-                setIsCreateMode(true);
                 // Reset form for creation but keep names if available
-                setPatient(prev => ({ ...prev, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' }));
-            } else if (err.response && err.response.status === 404) {
+                setPatient({ ...INITIALPATIENT, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' });
+            } else if (err.response && err.response.status === 404 && (userRole === 'nurse' || userRole === 'doctor')) {
                 // read the patient first name and last name from the user object
                 const patientRes = await axios.get(`${import.meta.env.VITE_API_URL}/users/${id}/`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
-                setPatient(prev => ({ ...prev, first_name: patientRes.data.first_name, last_name: patientRes.data.last_name }));
-                setIsCreateMode(true);
+                setPatient({ ...INITIALPATIENT, first_name: patientRes.data.first_name, last_name: patientRes.data.last_name });
+                console.log("Patient profile not found, but user exists. Switching to create mode with pre-filled name.");
             } else {
                 throw err;
             }
@@ -119,18 +121,12 @@ export default function PatientProfilePage() {
             const res = await axios.get(`${import.meta.env.VITE_API_URL}/get_patient_id/?username=${patient_username}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            console.log("Search response:", res.data); // Debugging
             const foundId = res.data.patient_id;
-            console.log("Found patient ID:", foundId);
-            setPatient(prev => ({ ...prev, first_name: res.data.first_name, last_name: res.data.last_name }));
+            setPatient({ ...INITIALPATIENT, first_name: res.data.first_name, last_name: res.data.last_name });
             setUserId(foundId);
             await fetchProfile(foundId, token);
         } catch (err) {
-            if (isCreateMode) {
-                setError("No existing patient found. You can create a new profile for this username.");
-            } else {
-                setError("Patient user not found. Ensure the username is correct and registered.");
-            }
+            setError("Patient user not found. Ensure the username is correct and registered.");
             setLoading(false);
         }
     };
