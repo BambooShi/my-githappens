@@ -67,6 +67,11 @@ class NurseTodoTaskSerializer(serializers.ModelSerializer):
     # Grabs the nurse's username through the foreign key relationship, 
     # for displaying purpose in frontend.
     nurse_username = serializers.ReadOnlyField(source='nurse.username')
+
+    # Explicitly optional to not trigger type-coercion validation error
+    patient_name = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    patient_room = serializers.IntegerField(required=False, allow_null=True)
+    note = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     
     class Meta:
         model = NurseTodoTask

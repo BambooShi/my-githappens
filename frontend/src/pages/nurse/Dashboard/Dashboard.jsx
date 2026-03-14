@@ -27,7 +27,9 @@ import {
   IconChartBar,
   IconUserPlus,
   IconPlus,
+  IconAlertCircle,
 } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
 
 // Reused components on this page
 import StatusPill from '../../../components/nurse/StatusPill.jsx';
@@ -157,8 +159,15 @@ export default function NurseDashboard() {
       return;
     }
 
+    // Sanitize patient_room: send null when empty so backend IntegerField
+    // doesn't receive an empty string and throw a type error.
+    const payload = {
+      ...newTask,
+      patient_room: newTask.patient_room !== '' ? newTask.patient_room : null,
+    };
+
     try {
-      const response = await createTodo(newTask);
+      const response = await createTodo(payload);
       
       // Add new task to UI (using the adapter to convert from backend format to UI format)
       const newTodo = toUiTodo(response.data);
@@ -175,7 +184,16 @@ export default function NurseDashboard() {
       setAddModalOpen(false);  // Close the form after successful submission
     } catch (error) {
       console.error('Failed to create todo:', error);
-      alert('Failed to create task. Please try again.');
+      notifications.show({
+        title: 'Failed to Create Task',
+        message:
+          error?.response?.data?.task_description?.[0] ||
+          error?.response?.data?.detail ||
+          error?.response?.data?.error ||
+          'Something went wrong. Please try again.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     }
   };
 
