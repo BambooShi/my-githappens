@@ -21,6 +21,7 @@ import { notifications } from '@mantine/notifications';
 import {
   IconEye,
   IconPlus,
+  IconAlertCircle,
 } from '@tabler/icons-react';
 
 // Reused components on this page
@@ -58,19 +59,31 @@ export const toUiTodo = (apiTodo) => ({
   done: apiTodo.completed,
 })
 
-const extractList = (payload) => {
+export const extractList = (payload) => {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.results)) return payload.results;
   return [];
 };
 
-const toRecentIntakeRow = (entry) => ({
+export const toRecentIntakeRow = (entry) => ({
   queueEntryId: entry.id,
   name: entry.patient_name || 'Unknown Patient',
   status: entry.status || 'checked_in',
   priority: entry.priority || 'medium',
   checkInTime: entry.check_in_time,
 });
+
+export const getTopRecentIntakeRows = (queueEntries, limit = 3) => {
+  return queueEntries
+    .slice()
+    .sort((a, b) => {
+      const aTs = new Date(a.check_in_time || 0).getTime();
+      const bTs = new Date(b.check_in_time || 0).getTime();
+      return bTs - aTs;
+    })
+    .slice(0, limit)
+    .map(toRecentIntakeRow);
+};
 
 
 export default function NurseDashboard() {
@@ -123,15 +136,7 @@ export default function NurseDashboard() {
       const queueEntries = extractList(response.data);
 
       // Sort by check-in time (newest first) and take top 3 for recent intake section
-      const topThreeRecent = queueEntries
-        .slice()
-        .sort((a, b) => {
-          const aTs = new Date(a.check_in_time || 0).getTime();
-          const bTs = new Date(b.check_in_time || 0).getTime();
-          return bTs - aTs;
-        })
-        .slice(0, 3)
-        .map(toRecentIntakeRow);
+      const topThreeRecent = getTopRecentIntakeRows(queueEntries, 3);
 
       setRecentRows(topThreeRecent);
     } catch (error) {
