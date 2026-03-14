@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import Cookies from 'js-cookie';
+import { searchPatients } from '../../../services/patientService.js';
 import { 
     Stack, Title, Text, TextInput, Textarea, 
     Button, Select, Loader, Alert, Container, Paper, Group
@@ -28,6 +29,8 @@ export default function PatientProfilePage() {
     const { doc_patient_id } = useParams();
 
     const [patient_username, setPatientUsername] = useState(''); // for nurse to input which patient's profile to view/edit
+    const [patientSearchResults, setPatientSearchResults] = useState([]);
+    const [searchingPatient, setSearchingPatient] = useState(false);
     
     const [userId, setUserId] = useState(null);
     const userRole = Cookies.get('userRole'); // Get user role from cookies
@@ -37,6 +40,21 @@ export default function PatientProfilePage() {
     const [error, setError] = useState(null);
     const [isCreateMode, setIsCreateMode] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+
+    const extractList = (payload) => {
+        if (Array.isArray(payload)) return payload;
+        if (Array.isArray(payload?.results)) return payload.results;
+        return [];
+    };
+
+    const mapPatientSearchResult = (result) => ({
+        id: result.id,
+        user: result.user,
+        name: result.patient_name || `${result.first_name || ''} ${result.last_name || ''}`.trim() || 'Unknown Patient',
+        username: result.patient_username || result.username || '',
+        mrn: result.medical_record_number || 'No MRN',
+        age: result.age,
+    });
 
     const fetchInitialData = async () => {
             try {
@@ -101,23 +119,41 @@ export default function PatientProfilePage() {
         }
     };
 
-    // Nurse helper to find patient ID by username
-    const handleSearchPatient = async () => {
-        if (!patient_username) return;
+    const handleSearchPatient = async (query) => {
+        setPatientUsername(query);
+        setError(null);
+
+        if (!query || query.trim().length < 1) {
+            setPatientSearchResults([]);
+            return;
+        }
+
+        setSearchingPatient(true);
+        try {
+            const response = await searchPatients(query.trim());
+            const results = extractList(response.data).map(mapPatientSearchResult);
+            setPatientSearchResults(results);
+        } catch (err) {
+            setPatientSearchResults([]);
+            setError('Failed to search patients. Please try again.');
+        } finally {
+            setSearchingPatient(false);
+        }
+    };
+
+    const handleSelectPatient = async (selectedPatient) => {
         setLoading(true);
         setError(null);
+        setPatientSearchResults([]);
+        setPatientUsername(selectedPatient.username || selectedPatient.name || '');
         const token = Cookies.get('accessToken');
+
         try {
-            // Updated to correct query param syntax: ?username=...
-            const res = await axios.get(`${import.meta.env.VITE_API_URL}/get_patient_id/?username=${patient_username}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            const foundId = res.data.patient_id;
-            setPatient(prev => ({ ...prev, first_name: res.data.first_name, last_name: res.data.last_name }));
-            setUserId(foundId);
-            await fetchProfile(foundId, token);
+            const selectedUserId = selectedPatient.user || selectedPatient.id;
+            setUserId(selectedUserId);
+            await fetchProfile(selectedUserId, token);
         } catch (err) {
-            setError("Patient user not found. Ensure the username is correct and registered.");
+            setError('Failed to load selected patient profile.');
             setLoading(false);
         }
     };
@@ -178,16 +214,39 @@ export default function PatientProfilePage() {
                     {userRole === 'nurse' && !userId && (
                         <Paper withBorder p="md" mb="md" bg="gray.0">
                             <Text weight={500} mb="xs">Step 1: Locate Patient Account</Text>
-                            <Group align="flex-end">
+                            <Stack gap="xs">
                                 <TextInput 
-                                    label="Enter Patient Username" 
-                                    placeholder="e.g. jdoe123" 
+                                    label="Enter Patient Username or MRN" 
+                                    placeholder="e.g. JohnDoe or MRN12345" 
                                     value={patient_username}
-                                    onChange={(e) => setPatientUsername(e.target.value)}
+                                    onChange={(e) => handleSearchPatient(e.currentTarget.value)}
                                     style={{ flex: 1 }}
+                                    rightSection={searchingPatient ? <Loader size="xs" /> : null}
                                 />
-                                <Button onClick={handleSearchPatient}>Find Patient</Button>
-                            </Group>
+                                {patientSearchResults.length > 0 && (
+                                    <Stack gap="xs">
+                                        {patientSearchResults.map((result) => (
+                                            <Paper
+                                                key={`${result.id}-${result.username}`}
+                                                p="sm"
+                                                radius="md"
+                                                withBorder
+                                                style={{ cursor: 'pointer' }}
+                                                onClick={() => handleSelectPatient(result)}
+                                            >
+                                                <Group justify="space-between">
+                                                    <Stack gap={0}>
+                                                        <Text fw={600} size="sm">{result.name}</Text>
+                                                        <Text size="xs" c="dimmed">
+                                                            {result.username || 'unknown'} • {result.mrn || 'No MRN'}
+                                                        </Text>
+                                                    </Stack>
+                                                </Group>
+                                            </Paper>
+                                        ))}
+                                    </Stack>
+                                )}
+                            </Stack>
                         </Paper>
                     )}
 
@@ -313,7 +372,18 @@ export default function PatientProfilePage() {
                                                 }} 
                                                 variant="light">Edit Profile</Button>
                                             {userRole === 'nurse' && (
-                                                <Button type="button" variant="outline" color="red" onClick={() => {setUserId(null); setPatientUsername('');}}>Switch Patient</Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    color="red"
+                                                    onClick={() => {
+                                                        setUserId(null);
+                                                        setPatientUsername('');
+                                                        setPatientSearchResults([]);
+                                                    }}
+                                                >
+                                                    Switch Patient
+                                                </Button>
                                             )}
                                         </Group>
                                     )}
