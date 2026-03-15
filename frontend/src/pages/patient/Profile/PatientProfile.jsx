@@ -6,6 +6,7 @@ import {
     Stack, Title, Text, TextInput, Textarea, 
     Button, Select, Loader, Alert, Container, Paper, Group
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 
 const INITIALPATIENT = {
     date_of_birth: '',
@@ -126,7 +127,7 @@ export default function PatientProfilePage() {
             setUserId(foundId);
             await fetchProfile(foundId, token);
         } catch (err) {
-            if (!patient.medical_record_number) { // if no patient data, it means search failed
+            if (!patient.medical_record_number) { // if no patient data, it means search failed / patient profile doesn't exist
                 setError("Patient not yet registered. You can create a new profile for this user.");
                 setIsCreateMode(true);
             } else {
@@ -166,7 +167,7 @@ export default function PatientProfilePage() {
                 );
                 setIsEditing(false);
             }
-            alert("Profile saved successfully!");
+            notifications.show("Profile saved successfully!");
             // Refresh data to show auto-generated MRN
             await fetchProfile(userId, token);
         } catch (err) {
