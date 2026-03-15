@@ -23,10 +23,19 @@ from django.template.loader import render_to_string
 User = get_user_model()
 
 
-@api_view(['GET'])
+@api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def get_current_user(request):
     user = request.user
+    if request.method == 'PATCH':
+        allowed_fields = {'first_name', 'last_name', 'email'}
+        data = {k: v for k, v in request.data.items() if k in allowed_fields}
+        if 'email' in data:
+            if User.objects.exclude(pk=user.pk).filter(email=data['email']).exists():
+                return Response({'email': 'This email is already in use.'}, status=status.HTTP_400_BAD_REQUEST)
+        for field, value in data.items():
+            setattr(user, field, value)
+        user.save(update_fields=list(data.keys()))
     return Response(
         {
             'user_id': user.id,
