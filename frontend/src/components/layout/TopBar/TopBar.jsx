@@ -166,25 +166,6 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
                                     </Text>
                                 </Box>
 
-                                {userRole === 'doctor' && (
-                                    <>
-                                        <Divider my="xs" />
-                                        <Group justify="space-between" align="center" className={styles.shiftToggleRow}>
-                                            <Text size="sm" fw={500} c="var(--mantine-color-text)">
-                                                Online Status
-                                            </Text>
-                                            {/* TODO: when toggled, update Doctor's availability in DoctorAvailability model */}
-                                            <Switch
-                                                size="lg"
-                                                checked={isShiftOnline}
-                                                onChange={(event) => setIsShiftOnline(event.currentTarget.checked)}
-                                                onLabel="Online"
-                                                offLabel="Offline"
-                                            />
-                                        </Group>
-                                    </>
-                                )}
-
                                 <Divider my="xs" />
 
                                 <Button
