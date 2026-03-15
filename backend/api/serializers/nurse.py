@@ -12,8 +12,9 @@ from ..models import (
     PatientTag,
     DailyQueueEntry,
     DoctorAvailability,
-    AssignmentHistory
+    AssignmentHistory,
 )
+from .doctor import DoctorAvailabilityReadSerializer
 
 def _build_user_display_name(user):
     if not user:
@@ -156,59 +157,6 @@ class PatientTagSerializer(serializers.ModelSerializer):
         if request and hasattr(request, 'user'):
             validated_data['created_by'] = request.user
         return super().create(validated_data)
-
-
-class DoctorAvailabilityReadSerializer(serializers.ModelSerializer):
-    """
-    Serializer for reading doctor availability and load information.
-    Used to filter/display which doctors are available for nurse to assign patients.
-    """
-    doctor_name = serializers.SerializerMethodField()
-    doctor_username = serializers.CharField(source='doctor.username', read_only=True)
-    status_display = serializers.CharField(source='get_status_display', read_only=True)
-    capacity_info = serializers.SerializerMethodField()
-    is_available = serializers.BooleanField(read_only=True)
-    load_percentage = serializers.FloatField(read_only=True)
-    
-    class Meta:
-        model = DoctorAvailability
-        fields = [
-            'id',
-            'doctor',
-            'doctor_name',
-            'doctor_username',
-            'date',
-            'status',
-            'status_display',
-            'current_patients',
-            'max_patients',
-            'is_available',
-            'load_percentage',
-            'capacity_info',
-            'specialties',
-            'shift_start',
-            'shift_end'
-        ]
-        read_only_fields = fields
-
-    def get_doctor_name(self, obj):
-        return _build_user_display_name(obj.doctor)
-    
-    def get_capacity_info(self, obj):
-        """
-        Return human-readable capacity information.
-        Helps frontend determine if doctor can take more patients.
-        """
-        if obj.max_patients:
-            used = obj.current_patients or 0
-            available = obj.max_patients - used
-            return {
-                'used': used,
-                'max': obj.max_patients,
-                'available': max(0, available),
-                'at_capacity': available <= 0
-            }
-        return None
 
 
 class DailyQueueEntryCreateSerializer(serializers.ModelSerializer):

@@ -10,15 +10,17 @@ from .patient import (
     PatientProfileSerializer,
     PatientSearchSerializer
 )
+from .doctor import (
+    DoctorAvailabilityReadSerializer,
+)
 from .nurse import (
     PatientTagSerializer,
-    DoctorAvailabilityReadSerializer,
     DailyQueueEntryCreateSerializer,
     DailyQueueEntryListSerializer,
     DailyQueueEntryAssignSerializer,
     DailyQueueEntryUpdateSerializer,
     AssignmentHistorySerializer,
-    NurseTodoTaskSerializer
+    NurseTodoTaskSerializer,
 )
 from .serializers import (
     RegisterSerializer,
