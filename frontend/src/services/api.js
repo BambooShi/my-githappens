@@ -87,6 +87,12 @@ export const transcribeAudio = async (formData) => {
     }
   })
 }
+export const getPatientProfiles = () => api.get('/patients/')
+
+export const getCurrentUser = () => api.get('/me/')
+
+export const getPatientProfileByUserId = (userId) => api.get(`/patients/${userId}/`)
+
 export const getPatientDirectoryEntries = () => api.get('/patient-directory/')
 
 export const createPatientDirectoryEntry = (payload) =>
