@@ -40,6 +40,14 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
     navigate(`/${userRole}/profile`);
   }
 
+    const logoutUser = () => {
+        // Clear cookies or local storage as needed
+        // For example, if using cookies:
+        Cookies.remove('accessToken');
+        Cookies.remove('userRole');
+        navigateToHome();
+    };
+
     return (
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
         {/* Left: Logo and brand name */}
@@ -69,6 +77,10 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
 
         {/* Right: Other items */}
         <Group gap="xs" wrap="nowrap" className={styles.actionsGroup}>
+            {/* Temp button to log out */}
+            <ActionIcon variant="subtle" onClick={logoutUser} aria-label="Log out">
+                <Text size={10}>Log out</Text>
+            </ActionIcon>
             <ActionIcon variant="subtle" aria-label="Notifications">
                 <IconBell size={18} />
             </ActionIcon>

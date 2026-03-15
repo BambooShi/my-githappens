@@ -1,25 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Cookies from 'js-cookie';
 import { Stack, Title, Text, Loader } from '@mantine/core'
 
-// A health check component to verify frontend-backend connectivity
-// To be changed to a proper Home page later
 export function Home() {
-  const [status, setStatus] = useState('loading')
-  const [message, setMessage] = useState('')
+  const navigate = useNavigate();
   const [loggedIn, setLoggedIn] = useState(false);
   const [userRole, setUserRole] = useState(null);
-
-  const logoutUser = () => {
-    // Clear cookies or local storage as needed
-    // For example, if using cookies:
-    Cookies.remove('accessToken');
-    Cookies.remove('userRole');
-    setLoggedIn(false);
-    setMessage('You have been logged out.');
-    setStatus('success');
-  };
   
   useEffect(() => {
     const checkUserAuth = async () => {
@@ -50,38 +37,21 @@ export function Home() {
   return (
     <div>
       {/* Links to registration and login */}
-      <nav>
-        {loggedIn ? (
-          // If logged in, show Logout
-          <button onClick={logoutUser}>Logout</button>
-        ) : (
-          // If NOT logged in, show Login/Register
-          <div className="auth-links">
-              <Link to="/login" className="btn btn-primary">Login</Link> | 
-              <Link to="/register" className="btn btn-secondary">Register</Link>
-          </div>
-        )}
-      </nav>
-
-      <Title order={1}>Home Page</Title>
-      <Text size="lg">Welcome to the Home Page of the GitHappens project!</Text>
-      <Text size='md'>{message}</Text>
-
-      {loggedIn && userRole === 'nurse' && (
+      {!loggedIn ? (
+        navigate('/login')
+      ) : (
         <div>
-          <Text size="md">As a nurse, you can access the <Link to="/nurse/dashboard">Nurse Dashboard</Link>.</Text>
-        </div>
-      )}
+          {userRole === 'nurse' && (
+            navigate('/nurse')
+          )}
 
-      {loggedIn && userRole === 'doctor' && (
-        <div>
-          <Text size="md">As a doctor, you can access the <Link to="/doctor/dashboard">Doctor Dashboard</Link>.</Text>
-        </div>
-      )}
+          {userRole === 'doctor' && (
+            navigate('/doctor')
+          )}
 
-      {loggedIn && userRole === 'patient' && (
-        <div>
-          <Text size="md">As a patient, you can access your <Link to="/patient/dashboard">Patient Dashboard</Link>.</Text>
+          {userRole === 'patient' && (
+            navigate('/patient')
+          )}
         </div>
       )}
 
