@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
 import Cookies from 'js-cookie';
 import { 
     Stack, Title, Text, TextInput, Textarea, 
@@ -21,6 +20,8 @@ const INITIALPATIENT = {
     emergency_contact_phone: '',
     allergies: 'None'
 };
+import {getUserLoginStatus} from '../../../services/api';
+import { getPatientProfile, createPatient, updatePatient, getPatientIdByUsername } from '../../../services/patientService';
 
 export default function PatientProfilePage() {
     // Data State
@@ -41,28 +42,19 @@ export default function PatientProfilePage() {
 
     const fetchInitialData = async () => {
             try {
-                const token = Cookies.get('accessToken');
-                if (!token) {
-                    setError("Session expired. Please log in again.");
-                    setLoading(false);
-                    return;
-                }
-
                 // If user is a patient, load their own profile automatically
                 if (userRole === 'patient') {
-                    const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
+                    const userRes = await getUserLoginStatus();
                     const myId = userRes.data.user_id;
                     setUserId(myId);
-                    await fetchProfile(myId, token);
+                    await fetchProfile(myId);
                 } else if (userRole === 'nurse') {
                     // If nurse, we wait for them to input a username
                     setLoading(false);
                 } else {
                     // if doctor, they should only access specific patient profile
                     setUserId(doc_patient_id);
-                    await fetchProfile(doc_patient_id, token);
+                    await fetchProfile(doc_patient_id);
                 }
             } catch (err) {
                 setError("Failed to initialize: " + err.message);
@@ -74,11 +66,9 @@ export default function PatientProfilePage() {
         fetchInitialData();
     }, [doc_patient_id]);
 
-    const fetchProfile = async (id, token, shouldResetEditMode = true) => {
+    const fetchProfile = async (id, shouldResetEditMode = true) => {
         try {
-            const profileRes = await axios.get(`${import.meta.env.VITE_API_URL}/patients/${id}/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const profileRes = await getPatientProfile(id);
             setPatient(profileRes.data);
             setIsCreateMode(false);
 
@@ -90,9 +80,7 @@ export default function PatientProfilePage() {
             }
             if (err.response && err.response.status === 404 && userRole === 'patient') {
                 // new patient profile -- read from user object
-                const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+                const userRes = await getUserLoginStatus();
 
                 // Reset form for creation but keep names if available
                 setPatient({ ...INITIALPATIENT, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' });
@@ -116,16 +104,16 @@ export default function PatientProfilePage() {
         if (!patient_username) return;
         setLoading(true);
         setError(null);
-        const token = Cookies.get('accessToken');
         try {
             // Updated to correct query param syntax: ?username=...
-            const res = await axios.get(`${import.meta.env.VITE_API_URL}/get_patient_id/?username=${patient_username}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await getPatientIdByUsername(patient_username);
+
+            console.log("Lookup response:", res); // Debugging
             const foundId = res.data.patient_id;
             setPatient({ ...INITIALPATIENT, first_name: res.data.first_name, last_name: res.data.last_name });
             setUserId(foundId);
-            await fetchProfile(foundId, token);
+            console.log("Found patient ID:", foundId); // Debugging
+            await fetchProfile(foundId);
         } catch (err) {
             if (!patient.medical_record_number) { // if no patient data, it means search failed / patient profile doesn't exist
                 setError("Patient not yet registered. You can create a new profile for this user.");
@@ -155,16 +143,10 @@ export default function PatientProfilePage() {
         try {
             if (isCreateMode) {
                 // Both Nurse and Patient use POST to create, sending the target userId
-                await axios.post(`${import.meta.env.VITE_API_URL}/patients/`, 
-                    { ...patient, user: userId }, 
-                    { headers: { Authorization: `Bearer ${token}` } }
-                );
+                await createPatient({ ...patient, user: userId });
                 setIsCreateMode(false);
             } else {
-                await axios.put(`${import.meta.env.VITE_API_URL}/patients/${userId}/`, 
-                    patient, 
-                    { headers: { Authorization: `Bearer ${token}` } }
-                );
+                await updatePatient(userId, patient);
                 setIsEditing(false);
             }
             notifications.show("Profile saved successfully!");

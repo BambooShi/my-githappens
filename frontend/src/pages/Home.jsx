@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom';
 import Cookies from 'js-cookie';
-import axios from 'axios'
 import { Stack, Title, Text, Loader } from '@mantine/core'
-
-import { healthCheck } from '../services/api'
-import TopBar from '../components/layout/TopBar/TopBar'
 
 // A health check component to verify frontend-backend connectivity
 // To be changed to a proper Home page later
