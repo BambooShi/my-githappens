@@ -20,7 +20,7 @@ class DoctorAvailability(models.Model):
         limit_choices_to={'role': 'doctor'}
     )
 
-    date = models.DateField(default=timezone.now)
+    date = models.DateField(default=timezone.localdate)
 
     # Availability status
     status = models.CharField(max_length=20, choices=[

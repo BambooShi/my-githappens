@@ -14,7 +14,7 @@ from ..models import (
     DoctorAvailability,
     AssignmentHistory,
 )
-from .doctor import DoctorAvailabilityReadSerializer
+from .doctor import DoctorAvailabilityReadSerializer, DoctorAvailabilityWriteSerializer
 
 def _build_user_display_name(user):
     if not user:
@@ -323,24 +323,7 @@ class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'patient', 'status', 'priority']
     
     def get_available_doctors(self, obj):
-        """
-        Get only doctors who are available today.
-        Excludes doctors who are:
-        - on_break
-        - offline
-        - at_capacity
-        """
-        today = timezone.now().date()
-        
-        available = DoctorAvailability.objects.filter(
-            date=today,
-            status__in=['available', 'busy']
-        ).exclude(
-            current_patients__gte=F('max_patients')
-        ).select_related('doctor')
-        
-        serializer = DoctorAvailabilityReadSerializer(available, many=True)
-        return serializer.data
+        return DoctorAvailabilityReadSerializer.get_available_doctors_data()
     
     def validate_assigned_doctor(self, value):
         """
@@ -350,22 +333,18 @@ class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
         if value is None:
             return value
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         availability = DoctorAvailability.objects.filter(
             doctor=value,
             date=today,
-            status__in=['available', 'busy']
+            status='available',
+            current_patients__lt=F('max_patients')
         ).first()
         
         if not availability:
             raise serializers.ValidationError(
                 f"Doctor {_build_user_display_name(value)} is not available for assignment."
-            )
-        
-        if availability.max_patients and availability.current_patients >= availability.max_patients:
-            raise serializers.ValidationError(
-                f"Doctor {_build_user_display_name(value)} is at maximum capacity."
             )
         
         return value
@@ -378,21 +357,34 @@ class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
         old_doctor = instance.assigned_doctor
         new_doctor = validated_data.get('assigned_doctor', old_doctor)
         changed_by = self.context['request'].user
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Only update patient counts if the doctor actually changed
         if old_doctor != new_doctor:
             # Decrement old doctor
             if old_doctor:
-                DoctorAvailability.objects.filter(doctor=old_doctor, date=today).update(
-                    current_patients=F('current_patients') - 1
-                )
+                avail_old = DoctorAvailability.objects.filter(doctor=old_doctor, date=today).first()
+                if avail_old:
+                    # Call the serializer's update method to ensure capacity logic is applied
+                    serializer = DoctorAvailabilityWriteSerializer(
+                        avail_old, 
+                        data={'current_patients': avail_old.current_patients - 1}, 
+                        partial=True
+                    )
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
             
             # Increment new doctor
             if new_doctor:
-                DoctorAvailability.objects.filter(doctor=new_doctor, date=today).update(
-                    current_patients=F('current_patients') + 1
-                )
+                avail_new = DoctorAvailability.objects.filter(doctor=new_doctor, date=today).first()
+                if avail_new:
+                    serializer = DoctorAvailabilityWriteSerializer(
+                        avail_new, 
+                        data={'current_patients': avail_new.current_patients + 1}, 
+                        partial=True
+                    )
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
 
         # Update the queue entry assignment field
         instance.assigned_doctor = new_doctor
@@ -474,13 +466,16 @@ class DailyQueueEntryUpdateSerializer(serializers.ModelSerializer):
         # Clear doctor availability when patient is discharged or cancelled
         if new_status in ['completed', 'cancelled'] and old_status not in ['completed', 'cancelled']:
             if instance.assigned_doctor:
-                today = timezone.now().date()
-                DoctorAvailability.objects.filter(
-                    doctor=instance.assigned_doctor,
-                    date=today
-                ).update(
-                    current_patients=F('current_patients') - 1
-                )
+                today = timezone.localdate()
+                doc_avail = DoctorAvailability.objects.filter(doctor=instance.assigned_doctor, date=today).first()
+                if doc_avail:
+                    serializer = DoctorAvailabilityWriteSerializer(
+                        doc_avail, 
+                        data={'current_patients': doc_avail.current_patients - 1}, 
+                        partial=True
+                    )
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
         
         return instance
 

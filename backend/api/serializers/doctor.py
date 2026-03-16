@@ -4,6 +4,8 @@ Handles doctor availability read/write operations.
 """
 
 from rest_framework import serializers
+from django.db.models import F
+from django.utils import timezone
 from ..models import DoctorAvailability
 
 
@@ -63,3 +65,56 @@ class DoctorAvailabilityReadSerializer(serializers.ModelSerializer):
                 'at_capacity': available <= 0,
             }
         return None
+
+    @classmethod
+    def get_available_queryset(cls, target_date=None):
+        date = target_date or timezone.localdate()
+        return DoctorAvailability.objects.filter(
+            date=date,
+            status='available',
+            current_patients__lt=F('max_patients'),
+        ).select_related('doctor')
+
+    @classmethod
+    def get_available_doctors_data(cls, target_date=None):
+        queryset = cls.get_available_queryset(target_date=target_date)
+        return cls(queryset, many=True).data
+
+class DoctorAvailabilityWriteSerializer(serializers.ModelSerializer):
+    """
+    Write serializer for doctor availability updates.
+    Doctors use this to update their status and load information.
+    """
+    class Meta:
+        model  = DoctorAvailability
+        fields = [
+            'status',
+            'current_patients',
+            'max_patients',
+            'specialties',
+            'shift_start',
+            'shift_end',
+        ]
+
+    def update(self, instance, validated_data):
+        # Track if user explicityly sent a status update
+        explicit_status_change = 'status' in validated_data
+
+        # Apply the new data
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        at_capacity = instance.max_patients > 0 and instance.current_patients >= instance.max_patients
+
+        if at_capacity:
+            # If at capacity, force status to busy regardless of explicit status change
+            # unless they are on break or offline
+            if instance.status not in ['offline', 'on_break']:
+                instance.status = 'busy'
+        else:
+            # Doctor under capacity, only auto to available if previously busy
+            if not explicit_status_change and instance.status == 'busy':
+                instance.status = 'available'
+
+        instance.save()
+        return instance

@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Group, Text, Paper, Stack, Badge, RingProgress,
-    SimpleGrid, UnstyledButton, Divider, ThemeIcon, Button,
+    SimpleGrid, UnstyledButton, Divider, ThemeIcon, Button, Loader, Center,
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import {
     IconCircleCheck,
     IconClockCheck,
 } from '@tabler/icons-react';
 import styles from './DoctorAvailability.module.css';
 import { AVAILABILITY_CONFIG } from '../../../utils/statusConfig';
+import { getTodayAvailability, checkInDoctor, updateAvailability } from '../../../services/doctorService';
 
 // Ring color shifts from green → yellow → red based on load percentage
 function loadColor(pct) {
@@ -17,27 +19,101 @@ function loadColor(pct) {
     return 'blue';
 }
 
+function parseCheckInDateTime(dateString, timeString) {
+    if (!timeString) return null;
+
+    const localDateString = dateString ?? new Date().toISOString().slice(0, 10);
+    const [hmsPart] = timeString.split('.');
+    const parts = hmsPart.split(':');
+    if (parts.length < 2) return null;
+
+    const hour = parts[0].padStart(2, '0');
+    const minute = parts[1].padStart(2, '0');
+    const second = (parts[2] ?? '00').padStart(2, '0');
+
+    const utcDateTime = new Date(`${localDateString}T${hour}:${minute}:${second}Z`);
+    if (Number.isNaN(utcDateTime.getTime())) return null;
+
+    return utcDateTime;
+}
+
 export default function DoctorAvailability() {
-    // TODO: load from backend (GET /doctor/availability/today/)
     const [availability, setAvailability] = useState('offline');
-    const [isCheckedIn, setIsCheckedIn] = useState(false);
-    const [checkInTime, setCheckInTime]  = useState(null);
+    const [isCheckedIn, setIsCheckedIn]   = useState(false);
+    const [checkInTime, setCheckInTime]   = useState(null);
+    const [currentLoad, setCurrentLoad]   = useState(0);
+    const [maxLoad, setMaxLoad]           = useState(0);
+    const [loading, setLoading]           = useState(true);
 
-    // TODO: replace with real patient counts from backend
-    const currentLoad = 5;
-    const maxLoad     = 10;
-    const loadPct     = maxLoad > 0 ? Math.round((currentLoad / maxLoad) * 100) : 0;
+    const loadPct = maxLoad > 0 ? Math.round((currentLoad / maxLoad) * 100) : 0;
 
-    const handleCheckIn = () => {
+    // Populate state from a DoctorAvailability API record
+    const applyRecord = (record) => {
+        setAvailability(record.status ?? 'offline');
+        setCurrentLoad(record.current_patients ?? 0);
+        setMaxLoad(record.max_patients ?? 0);
         setIsCheckedIn(true);
-        setCheckInTime(new Date());
-        // TODO: POST /doctor/availability/check-in/
+        setCheckInTime(parseCheckInDateTime(record.date, record.shift_start));
     };
 
-    const handleStatusChange = (key) => {
-        setAvailability(key);
-        // TODO: PATCH /doctor/availability/today/ { status: key }
+    // Load today's record on mount
+    useEffect(() => {
+        getTodayAvailability()
+            .then(res => applyRecord(res.data))
+            .catch(err => {
+                if (err.response?.status !== 404) {
+                    notifications.show({
+                        title: 'Error',
+                        message: 'Something went wrong. Please refresh.',
+                        color: 'red',
+                    });
+                }
+                // 404 is expected — doctor hasn't checked in yet
+            })
+            .finally(() => setLoading(false));
+    }, []);
+
+    const handleCheckIn = async () => {
+        try {
+            const res = await checkInDoctor();
+            applyRecord(res.data);
+            notifications.show({
+                title: 'Checked In',
+                message: 'You are now checked in for today\'s shift.',
+                color: 'blue',
+            });
+        } catch {
+            notifications.show({
+                title: 'Check-in Failed',
+                message: 'Please try again.',
+                color: 'red',
+            });
+        }
     };
+
+    const handleStatusChange = async (key) => {
+        const previous = availability;
+        setAvailability(key); // optimistic update (make UI more responsive)
+        try {
+            const res = await updateAvailability({ status: key });
+            applyRecord(res.data);
+        } catch {
+            setAvailability(previous); // rollback
+            notifications.show({
+                title: 'Update Failed',
+                message: 'Please check in first or try again.',
+                color: 'red',
+            });
+        }
+    };
+
+    if (loading) {
+        return (
+            <Center h={200}>
+                <Loader />
+            </Center>
+        );
+    }
 
     const currentConfig = AVAILABILITY_CONFIG[availability] ?? AVAILABILITY_CONFIG.offline;
     const CurrentIcon   = currentConfig.icon;
@@ -52,7 +128,9 @@ export default function DoctorAvailability() {
                         <Text fw={700} size="lg">Today&apos;s Shift</Text>
                         <Text size="sm">
                             {isCheckedIn
-                                ? `Checked in at ${checkInTime?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                ? checkInTime
+                                    ? `Checked in at ${checkInTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                    : 'Checked in for today'
                                 : 'Not yet checked in for today. Check in to start your shift.'}
                         </Text>
                     </Stack>
@@ -134,8 +212,11 @@ export default function DoctorAvailability() {
                             <Stack gap={4}>
                                 <Text fw={700} size="xl">{currentLoad} / {maxLoad}</Text>
                                 <Text size="xs" c="dimmed">patients assigned</Text>
-                                {loadPct >= 90 && (
+                                {loadPct === 100 && (
                                     <Badge color="red" variant="light" size="sm">Full Capacity</Badge>
+                                )}
+                                {loadPct === 90 && (
+                                    <Badge color="red" variant="light" size="sm">Near Full Capacity</Badge>
                                 )}
                                 {loadPct >= 70 && loadPct < 90 && (
                                     <Badge color="orange" variant="light" size="sm">High Load</Badge>

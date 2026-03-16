@@ -12,6 +12,7 @@ from .patient import (
 )
 from .doctor import (
     DoctorAvailabilityReadSerializer,
+    DoctorAvailabilityWriteSerializer
 )
 from .nurse import (
     PatientTagSerializer,
@@ -37,6 +38,7 @@ __all__ = [
     'NurseTodoTaskSerializer',
     'PatientTagSerializer',
     'DoctorAvailabilityReadSerializer',
+    'DoctorAvailabilityWriteSerializer',
     'DailyQueueEntryCreateSerializer',
     'DailyQueueEntryListSerializer',
     'DailyQueueEntryAssignSerializer',
