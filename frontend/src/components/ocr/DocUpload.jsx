@@ -41,7 +41,7 @@ export function DropzoneButton() {
 
   const handleUpload = async (files) => {
     try {
-      if (fileType == "") {
+      if (!fileType) {
         setShowReject(true);
         setErrorMessage("File Type has not been selected yet");
         setTimeout(() => {
