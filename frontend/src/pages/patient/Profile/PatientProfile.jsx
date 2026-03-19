@@ -116,7 +116,7 @@ export default function PatientProfilePage() {
             await fetchProfile(foundId);
         } catch (err) {
             if (!patient.medical_record_number) { // if no patient data, it means search failed / patient profile doesn't exist
-                setError("Patient not yet registered. You can create a new profile for this user.");
+                setError("Patient profile does not yet exist. You can create a new profile for this user.");
                 setIsCreateMode(true);
             } else {
                 setError("Patient user not found. Ensure the username is correct and registered.");
