@@ -150,9 +150,10 @@ export default function PatientProfilePage() {
                 setIsEditing(false);
             }
             notifications.show({
-                    title: 'Saved successfully!',
-                    message: 'Profile saved successfully!.'
-                });
+                title: 'Saved successfully!',
+                message: 'Profile saved successfully!.'
+            });
+            setError(null); // Clear any previous errors
             // Refresh data to show auto-generated MRN
             await fetchProfile(userId, token);
         } catch (err) {
@@ -172,7 +173,20 @@ export default function PatientProfilePage() {
                         {isCreateMode ? "Create Patient Profile" : (userRole === 'nurse' || userRole === 'doctor' ? "Patient Profile" : "Your Medical Profile")}
                     </Title>
 
-                    {error && <Alert color="red" title="Error" withCloseButton onClose={() => setError(null)}>{error}</Alert>}
+                    {error && (
+                        <Alert 
+                            color="red" 
+                            title="Error" 
+                            withCloseButton 
+                            onClose={() => setError(null)}
+                            onMount={() => {
+                                const timer = setTimeout(() => setError(null), 5000);
+                                return () => clearTimeout(timer);
+                            }}
+                        >
+                            {error}
+                        </Alert>
+                    )}
 
                     {/* Nurse Search Bar */}
                     {userRole === 'nurse' && !userId && (
