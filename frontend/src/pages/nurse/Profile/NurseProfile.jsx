@@ -8,8 +8,6 @@ import {
 import {notifications} from '@mantine/notifications';
 import { IconAlertCircle } from '@tabler/icons-react';
 
-// Extended fields (department, station, etc.) don't exist in backend yet.
-// TODO: migrate these to a dedicated NurseProfile Model and API endpoint.
 
 export default function NurseProfile() {
     const [profile, setProfile] = useState({
@@ -30,18 +28,35 @@ export default function NurseProfile() {
 
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading]     = useState(true);
+    const [isCreateMode, setIsCreateMode] = useState(false);
 
     // Snapshot for cancel support
     const [draft, setDraft] = useState({});
 
     useEffect(() => {
-        const fetchMe = async () => {
+        const fetchProfile = async () => {
             try {
+                // Prefill profile with user-related details using /me/ endpoint
                 const token = Cookies.get('accessToken');
-                const res = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
+                const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
-                setProfile((prev) => ({ ...prev, ...res.data }));
+                setProfile((prev) => ({ ...prev, ...userRes.data }));
+
+                // Attempt to fetch existing nurse profile
+                try {
+                    const profileRes = await axios.get(`${import.meta.env.VITE_API_URL}/nurse/profile/me/`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    setProfile((prev) => ({ ...prev, ...profileRes.data }));
+                    setIsCreateMode(false);
+                } catch (err) {
+                    if (err.response?.status === 404) {
+                        setIsCreateMode(true);
+                    } else {
+                        throw err;
+                    }
+                }
             } catch (err) {
                 notifications.show({
                     title: 'Error Loading Profile',
@@ -55,7 +70,7 @@ export default function NurseProfile() {
                 setLoading(false);
             }
         };
-        fetchMe();
+        fetchProfile();
     }, []);
 
     const startEditing = () => {
@@ -77,12 +92,43 @@ export default function NurseProfile() {
         setLoading(true);
         try {
             const token = Cookies.get('accessToken');
-            const res = await axios.patch(
-                `${import.meta.env.VITE_API_URL}/me/`,
-                { first_name: profile.first_name, last_name: profile.last_name, email: profile.email },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
+            const payload = {
+                phone_number: profile.phone_number,
+                department: profile.department,
+                station: profile.station,
+                role_title: profile.role_title,
+                license_number: profile.license_number,
+                emergency_contact_name: profile.emergency_contact_name,
+                emergency_contact_phone: profile.emergency_contact_phone,
+            };
+
+            let res;
+            if (isCreateMode) {
+                res = await axios.post(
+                    `${import.meta.env.VITE_API_URL}/nurse/profile/`,
+                    payload,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                notifications.show({
+                    title: 'Profile Created',
+                    message: 'Nurse profile created successfully.',
+                    color: 'blue',
+                });
+            } else {
+                res = await axios.patch(
+                    `${import.meta.env.VITE_API_URL}/nurse/profile/${profile.user_id}/`,
+                    payload,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+                notifications.show({
+                    title: 'Profile Saved',
+                    message: 'Nurse profile updated successfully.',
+                    color: 'blue',
+                });
+            }
+
             setProfile((prev) => ({ ...prev, ...res.data }));
+            setIsCreateMode(false);
             setIsEditing(false);
         } catch (err) {
             notifications.show({
@@ -100,13 +146,13 @@ export default function NurseProfile() {
 
     if (loading) return <Container mt="xl" style={{ textAlign: 'center' }}><Loader size="xl" /></Container>;
 
-    const ro = !isEditing;
+    const ro = !(isEditing || isCreateMode);
 
     return (
         <Container size="sm" py="xl">
             <Paper shadow="xs" p="xl" withBorder>
                 <Stack gap="md">
-                    <Title order={1}>Nurse Profile</Title>
+                    <Title order={1}>{isCreateMode ? 'Create Nurse Profile' : 'Nurse Profile'}</Title>
 
                     {/* ── Identity ── */}
                     <Text fw={700} size="lg" mt="md">Identity</Text>
@@ -122,27 +168,26 @@ export default function NurseProfile() {
                     <Group grow>
                         <TextInput
                             label="First Name"
-                            name="first_name"
                             value={profile.first_name}
-                            onChange={handleProfileChange}
-                            readOnly={ro}
+                            readOnly
+                            variant="filled"
+                            description="Set by your account — contact admin to change."
                         />
                         <TextInput
                             label="Last Name"
-                            name="last_name"
                             value={profile.last_name}
-                            onChange={handleProfileChange}
-                            readOnly={ro}
+                            readOnly
+                            variant="filled"
+                            description="Set by your account — contact admin to change."
                         />
                     </Group>
 
                     <TextInput
                         label="Work Email"
-                        name="email"
-                        type="email"
                         value={profile.email}
-                        onChange={handleProfileChange}
-                        readOnly={ro}
+                        readOnly
+                        variant="filled"
+                        description="Set by your account — contact admin to change."
                     />
 
                     <TextInput
@@ -187,11 +232,10 @@ export default function NurseProfile() {
                         />
                         <TextInput
                             label="Employee ID"
-                            name="employee_id"
                             value={profile.employee_id}
-                            onChange={handleProfileChange}
-                            readOnly={ro}
-                            placeholder="e.g. EMP-00123"
+                            readOnly
+                            variant="filled"
+                            description="Auto-generated on profile creation."
                         />
                     </Group>
 
@@ -226,7 +270,9 @@ export default function NurseProfile() {
 
                     {/* ── Action Buttons ── */}
                     <div style={{ marginTop: '20px' }}>
-                        {isEditing ? (
+                        {isCreateMode ? (
+                            <Button color="blue" onClick={handleSave}>Create Profile</Button>
+                        ) : isEditing ? (
                             <Group grow>
                                 <Button color="green" onClick={handleSave}>Save Changes</Button>
                                 <Button variant="outline" color="gray" onClick={cancelEditing}>Cancel</Button>
