@@ -6,13 +6,16 @@ Business logic for patient profile viewing and search.
 from django.db.models import Q
 from django.contrib.auth import get_user_model
 from rest_framework import viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
 
-from ..models import PatientProfile
+from ..models import PatientProfile, DailyQueueEntry
 from ..serializers import (
     PatientProfileSerializer,
-    PatientSearchSerializer
+    PatientSearchSerializer,
+    PatientVisitHistorySerializer,
 )
 
 
@@ -39,6 +42,8 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
         """
         Use PatientSearchSerializer for list/search, full serializer for detail.
         """
+        if self.action == 'history':
+            return PatientVisitHistorySerializer
         if self.action in ['list']:  # Only use search serializer for list endpoint
             return PatientSearchSerializer
         return PatientProfileSerializer  # else, use full serializer for detail view for given id
@@ -106,3 +111,24 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
             )
 
         return queryset
+    
+    @action(detail=False, methods=['get'], url_path='history')
+    def history(self, request):
+        """
+        Get past visits for the logged-in patient in reverse chronological order.
+        Read-only endpoint for patient dashboard history tab.
+        """
+        if request.user.role != 'patient':
+            raise PermissionDenied('Only patient users can view patient history.')
+
+        queryset = DailyQueueEntry.objects.filter(
+            patient=request.user,
+            status='completed'
+        ).select_related(
+            'assigned_doctor'
+        ).order_by(
+            '-visit_date', '-check_in_time'
+        )
+
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
