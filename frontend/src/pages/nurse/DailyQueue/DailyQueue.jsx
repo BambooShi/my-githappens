@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Paper,
   Text,
@@ -35,7 +35,7 @@ import {
   IconClock,
   IconCheck,
 } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import StatusPill, { StatusPillWithIcon } from '../../../components/nurse/StatusPill.jsx';
 import { searchPatients } from '../../../services/patientService.js';
 import {
@@ -113,6 +113,10 @@ function TagEditor({ patientId, onAdd, onCancel }) {
 export default function DailyQueue() {
   // Use custom hook for all state management
   const state = useQueueState();
+  const location = useLocation();  // reads state passed via navigation, e.g. { state: { focusQueueEntryId: 123 } }
+  const pendingFocusQueueIdRef = useRef(
+    location?.state?.focusQueueEntryId ? Number(location.state.focusQueueEntryId) : null
+  );  // use ref helps store the pending focus queue ID without causing re-renders when it changes
 
   // Memoize today's label
   const todayLabel = useMemo(
@@ -182,6 +186,19 @@ export default function DailyQueue() {
         .filter(Boolean); // Remove any null entries from failed transformations
 
       state.setPatients(transformedPatients);
+
+      // After loading patients, if there's a pending focus queue ID (e.g., from navigation), scroll to that patient card
+      if (pendingFocusQueueIdRef.current) {
+        const queueId = pendingFocusQueueIdRef.current;
+        setTimeout(() => {
+          const focusedCard = document.getElementById(`queue-entry-${queueId}`);
+          if (focusedCard) {
+            focusedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 150);
+        // Clear the pending focus ID after attempting to scroll, so it doesn't interfere with future loads
+        pendingFocusQueueIdRef.current = null;
+      }
 
       // Load doctors for the first patient
       const seedEntryId = queueEntries[0]?.id;
@@ -390,6 +407,12 @@ export default function DailyQueue() {
     loadQueueData();
   }, []);
 
+  useEffect(() => {
+    if (location?.state?.focusQueueEntryId) {
+      pendingFocusQueueIdRef.current = Number(location.state.focusQueueEntryId);
+    }
+  }, [location?.state?.focusQueueEntryId]);
+
 
   // ===== PatientCard Component =====================================================
 
@@ -397,7 +420,13 @@ export default function DailyQueue() {
     const assignedDoctor = state.doctors.find((doctor) => doctor.value === patient.assignedDoctor);
 
     return (
-      <Paper p="lg" withBorder radius="lg" className={styles.patientCard}>
+      <Paper
+        id={`queue-entry-${patient.id}`}
+        p="lg"
+        withBorder
+        radius="lg"
+        className={styles.patientCard}
+      >
         {/* Card header with patient name, status, and priority */}
         <Group justify="space-between" mb="md">
           <Group gap="md" wrap="nowrap">
