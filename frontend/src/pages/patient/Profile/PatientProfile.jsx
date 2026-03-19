@@ -212,6 +212,7 @@ export default function PatientProfilePage() {
                                         value={patient.date_of_birth || ''}
                                         onChange={handleChange}
                                         readOnly={!isCreateMode && !isEditing}
+                                        max={new Date().toISOString().split('T')[0]}
                                         required
                                     />
                                     <Select
