@@ -149,7 +149,10 @@ export default function PatientProfilePage() {
                 await updatePatient(userId, patient);
                 setIsEditing(false);
             }
-            notifications.show("Profile saved successfully!");
+            notifications.show({
+                    title: 'Saved successfully!',
+                    message: 'Profile saved successfully!.'
+                });
             // Refresh data to show auto-generated MRN
             await fetchProfile(userId, token);
         } catch (err) {
