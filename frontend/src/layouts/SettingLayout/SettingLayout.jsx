@@ -11,10 +11,12 @@ import TopBar from '../../components/layout/TopBar/TopBar.jsx';
 import LeftNavBar from '../../components/layout/LeftNavBar/LeftNavBar.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import PageContainer from '../../components/layout/PageContainer.jsx';
+import { useUserIdentity } from '../../hooks/useUserIdentity.js';
 import styles from './SettingLayout.module.css';
 
 export default function SettingLayout() {
   const { pathname } = useLocation();
+  const { displayName, subtitle } = useUserIdentity();
 
   const navItems = {
     main: [
@@ -52,7 +54,7 @@ export default function SettingLayout() {
             className={styles.header}
         >
             <Container size="responsive" px={0}>
-                <TopBar showTitle pageTitle="Settings" showBackButton username='Sarah Jenkins, RN' station='Station 4 – ER' />
+                <TopBar showTitle pageTitle="Settings" showBackButton username={displayName} station={subtitle} />
             </Container>
         </AppShell.Header>
 
