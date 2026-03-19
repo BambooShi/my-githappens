@@ -21,6 +21,16 @@ const INITIALPATIENT = {
     emergency_contact_phone: '',
     allergies: 'None'
 };
+
+const splitName = (fullName = '') => {
+    const parts = fullName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return { first_name: '', last_name: '' };
+    if (parts.length === 1) return { first_name: parts[0], last_name: '' };
+    return {
+        first_name: parts[0],
+        last_name: parts.slice(1).join(' '),
+    };
+};
 import {getUserLoginStatus} from '../../../services/api';
 import { getPatientProfile, createPatient, updatePatient, getPatientIdByUsername } from '../../../services/patientService';
 
@@ -56,6 +66,9 @@ export default function PatientProfilePage() {
         username: result.patient_username || result.username || '',
         mrn: result.medical_record_number || 'No MRN',
         age: result.age,
+        firstName: result.first_name || '',
+        lastName: result.last_name || '',
+        hasProfile: typeof result.has_profile === 'boolean' ? result.has_profile : true,
     });
 
     const fetchInitialData = async () => {
@@ -93,7 +106,7 @@ export default function PatientProfilePage() {
             // only reset editing if requested
             if (shouldResetEditMode) setIsEditing(false);
         } catch (err) {
-            if (!patient.medical_record_number) { // a cheeky way to check if patient data is empty, since 404 could mean either user doesn't exist or patient profile doesn't exist
+            if (!patient.medical_record_number) {
                 setIsCreateMode(true);
             }
             if (err.response && err.response.status === 404 && userRole === 'patient') {
@@ -117,6 +130,7 @@ export default function PatientProfilePage() {
         }
     };
 
+    // Find patients by username or MRN for nurse searching patients to view/edit
     const handleSearchPatient = async (query) => {
         setPatientUsername(query);
         setError(null);
@@ -144,14 +158,29 @@ export default function PatientProfilePage() {
         setError(null);
         setPatientSearchResults([]);
         setPatientUsername(selectedPatient.username || selectedPatient.name || '');
-        const token = Cookies.get('accessToken');
 
         try {
             const selectedUserId = selectedPatient.user || selectedPatient.id;
             setUserId(selectedUserId);
-            await fetchProfile(selectedUserId, token);
+
+            if (selectedPatient.hasProfile === false) {
+                const fallbackName = splitName(selectedPatient.name);
+                setPatient({
+                    ...INITIALPATIENT,
+                    first_name: selectedPatient.firstName || fallbackName.first_name,
+                    last_name: selectedPatient.lastName || fallbackName.last_name,
+                    medical_record_number: '',
+                });
+                setIsCreateMode(true);
+                setIsEditing(false);
+                setError('Patient profile does not yet exist. You can create a new profile for this user.');
+                setLoading(false);
+                return;
+            }
+
+            await fetchProfile(selectedUserId);
         } catch (err) {
-            if (!patient.medical_record_number) { // if no patient data, it means search failed / patient profile doesn't exist
+            if (err.response && err.response.status === 404) {
                 setError("Patient profile does not yet exist. You can create a new profile for this user.");
                 setIsCreateMode(true);
             } else {
@@ -205,7 +234,7 @@ export default function PatientProfilePage() {
         <Container size="sm" py="xl">
             <Paper shadow="xs" p="xl" withBorder>
                 <Stack spacing="md">
-                    <Title order={1}>
+                    <Title order={1} align="center">
                         {isCreateMode ? "Create Patient Profile" : (userRole === 'nurse' || userRole === 'doctor' ? "Patient Profile" : "Your Medical Profile")}
                     </Title>
 
@@ -227,11 +256,11 @@ export default function PatientProfilePage() {
                     {/* Nurse Search Bar */}
                     {userRole === 'nurse' && !userId && (
                         <Paper withBorder p="md" mb="md" bg="gray.0">
-                            <Text weight={500} mb="xs">Step 1: Locate Patient Account</Text>
+                            <Text weight={500} mb="xs" align="center">Step 1: Locate Patient Account</Text>
                             <Stack gap="xs">
                                 <TextInput 
-                                    label="Enter Patient Username or MRN" 
-                                    placeholder="e.g. JohnDoe or MRN12345" 
+                                    label="Enter Patient Username, Fullname, or MRN" 
+                                    placeholder="e.g. John Doe or MRN12345" 
                                     value={patient_username}
                                     onChange={(e) => handleSearchPatient(e.currentTarget.value)}
                                     style={{ flex: 1 }}
