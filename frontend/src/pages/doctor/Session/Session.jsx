@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Alert,
+  ActionIcon,
   Box,
   Button,
   Group,
@@ -9,10 +9,11 @@ import {
   Stack,
   Tabs,
   Text,
+  TextInput,
   Textarea,
   Title,
 } from '@mantine/core';
-import { IconInfoCircle } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import PatientProfilePage from '../../patient/Profile/PatientProfile.jsx';
 
@@ -48,6 +49,15 @@ export default function DoctorSession() {
   };
 
   const [consultationForm, setConsultationForm] = useState(initialConsultationForm);
+
+  const initialDiagnoseForm = {
+    primaryDiagnosis: '',
+    differentialDiagnosis: '',
+    clinicalImpression: '',
+    prescriptions: [],
+  };
+
+  const [diagnoseForm, setDiagnoseForm] = useState(initialDiagnoseForm);
 
   const [vitalsErrors, setVitalsErrors] = useState({
     bloodPressureSystolic: '',
@@ -144,6 +154,66 @@ export default function DoctorSession() {
     }));
   };
 
+  const updateDiagnoseField = (field, value) => {
+    setDiagnoseForm((prev) => ({
+      ...initialDiagnoseForm,
+      ...(prev ?? {}),
+      [field]: value,
+    }));
+  };
+
+  const addPrescriptionEntry = () => {
+    setDiagnoseForm((prev) => ({
+      ...initialDiagnoseForm,
+      ...(prev ?? {}),
+      prescriptions: [
+        ...((prev ?? {}).prescriptions ?? []),
+        {
+          medicationName: '',
+          dosage: '',
+          rxNumber: '',
+          instructions: '',
+        },
+      ],
+    }));
+  };
+
+  const updatePrescriptionField = (index, field, value) => {
+    setDiagnoseForm((prev) => {
+      const currentPrescriptions = [...((prev ?? {}).prescriptions ?? [])];
+      const existingEntry = currentPrescriptions[index] ?? {
+        medicationName: '',
+        dosage: '',
+        rxNumber: '',
+        instructions: '',
+      };
+
+      currentPrescriptions[index] = {
+        ...existingEntry,
+        [field]: value,
+      };
+
+      return {
+        ...initialDiagnoseForm,
+        ...(prev ?? {}),
+        prescriptions: currentPrescriptions,
+      };
+    });
+  };
+
+  const removePrescriptionEntry = (indexToRemove) => {
+    setDiagnoseForm((prev) => {
+      const currentPrescriptions = [...((prev ?? {}).prescriptions ?? [])];
+      const nextPrescriptions = currentPrescriptions.filter((_, index) => index !== indexToRemove);
+
+      return {
+        ...initialDiagnoseForm,
+        ...(prev ?? {}),
+        prescriptions: nextPrescriptions,
+      };
+    });
+  };
+
   return (
     <Stack gap="md">
 
@@ -178,17 +248,14 @@ export default function DoctorSession() {
           {patientUserId ? (
             <PatientProfilePage patientIdOverride={patientUserId} />
           ) : (
-            <Alert icon={<IconInfoCircle size={16} />} color="yellow" variant="light" title="Missing patient context">
+            <Text c="red">
               Unable to load the patient profile because no patient ID was provided from the queue entry.
-            </Alert>
+            </Text>
           )}
         </Tabs.Panel>
 
         <Tabs.Panel value="consultation" pt="md">
           <Stack gap="md">
-            <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light" title="Consultation entries">
-              Fill in consultation details; fields are initialized empty for clean data capture.
-            </Alert>
 
             <Paper withBorder radius="md" p="md">
               <Stack gap="sm">
@@ -413,15 +480,97 @@ export default function DoctorSession() {
         </Tabs.Panel>
 
         <Tabs.Panel value="diagnose" pt="md">
-          <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light" title="Coming soon">
-            Diagnose &amp; Prescribe will be implemented later.
-          </Alert>
+          <Stack gap="md">
+            <Paper withBorder radius="md" p="md">
+              <Stack gap="sm">
+                <Title order={4}>Diagnosis</Title>
+                <TextInput
+                  label="Primary Diagnosis"
+                  placeholder="e.g., Acute viral upper respiratory infection"
+                  value={diagnoseForm.primaryDiagnosis}
+                  onChange={(event) => updateDiagnoseField('primaryDiagnosis', event.currentTarget.value)}
+                />
+                <Textarea
+                  label="Differential Diagnosis"
+                  placeholder="List possible alternatives and reasoning"
+                  value={diagnoseForm.differentialDiagnosis}
+                  onChange={(event) => updateDiagnoseField('differentialDiagnosis', event.currentTarget.value)}
+                  autosize
+                  minRows={3}
+                />
+                <Textarea
+                  label="Clinical Impression"
+                  placeholder="Summarize key findings supporting diagnosis"
+                  value={diagnoseForm.clinicalImpression}
+                  onChange={(event) => updateDiagnoseField('clinicalImpression', event.currentTarget.value)}
+                  autosize
+                  minRows={3}
+                />
+              </Stack>
+            </Paper>
+
+            <Paper withBorder radius="md" p="md">
+              <Stack gap="sm">
+                <Title order={4}>Prescriptions</Title>
+                <Button variant="light" size="xs" onClick={addPrescriptionEntry}>
+                  + Add Prescription
+                </Button>
+
+                {(diagnoseForm.prescriptions ?? []).map((prescription, index) => (
+                  <Paper key={`prescription-${index}`} withBorder radius="sm" p="sm">
+                    <Stack gap="sm">
+                      <Group justify="space-between" align="center">
+                        <Text fw={500}>Prescription {index + 1}</Text>
+                        <ActionIcon
+                          variant="light"
+                          color="red"
+                          size="sm"
+                          aria-label="Remove prescription"
+                          onClick={() => removePrescriptionEntry(index)}
+                        >
+                          <IconTrash size={16} />
+                        </ActionIcon>
+                      </Group>
+                      <TextInput
+                        label="Medication Name"
+                        placeholder="e.g., Amoxicillin"
+                        value={prescription.medicationName}
+                        onChange={(event) =>
+                          updatePrescriptionField(index, 'medicationName', event.currentTarget.value)
+                        }
+                      />
+                      <TextInput
+                        label="Dosage"
+                        placeholder="e.g., 500 mg PO BID x 7 days"
+                        value={prescription.dosage}
+                        onChange={(event) => updatePrescriptionField(index, 'dosage', event.currentTarget.value)}
+                      />
+                      <TextInput
+                        label="RX Number"
+                        placeholder="e.g., RX-2026-00123"
+                        value={prescription.rxNumber}
+                        onChange={(event) => updatePrescriptionField(index, 'rxNumber', event.currentTarget.value)}
+                      />
+                      <Textarea
+                        label="Instructions"
+                        placeholder="e.g., Take with food. Complete full course."
+                        value={prescription.instructions}
+                        onChange={(event) =>
+                          updatePrescriptionField(index, 'instructions', event.currentTarget.value)
+                        }
+                        autosize
+                        minRows={2}
+                      />
+                    </Stack>
+                  </Paper>
+                ))}
+              </Stack>
+            </Paper>
+          </Stack>
         </Tabs.Panel>
 
         <Tabs.Panel value="finish" pt="md">
-          <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light" title="Coming soon">
-            Finish Session will be implemented later.
-          </Alert>
+          <Text c="dimmed">Finish Session will be implemented later.</Text>
         </Tabs.Panel>
       </Tabs>
 
