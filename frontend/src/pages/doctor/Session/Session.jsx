@@ -1,5 +1,17 @@
-import React from 'react';
-import { Alert, Box, Button, Group, Stack, Tabs, Text, Title } from '@mantine/core';
+import React, { useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Group,
+  NumberInput,
+  Paper,
+  Stack,
+  Tabs,
+  Text,
+  Textarea,
+  Title,
+} from '@mantine/core';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import PatientProfilePage from '../../patient/Profile/PatientProfile.jsx';
@@ -11,6 +23,126 @@ export default function DoctorSession() {
 
   const patientName = location.state?.patientName;
   const patientUserId = location.state?.patientUserId;
+
+  const initialConsultationForm = {
+    vitals: {
+      bloodPressureSystolic: '',
+      bloodPressureDiastolic: '',
+      heartRate: '',
+      respiratoryRate: '',
+      temperature: '',
+      oxygenSaturation: '',
+    },
+    physicalExam: {
+      general: '',
+      heent: '',
+      cardiovascular: '',
+      respiratory: '',
+      abdomen: '',
+      neuro: '',
+    },
+    capacity: {
+      assessment: '',
+    },
+    additionalNotes: '',
+  };
+
+  const [consultationForm, setConsultationForm] = useState(initialConsultationForm);
+
+  const [vitalsErrors, setVitalsErrors] = useState({
+    bloodPressureSystolic: '',
+    bloodPressureDiastolic: '',
+    heartRate: '',
+    respiratoryRate: '',
+    temperature: '',
+    oxygenSaturation: '',
+  });
+
+  const numericValidationMessage = 'Entry must be numeric.';
+
+  const setVitalsFieldError = (field, message) => {
+    setVitalsErrors((prev) => ({
+      ...prev,
+      [field]: message,
+    }));
+  };
+
+  const handleNumericKeyDown = (event, field, allowDecimal = false) => {
+    const isShortcut = event.metaKey || event.ctrlKey || event.altKey;
+    if (isShortcut) {
+      return;
+    }
+
+    const allowedControlKeys = [
+      'Backspace',
+      'Delete',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Tab',
+      'Home',
+      'End',
+    ];
+
+    if (allowedControlKeys.includes(event.key)) {
+      return;
+    }
+
+    if (/^\d$/.test(event.key)) {
+      setVitalsFieldError(field, '');
+      return;
+    }
+
+    if (allowDecimal && event.key === '.' && !event.currentTarget.value.includes('.')) {
+      setVitalsFieldError(field, '');
+      return;
+    }
+
+    event.preventDefault();
+    setVitalsFieldError(field, numericValidationMessage);
+  };
+
+  const handleNumericPaste = (event, field, allowDecimal = false) => {
+    const pastedValue = event.clipboardData.getData('text');
+    const pattern = allowDecimal ? /^\d*\.?\d*$/ : /^\d+$/;
+
+    if (pattern.test(pastedValue)) {
+      setVitalsFieldError(field, '');
+      return;
+    }
+
+    event.preventDefault();
+    setVitalsFieldError(field, numericValidationMessage);
+  };
+
+  const updatePhysicalExamField = (field, value) => {
+    setConsultationForm((prev) => ({
+      ...prev,
+      physicalExam: {
+        ...(prev?.physicalExam ?? {}),
+        [field]: value,
+      },
+    }));
+  };
+
+  const updateCapacityAssessment = (value) => {
+    setConsultationForm((prev) => ({
+      ...prev,
+      capacity: {
+        ...(prev?.capacity ?? {}),
+        assessment: value,
+      },
+    }));
+  };
+
+  const updateAdditionalNotes = (value) => {
+    setConsultationForm((prev) => ({
+      ...initialConsultationForm,
+      ...(prev ?? {}),
+      additionalNotes: value,
+    }));
+  };
 
   return (
     <Stack gap="md">
@@ -53,9 +185,231 @@ export default function DoctorSession() {
         </Tabs.Panel>
 
         <Tabs.Panel value="consultation" pt="md">
-          <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light" title="Coming soon">
-            Consultation will be implemented later.
-          </Alert>
+          <Stack gap="md">
+            <Alert icon={<IconInfoCircle size={16} />} color="blue" variant="light" title="Consultation entries">
+              Fill in consultation details; fields are initialized empty for clean data capture.
+            </Alert>
+
+            <Paper withBorder radius="md" p="md">
+              <Stack gap="sm">
+                <Title order={4}>Vital Signs</Title>
+                <Group grow>
+                  <NumberInput
+                    label="Blood Pressure (Systolic)"
+                    placeholder="__"
+                    value={consultationForm.vitals.bloodPressureSystolic}
+                    error={vitalsErrors.bloodPressureSystolic}
+                    onChange={(value) =>
+                      setConsultationForm((prev) => ({
+                        ...prev,
+                        vitals: {
+                          ...prev.vitals,
+                          bloodPressureSystolic: value,
+                        },
+                      }))
+                    }
+                    onKeyDown={(event) => handleNumericKeyDown(event, 'bloodPressureSystolic')}
+                    onPaste={(event) => handleNumericPaste(event, 'bloodPressureSystolic')}
+                    min={50}
+                    max={260}
+                    allowDecimal={false}
+                    suffix=" mmHg"
+                  />
+                  <NumberInput
+                    label="Blood Pressure (Diastolic)"
+                    placeholder="__"
+                    value={consultationForm.vitals.bloodPressureDiastolic}
+                    error={vitalsErrors.bloodPressureDiastolic}
+                    onChange={(value) =>
+                      setConsultationForm((prev) => ({
+                        ...prev,
+                        vitals: {
+                          ...prev.vitals,
+                          bloodPressureDiastolic: value,
+                        },
+                      }))
+                    }
+                    onKeyDown={(event) => handleNumericKeyDown(event, 'bloodPressureDiastolic')}
+                    onPaste={(event) => handleNumericPaste(event, 'bloodPressureDiastolic')}
+                    min={30}
+                    max={180}
+                    allowDecimal={false}
+                    suffix=" mmHg"
+                  />
+                </Group>
+                <Text size="sm" c="dimmed">
+                  Blood pressure format: __ / __ mmHg
+                </Text>
+                <NumberInput
+                  label="Heart Rate"
+                  placeholder="__ bpm"
+                  value={consultationForm.vitals.heartRate}
+                  error={vitalsErrors.heartRate}
+                  onChange={(value) =>
+                    setConsultationForm((prev) => ({
+                      ...prev,
+                      vitals: {
+                        ...prev.vitals,
+                        heartRate: value,
+                      },
+                    }))
+                  }
+                  onKeyDown={(event) => handleNumericKeyDown(event, 'heartRate')}
+                  onPaste={(event) => handleNumericPaste(event, 'heartRate')}
+                  min={20}
+                  max={240}
+                  allowDecimal={false}
+                  suffix=" bpm"
+                />
+                <NumberInput
+                  label="Respiratory Rate"
+                  placeholder="__ breaths/min"
+                  value={consultationForm.vitals.respiratoryRate}
+                  error={vitalsErrors.respiratoryRate}
+                  onChange={(value) =>
+                    setConsultationForm((prev) => ({
+                      ...prev,
+                      vitals: {
+                        ...prev.vitals,
+                        respiratoryRate: value,
+                      },
+                    }))
+                  }
+                  onKeyDown={(event) => handleNumericKeyDown(event, 'respiratoryRate')}
+                  onPaste={(event) => handleNumericPaste(event, 'respiratoryRate')}
+                  min={6}
+                  max={60}
+                  allowDecimal={false}
+                  suffix=" breaths/min"
+                />
+                <NumberInput
+                  label="Temperature"
+                  placeholder="__ .C"
+                  value={consultationForm.vitals.temperature}
+                  error={vitalsErrors.temperature}
+                  onChange={(value) =>
+                    setConsultationForm((prev) => ({
+                      ...prev,
+                      vitals: {
+                        ...prev.vitals,
+                        temperature: value,
+                      },
+                    }))
+                  }
+                  onKeyDown={(event) => handleNumericKeyDown(event, 'temperature', true)}
+                  onPaste={(event) => handleNumericPaste(event, 'temperature', true)}
+                  min={30}
+                  max={45}
+                  decimalScale={1}
+                  fixedDecimalScale
+                  suffix=" C"
+                />
+                <NumberInput
+                  label="Oxygen Saturation"
+                  placeholder="__ %"
+                  value={consultationForm.vitals.oxygenSaturation}
+                  error={vitalsErrors.oxygenSaturation}
+                  onChange={(value) =>
+                    setConsultationForm((prev) => ({
+                      ...prev,
+                      vitals: {
+                        ...prev.vitals,
+                        oxygenSaturation: value,
+                      },
+                    }))
+                  }
+                  onKeyDown={(event) => handleNumericKeyDown(event, 'oxygenSaturation')}
+                  onPaste={(event) => handleNumericPaste(event, 'oxygenSaturation')}
+                  min={0}
+                  max={100}
+                  allowDecimal={false}
+                  suffix=" %"
+                />
+              </Stack>
+            </Paper>
+
+            <Paper withBorder radius="md" p="md">
+              <Stack gap="sm">
+                <Title order={4}>Physical Exam Findings</Title>
+                <Textarea
+                  label="General"
+                  placeholder="e.g., Alert, oriented, no acute distress"
+                  value={consultationForm?.physicalExam?.general ?? ''}
+                  onChange={(event) => updatePhysicalExamField('general', event.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+                <Textarea
+                  label="HEENT"
+                  placeholder="e.g., PERRLA, EOMI, no pharyngeal erythema"
+                  value={consultationForm?.physicalExam?.heent ?? ''}
+                  onChange={(event) => updatePhysicalExamField('heent', event.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+                <Textarea
+                  label="Cardiovascular"
+                  placeholder="e.g., Regular rate/rhythm, no murmurs/rubs/gallops"
+                  value={consultationForm?.physicalExam?.cardiovascular ?? ''}
+                  onChange={(event) => updatePhysicalExamField('cardiovascular', event.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+                <Textarea
+                  label="Respiratory"
+                  placeholder="e.g., Clear to auscultation bilaterally, no wheeze"
+                  value={consultationForm?.physicalExam?.respiratory ?? ''}
+                  onChange={(event) => updatePhysicalExamField('respiratory', event.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+                <Textarea
+                  label="Abdomen"
+                  placeholder="e.g., Soft, non-tender, non-distended"
+                  value={consultationForm?.physicalExam?.abdomen ?? ''}
+                  onChange={(event) => updatePhysicalExamField('abdomen', event.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+                <Textarea
+                  label="Neuro"
+                  placeholder="e.g., AOx3, CN II-XII grossly intact"
+                  value={consultationForm?.physicalExam?.neuro ?? ''}
+                  onChange={(event) => updatePhysicalExamField('neuro', event.currentTarget.value)}
+                  autosize
+                  minRows={2}
+                />
+              </Stack>
+            </Paper>
+
+            <Paper withBorder radius="md" p="md">
+              <Stack gap="sm">
+                <Title order={4}>Assessment of Patient Capacity</Title>
+                <Textarea
+                  label="Patient Capacity"
+                  placeholder="Document patient's decision-making capacity."
+                  value={consultationForm?.capacity?.assessment ?? ''}
+                  onChange={(event) => updateCapacityAssessment(event.currentTarget.value)}
+                  autosize
+                  minRows={4}
+                />
+              </Stack>
+            </Paper>
+
+            <Paper withBorder radius="md" p="md">
+              <Stack gap="sm">
+                <Title order={4}>Additional Notes</Title>
+                <Textarea
+                  label="Notes"
+                  placeholder="Add any other clinically relevant observations, follow-up instructions, or contextual notes."
+                  value={consultationForm?.additionalNotes ?? ''}
+                  onChange={(event) => updateAdditionalNotes(event.currentTarget.value)}
+                  autosize
+                  minRows={4}
+                />
+              </Stack>
+            </Paper>
+          </Stack>
         </Tabs.Panel>
 
         <Tabs.Panel value="diagnose" pt="md">
