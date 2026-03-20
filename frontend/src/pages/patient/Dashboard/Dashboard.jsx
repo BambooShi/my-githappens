@@ -29,7 +29,7 @@ import { useNavigate } from 'react-router-dom';
 // components
 import { PastAppointmentCard } from '../../../components/patient/AppointmentCards';
 import { DocumentCard } from '../../../components/patient/DocumentCards';
-import { getCurrentUser, getPatientProfileByUserId, transcribeAudio } from '../../../services/api';
+import { getUserLoginStatus, getPatientProfileByUserId, transcribeAudio } from '../../../services/api';
 import { checkInPatient, getQueue } from '../../../services/queueService';
 
 import styles from './Dashboard.module.css';
@@ -87,7 +87,7 @@ export default function PatientDashboard() {
     try {
       setStatusError('');
 
-      const meResponse = await getCurrentUser();
+      const meResponse = await getUserLoginStatus();
       const userId = meResponse?.data?.user_id;
       setPatientUserId(userId);
 

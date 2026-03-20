@@ -46,7 +46,7 @@ import {
   updatePatientTag,
   updateQueueEntry,
 } from '../../../services/queueService.js';
-import { getCurrentUser } from '../../../services/api.js';
+import { getUserLoginStatus } from '../../../services/api.js';
 import { queueAdapter } from './queue.adapters.js';
 import { useQueueState } from './useQueueState.js';
 import { QueueSection, EmptyQueueState } from './QueueSection.jsx';
@@ -351,7 +351,7 @@ export default function DailyQueue() {
   // ===== Initialization of queue =====================================================
 
   useEffect(() => {
-    getCurrentUser()
+    getUserLoginStatus()
       .then((res) => {
         doctorIdRef.current = res?.data?.user_id;
         loadQueueData();

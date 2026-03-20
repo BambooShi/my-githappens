@@ -53,8 +53,11 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
                     setLoading(false);
                 } else {
                     // if doctor, they should only access specific patient profile
-                    setUserId(doc_patient_id);
-                    await fetchProfile(doc_patient_id);
+                    if (!resolvedPatientId) {
+                        throw new Error('No patient ID available for doctor view.');
+                    }
+                    setUserId(resolvedPatientId);
+                    await fetchProfile(resolvedPatientId);
                 }
             } catch (err) {
                 setError("Failed to initialize: " + err.message);
@@ -124,7 +127,6 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        const token = Cookies.get('accessToken');
 
         try {
             if (isCreateMode) {
@@ -137,7 +139,7 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
             }
             alert("Profile saved successfully!");
             // Refresh data to show auto-generated MRN
-            await fetchProfile(userId, token);
+            await fetchProfile(userId);
         } catch (err) {
             setError("Save failed: " + JSON.stringify(err.response?.data || err.message));
         } finally {
