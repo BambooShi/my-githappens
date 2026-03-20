@@ -37,6 +37,7 @@ import styles from './Dashboard.module.css';
 
 export default function PatientDashboard() {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('overview');
 
   const [isStatusLoading, setIsStatusLoading] = useState(true);
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -381,7 +382,7 @@ export default function PatientDashboard() {
       <Stack gap="md">
 
         {/* Actions / Check-In Section */}
-        <Tabs defaultValue="overview">
+        <Tabs value={activeTab} onChange={setActiveTab}>
           <Tabs.List>
             <Tabs.Tab value="overview">Overview</Tabs.Tab>
             <Tabs.Tab value="history">History</Tabs.Tab>
@@ -520,7 +521,7 @@ export default function PatientDashboard() {
 
                 <Grid.Col span={6}>
                   <Title order={2}>Past Appointments</Title>
-                  <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
+                  <Button onClick={() => setActiveTab('history')} variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
                     View All
                   </Button>
                   <Stack gap="md">
