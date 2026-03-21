@@ -23,7 +23,6 @@ import {
   IconPlus,
   IconAlertCircle,
 } from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
 
 // Reused components on this page
 import StatusPill from '../../../components/nurse/StatusPill.jsx';
