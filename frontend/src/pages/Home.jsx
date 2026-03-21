@@ -17,18 +17,14 @@ export function Home() {
         });
         if (res.ok) {
           const data = await res.json();
-          setMessage(`Welcome back, ${data.username}! Your role is: ${data.role}`);
-          setStatus('success');
           setUserRole(data.role);
           setLoggedIn(true);
         } else {
-          setMessage('You are not logged in. Please log in to access your dashboard.');
-          setStatus('unauthenticated');
           setLoggedIn(false);
         }
       } catch (error) {
-        setMessage('Error checking authentication status. Please try again later.');
-        setStatus('error');
+        console.error('Error checking user auth:', error);
+        setLoggedIn(false);
       }
     };
     checkUserAuth();
