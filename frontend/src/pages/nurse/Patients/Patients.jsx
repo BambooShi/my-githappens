@@ -129,10 +129,6 @@ export default function NursePatients() {
 
   return (
     <Box>
-<<<<<<< HEAD
-      <Button mb="sm" color="blue" leftSection={<IconPlus size={16} />}>
-        Register New Patient
-=======
       <Modal
         opened={addModalOpen}
         onClose={handleCloseAddModal}
@@ -234,7 +230,6 @@ export default function NursePatients() {
 
       <Button mb="sm" color="blue" leftSection={<IconPlus size={16} />} onClick={handleOpenAddModal}>
         Add Patient
->>>>>>> 7a06cec533d15f29fb09e274955526c656ef5029
       </Button>
 
       <Paper withBorder radius="md">
