@@ -149,14 +149,11 @@ function App() {
                         <Route path="dashboard" element={<DoctorDashboard />} />
                         <Route path="patients" element={<DoctorPatients />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
-<<<<<<< HEAD
                         <Route path="daily-queue" element={<DoctorDailyQueue />} />
                         <Route path="sessions/:queueEntryId" element={<DoctorSession />} />
                         <Route path="archive" element={<DoctorArchive />} />
                         <Route path="archive-session/:queueEntryId" element={<DoctorArchiveSession />} />
-=======
                         <Route path="profile" element={<DoctorProfile />} />
->>>>>>> develop
                       </Route>
                     </Route>
                 </Routes>
