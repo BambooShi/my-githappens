@@ -8,6 +8,8 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 
+import styles from './PatientProfile.module.css';
+
 const INITIALPATIENT = {
     date_of_birth: '',
     first_name: '',
@@ -342,6 +344,11 @@ export default function PatientProfilePage() {
                                         value={patient.gender}
                                         onChange={(val) => handleSelectChange('gender', val)}
                                         disabled={!isCreateMode && !isEditing}
+                                        classNames={{
+                                            input: styles.selectGenderInput,
+                                            dropdown: styles.selectGenderDropdown,
+                                            option: styles.selectGenderOption,
+                                        }}
                                         required
                                     />
                                 </Group>
