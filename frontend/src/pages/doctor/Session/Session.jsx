@@ -14,7 +14,7 @@ import {
   Textarea,
   Title,
 } from '@mantine/core';
-import { IconCheck, IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconEdit, IconTrash } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   finalizeDoctorSessionRecord,
@@ -335,6 +335,11 @@ export default function DoctorSession() {
       const finalizeResponse = await finalizeDoctorSessionRecord(queueEntryId);
       setIsSessionFinalized(Boolean(finalizeResponse.data?.isFinalized));
       setSessionStatusMessage('Session finalized and marked ready for discharge.');
+      navigate('/doctor/daily-queue', {
+        state: {
+          dischargeSuccessMessage: 'Patient Discharged Successfully.',
+        },
+      });
     } catch (error) {
       setSessionError(error?.response?.data?.detail || 'Unable to finalize and discharge this session.');
     } finally {
@@ -830,7 +835,13 @@ export default function DoctorSession() {
             </Paper>
 
             <Group justify="flex-end">
-              <Button variant="default" size="md" loading={isSessionBusy} onClick={saveSessionRecord}>
+              <Button
+                color="blue"
+                size="md"
+                leftSection={<IconEdit size={16} />}
+                loading={isSessionBusy}
+                onClick={saveSessionRecord}
+              >
                 Save Session
               </Button>
               <Button

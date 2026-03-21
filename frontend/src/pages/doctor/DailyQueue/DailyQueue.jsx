@@ -36,7 +36,7 @@ import {
   IconClock,
   IconCheck,
 } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import StatusPill, { StatusPillWithIcon } from '../../../components/nurse/StatusPill.jsx';
 import { searchPatients } from '../../../services/patientService.js';
 import {
@@ -110,8 +110,14 @@ function TagEditor({ patientId, onAdd, onCancel }) {
 }
 
 export default function DailyQueue() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   // Use custom hook for all state management
   const state = useQueueState();
+  const [dischargeSuccessMessage, setDischargeSuccessMessage] = useState(
+    location.state?.dischargeSuccessMessage || ''
+  );
 
   // Memoize today's label
   const todayLabel = useMemo(
@@ -366,6 +372,12 @@ export default function DailyQueue() {
       });
   }, []);
 
+  useEffect(() => {
+    if (location.state?.dischargeSuccessMessage) {
+      setDischargeSuccessMessage(location.state.dischargeSuccessMessage);
+    }
+  }, [location.state]);
+
 
   // ===== PatientCard Component =====================================================
 
@@ -610,8 +622,6 @@ export default function DailyQueue() {
     );
   }
 
-  const navigate = useNavigate();
-
   return (
     <Stack gap="xl">
       {/* Header Section */}
@@ -621,6 +631,20 @@ export default function DailyQueue() {
             {todayLabel} • My Assigned Patients
           </Text>
         </Group>
+
+        {dischargeSuccessMessage ? (
+          <Alert
+            color="green"
+            variant="light"
+            icon={<IconCheck size={16} />}
+            title="Success"
+            withCloseButton
+            onClose={() => setDischargeSuccessMessage('')}
+            mb="md"
+          >
+            {dischargeSuccessMessage}
+          </Alert>
+        ) : null}
 
         <Group gap="lg">
           <Badge

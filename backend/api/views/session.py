@@ -2,12 +2,14 @@ from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.db.models import F
 from rest_framework import status
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..models import DailyQueueEntry, DoctorSessionRecord
+from ..models import DailyQueueEntry, DoctorSessionRecord, DoctorAvailability
 from ..serializers import DoctorSessionRecordSerializer
 
 
@@ -20,6 +22,71 @@ def _to_number_or_none(value, as_decimal=False):
         return int(value)
     except (ValueError, TypeError, InvalidOperation):
         return None
+
+
+class DoctorArchivedSessionPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 50
+
+
+class DoctorArchivedSessionListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role != 'doctor':
+            return Response({'detail': 'Only doctors can access this endpoint.'}, status=status.HTTP_403_FORBIDDEN)
+
+        queryset = (
+            DoctorSessionRecord.objects
+            .filter(
+                doctor=request.user,
+                is_finalized=True,
+                queue_entry__status='completed',
+            )
+            .select_related('queue_entry', 'patient')
+            .prefetch_related('queue_entry__tags')
+            .order_by('-queue_entry__service_ended_at', '-created_at')
+        )
+
+        paginator = DoctorArchivedSessionPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+
+        results = []
+        for record in page:
+            patient_name = (
+                f"{record.patient.first_name} {record.patient.last_name}".strip()
+                or record.patient.username
+            )
+            tags = [
+                {
+                    'id': tag.id,
+                    'label': tag.label,
+                    'description': tag.description,
+                    'color': tag.color,
+                }
+                for tag in record.queue_entry.tags.filter(is_active=True)
+            ]
+
+            results.append({
+                'sessionId': record.id,
+                'queueEntryId': record.queue_entry_id,
+                'patientUserId': record.patient_id,
+                'patientName': patient_name,
+                'checkInTime': record.queue_entry.check_in_time,
+                'dischargeDate': record.queue_entry.service_ended_at or record.finalized_at,
+                'reasonForVisit': record.queue_entry.chief_complaint,
+                'tags': tags,
+                'diagnosis': {
+                    'primaryDiagnosis': record.primary_diagnosis,
+                    'differentialDiagnosis': record.differential_diagnosis,
+                    'clinicalImpression': record.clinical_impression,
+                },
+                # Prescription persistence is not implemented yet.
+                'prescriptionSummary': 'Prescription data not yet archived.',
+            })
+
+        return paginator.get_paginated_response(results)
 
 
 class DoctorSessionRecordDetailView(APIView):
@@ -117,6 +184,8 @@ class DoctorSessionRecordFinalizeView(APIView):
 
     def post(self, request, queue_entry_id):
         queue_entry = get_object_or_404(DailyQueueEntry, id=queue_entry_id)
+        previous_status = queue_entry.status
+        assigned_doctor_id = queue_entry.assigned_doctor_id
 
         if request.user.role != 'doctor':
             return Response({'detail': 'Only doctors can access this endpoint.'}, status=status.HTTP_403_FORBIDDEN)
@@ -136,9 +205,17 @@ class DoctorSessionRecordFinalizeView(APIView):
         record.finalized_at = timezone.now()
         record.save(update_fields=['is_finalized', 'finalized_at', 'updated_at'])
 
-        queue_entry.status = 'ready_discharge'
+        queue_entry.status = 'completed'
         queue_entry.service_ended_at = timezone.now()
         queue_entry.save(update_fields=['status', 'service_ended_at', 'updated_at'])
+
+        # Reduce doctor load once when this queue entry is first completed.
+        if previous_status not in ['completed', 'cancelled'] and assigned_doctor_id:
+            DoctorAvailability.objects.filter(
+                doctor_id=assigned_doctor_id,
+                date=queue_entry.visit_date,
+                current_patients__gt=0,
+            ).update(current_patients=F('current_patients') - 1)
 
         serializer = DoctorSessionRecordSerializer(record)
         return Response(serializer.data)

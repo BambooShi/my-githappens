@@ -14,7 +14,11 @@ from .views import (
     PatientLookupByUsernameView,
 )
 from .patient import PatientProfileViewSet
-from .session import DoctorSessionRecordDetailView, DoctorSessionRecordFinalizeView
+from .session import (
+    DoctorSessionRecordDetailView,
+    DoctorSessionRecordFinalizeView,
+    DoctorArchivedSessionListView,
+)
 
 __all__ = [
     'RegisterView',
@@ -28,4 +32,5 @@ __all__ = [
     'NurseTodoTaskViewSet',
     'DoctorSessionRecordDetailView',
     'DoctorSessionRecordFinalizeView',
+    'DoctorArchivedSessionListView',
 ]

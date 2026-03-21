@@ -10,6 +10,7 @@ from .views import (
     PatientProfileViewSet,
     DailyQueueEntryViewSet,
     NurseTodoTaskViewSet,
+    DoctorArchivedSessionListView,
     DoctorSessionRecordDetailView,
     DoctorSessionRecordFinalizeView,
     PatientDirectoryEntryListCreateView,
@@ -54,6 +55,11 @@ urlpatterns = [
         'session-records/<int:queue_entry_id>/finalize/',
         DoctorSessionRecordFinalizeView.as_view(),
         name='doctor_session_record_finalize',
+    ),
+    path(
+        'doctor-patient-sessions/',
+        DoctorArchivedSessionListView.as_view(),
+        name='doctor_archived_sessions_list',
     ),
     
     # ViewSet routes (queue, patients, nurse tasks)

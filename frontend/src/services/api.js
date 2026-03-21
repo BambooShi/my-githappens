@@ -113,3 +113,11 @@ export const upsertDoctorSessionRecord = (queueEntryId, payload) =>
 export const finalizeDoctorSessionRecord = (queueEntryId) =>
   api.post(`/session-records/${queueEntryId}/finalize/`)
 
+export const getDoctorArchivedSessions = (page = 1, pageSize = 10) =>
+  api.get('/doctor-patient-sessions/', {
+    params: {
+      page,
+      page_size: pageSize,
+    },
+  })
+
