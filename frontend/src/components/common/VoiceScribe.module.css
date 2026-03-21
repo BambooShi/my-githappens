@@ -29,8 +29,6 @@
   justify-content: center;
   align-items: center;
   padding: 40px 20px;
-  background: linear-gradient(135deg, #f5f7fa 0%, #f9fafb 100%);
-  border-radius: 12px;
 }
 
 .circularRecordButton {
@@ -62,8 +60,6 @@
 }
 
 .recordingButtonContainer {
-  background: linear-gradient(135deg, #f5f7fa 0%, #f9fafb 100%);
-  border-radius: 12px;
   padding: 40px 20px;
   display: flex;
   align-items: center;
@@ -155,6 +151,60 @@
     opacity: 1;
     transform: translateY(-10px);
   }
+}
+
+/* Dark mode overrides */
+:global([data-mantine-color-scheme='dark']) .pageWrapper {
+  background: var(--mantine-color-gray-9);
+}
+
+:global([data-mantine-color-scheme='dark']) .assigningSection {
+  background: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .patientCard {
+  background: var(--mantine-color-gray-7);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .textareaContainer {
+  background: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .transcriptionTextarea,
+:global([data-mantine-color-scheme='dark']) .transcriptionTextarea textarea {
+  background: var(--mantine-color-gray-8);
+  color: var(--mantine-color-white);
+}
+
+/* Portal-rendered modal dark mode */
+.darkModalContent,
+.darkModalHeader,
+.darkModalTitle,
+.darkModalBody {
+  color: inherit;
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalContent {
+  background-color: var(--mantine-color-gray-9);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalHeader {
+  background-color: var(--mantine-color-gray-9);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalTitle {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(.mantine-Text-root),
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(label) {
+  color: var(--mantine-color-white);
 }
 
 /* Responsive adjustments */

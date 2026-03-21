@@ -17,7 +17,6 @@ import {
   Modal,
   Loader,
 } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
 import {
   IconEye,
   IconPlus,
@@ -447,6 +446,7 @@ export default function NurseDashboard() {
         title="Add New Task"
         centered
         trapFocus={false}
+        className={styles.todoForm}
       >
         <Stack gap="md">
           <ValidatedTextInput

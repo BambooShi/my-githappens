@@ -12,10 +12,12 @@ import TopBar from '../../components/layout/TopBar/TopBar.jsx';
 import LeftNavBar from '../../components/layout/LeftNavBar/LeftNavBar.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import PageContainer from '../../components/layout/PageContainer.jsx';
+import { useUserIdentity } from '../../hooks/useUserIdentity.js';
 import styles from './PatientLayout.module.css';
 
-export default function PatientLayout({ username = 'Patient Username', station = ''}) {
+export default function PatientLayout() {
   const { pathname } = useLocation();
+  const { displayName, subtitle } = useUserIdentity();
 
   const navItems = {
     main: [
@@ -54,7 +56,7 @@ export default function PatientLayout({ username = 'Patient Username', station =
             className={styles.header}
         >
             <Container size="responsive" px={0}>
-                <TopBar showSearch username={username} station={station}/>
+                <TopBar showSearch username={displayName} station={subtitle} />
             </Container>
         </AppShell.Header>
 
