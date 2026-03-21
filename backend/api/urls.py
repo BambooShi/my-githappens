@@ -10,6 +10,8 @@ from .views import (
     PatientProfileViewSet,
     DailyQueueEntryViewSet,
     NurseTodoTaskViewSet,
+    DoctorSessionRecordDetailView,
+    DoctorSessionRecordFinalizeView,
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
@@ -41,6 +43,18 @@ urlpatterns = [
     
     # User check
     path('me/', get_current_user, name='get_current_user'),
+
+    # Doctor session records (consultation + diagnosis)
+    path(
+        'session-records/<int:queue_entry_id>/',
+        DoctorSessionRecordDetailView.as_view(),
+        name='doctor_session_record_detail',
+    ),
+    path(
+        'session-records/<int:queue_entry_id>/finalize/',
+        DoctorSessionRecordFinalizeView.as_view(),
+        name='doctor_session_record_finalize',
+    ),
     
     # ViewSet routes (queue, patients, nurse tasks)
     path('', include(router.urls)),

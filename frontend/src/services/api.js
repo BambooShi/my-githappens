@@ -104,3 +104,12 @@ export const updatePatientDirectoryEntry = (id, payload) =>
 export const lookupPatientByUsername = (username) =>
   api.get(`/patients/lookup/${encodeURIComponent(username)}/`)
 
+export const getDoctorSessionRecord = (queueEntryId) =>
+  api.get(`/session-records/${queueEntryId}/`)
+
+export const upsertDoctorSessionRecord = (queueEntryId, payload) =>
+  api.put(`/session-records/${queueEntryId}/`, payload)
+
+export const finalizeDoctorSessionRecord = (queueEntryId) =>
+  api.post(`/session-records/${queueEntryId}/finalize/`)
+

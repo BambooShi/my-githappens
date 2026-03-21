@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActionIcon,
   Box,
@@ -14,8 +14,13 @@ import {
   Textarea,
   Title,
 } from '@mantine/core';
-import { IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconTrash } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  finalizeDoctorSessionRecord,
+  getDoctorSessionRecord,
+  upsertDoctorSessionRecord,
+} from '../../../services/api.js';
 import PatientProfilePage from '../../patient/Profile/PatientProfile.jsx';
 
 export default function DoctorSession() {
@@ -59,6 +64,10 @@ export default function DoctorSession() {
   };
 
   const [diagnoseForm, setDiagnoseForm] = useState(initialDiagnoseForm);
+  const [isSessionBusy, setIsSessionBusy] = useState(false);
+  const [isSessionFinalized, setIsSessionFinalized] = useState(false);
+  const [sessionError, setSessionError] = useState('');
+  const [sessionStatusMessage, setSessionStatusMessage] = useState('');
 
   const [vitalsErrors, setVitalsErrors] = useState({
     bloodPressureSystolic: '',
@@ -213,6 +222,124 @@ export default function DoctorSession() {
         prescriptions: nextPrescriptions,
       };
     });
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadSessionRecord = async () => {
+      if (!queueEntryId) {
+        return;
+      }
+
+      setIsSessionBusy(true);
+      setSessionError('');
+
+      try {
+        const response = await getDoctorSessionRecord(queueEntryId);
+        if (!isMounted) {
+          return;
+        }
+
+        const consultation = response.data?.consultation ?? {};
+        const diagnosis = response.data?.diagnosis ?? {};
+
+        setConsultationForm((prev) => ({
+          ...initialConsultationForm,
+          ...(prev ?? {}),
+          ...consultation,
+          vitals: {
+            ...initialConsultationForm.vitals,
+            ...((prev ?? {}).vitals ?? {}),
+            ...(consultation.vitals ?? {}),
+          },
+          physicalExam: {
+            ...initialConsultationForm.physicalExam,
+            ...((prev ?? {}).physicalExam ?? {}),
+            ...(consultation.physicalExam ?? {}),
+          },
+          capacity: {
+            ...initialConsultationForm.capacity,
+            ...((prev ?? {}).capacity ?? {}),
+            ...(consultation.capacity ?? {}),
+          },
+          additionalNotes: consultation.additionalNotes ?? ((prev ?? {}).additionalNotes ?? ''),
+        }));
+
+        setDiagnoseForm((prev) => ({
+          ...initialDiagnoseForm,
+          ...(prev ?? {}),
+          ...diagnosis,
+          prescriptions: (prev ?? {}).prescriptions ?? [],
+        }));
+
+        setIsSessionFinalized(Boolean(response.data?.isFinalized));
+      } catch (error) {
+        if (error?.response?.status !== 404 && isMounted) {
+          setSessionError('Failed to load saved session data.');
+        }
+      } finally {
+        if (isMounted) {
+          setIsSessionBusy(false);
+        }
+      }
+    };
+
+    loadSessionRecord();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [queueEntryId]);
+
+  const buildSessionPayload = () => ({
+    consultation: consultationForm,
+    diagnosis: {
+      primaryDiagnosis: diagnoseForm.primaryDiagnosis,
+      differentialDiagnosis: diagnoseForm.differentialDiagnosis,
+      clinicalImpression: diagnoseForm.clinicalImpression,
+    },
+  });
+
+  const saveSessionRecord = async () => {
+    if (!queueEntryId) {
+      return;
+    }
+
+    setIsSessionBusy(true);
+    setSessionError('');
+    setSessionStatusMessage('');
+
+    try {
+      const response = await upsertDoctorSessionRecord(queueEntryId, buildSessionPayload());
+      setIsSessionFinalized(Boolean(response.data?.isFinalized));
+      setSessionStatusMessage('Session saved successfully.');
+    } catch (error) {
+      setSessionError(error?.response?.data?.detail || 'Unable to save session.');
+    } finally {
+      setIsSessionBusy(false);
+    }
+  };
+
+  const finalizeAndDischarge = async () => {
+    if (!queueEntryId) {
+      return;
+    }
+
+    setIsSessionBusy(true);
+    setSessionError('');
+    setSessionStatusMessage('');
+
+    try {
+      await upsertDoctorSessionRecord(queueEntryId, buildSessionPayload());
+      const finalizeResponse = await finalizeDoctorSessionRecord(queueEntryId);
+      setIsSessionFinalized(Boolean(finalizeResponse.data?.isFinalized));
+      setSessionStatusMessage('Session finalized and marked ready for discharge.');
+    } catch (error) {
+      setSessionError(error?.response?.data?.detail || 'Unable to finalize and discharge this session.');
+    } finally {
+      setIsSessionBusy(false);
+    }
   };
 
   return (
@@ -573,6 +700,15 @@ export default function DoctorSession() {
             <Text size="sm" c="dimmed">
               Review the session summary below before discharging the patient.
             </Text>
+            {sessionError ? (
+              <Text c="red" size="sm">{sessionError}</Text>
+            ) : null}
+            {sessionStatusMessage ? (
+              <Text c="green" size="sm">{sessionStatusMessage}</Text>
+            ) : null}
+            {isSessionFinalized ? (
+              <Text c="green" size="sm" fw={500}>This session has been finalized.</Text>
+            ) : null}
 
             <Paper withBorder radius="md" p="md">
               <Stack gap="md">
@@ -694,7 +830,17 @@ export default function DoctorSession() {
             </Paper>
 
             <Group justify="flex-end">
-              <Button color="green" size="md">
+              <Button variant="default" size="md" loading={isSessionBusy} onClick={saveSessionRecord}>
+                Save Session
+              </Button>
+              <Button
+                color="green"
+                size="md"
+                leftSection={<IconCheck size={16} />}
+                loading={isSessionBusy}
+                disabled={isSessionFinalized}
+                onClick={finalizeAndDischarge}
+              >
                 Discharge Patient
               </Button>
             </Group>
