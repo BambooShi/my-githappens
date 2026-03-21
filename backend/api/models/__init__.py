@@ -7,7 +7,7 @@ Import examples:
 """
 
 from .user import CustomUser
-from .patient import PatientProfile, DailyQueueEntry, PatientTag
+from .patient import PatientProfile, DailyQueueEntry, PatientTag, DoctorSessionRecord
 from .nurse import NurseNote, NurseTodoTask
 from .assignment import AssignmentHistory
 from .doctor import DoctorAvailability
@@ -19,6 +19,7 @@ __all__ = [
     'PatientProfile',
     'DailyQueueEntry',
     'PatientTag',
+    'DoctorSessionRecord',
     'NurseNote',
     'NurseTodoTask',
     'DoctorProfile',
