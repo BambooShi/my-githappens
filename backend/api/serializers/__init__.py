@@ -15,15 +15,18 @@ from .staff import (
     DoctorProfileSerializer,
     NurseProfileSerializer,
 )
+from .doctor import (
+    DoctorAvailabilityReadSerializer,
+    DoctorAvailabilityWriteSerializer
+)
 from .nurse import (
     PatientTagSerializer,
-    DoctorAvailabilityReadSerializer,
     DailyQueueEntryCreateSerializer,
     DailyQueueEntryListSerializer,
     DailyQueueEntryAssignSerializer,
     DailyQueueEntryUpdateSerializer,
     AssignmentHistorySerializer,
-    NurseTodoTaskSerializer
+    NurseTodoTaskSerializer,
 )
 from .serializers import (
     RegisterSerializer,
@@ -44,6 +47,7 @@ __all__ = [
     'NurseTodoTaskSerializer',
     'PatientTagSerializer',
     'DoctorAvailabilityReadSerializer',
+    'DoctorAvailabilityWriteSerializer',
     'DailyQueueEntryCreateSerializer',
     'DailyQueueEntryListSerializer',
     'DailyQueueEntryAssignSerializer',
