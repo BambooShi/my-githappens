@@ -19,6 +19,7 @@ from .session import (
     DoctorSessionRecordFinalizeView,
     DoctorArchivedSessionListView,
 )
+from .staff import DoctorProfileViewSet, NurseProfileViewSet
 
 __all__ = [
     'RegisterView',
@@ -28,8 +29,10 @@ __all__ = [
     'PatientDirectoryEntryRetrieveUpdateView',
     'PatientLookupByUsernameView',
     'DailyQueueEntryViewSet',
-    'PatientProfileViewSet'
+    'PatientProfileViewSet',
     'NurseTodoTaskViewSet',
+    'DoctorProfileViewSet',
+    'NurseProfileViewSet',
     'DoctorSessionRecordDetailView',
     'DoctorSessionRecordFinalizeView',
     'DoctorArchivedSessionListView',

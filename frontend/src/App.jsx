@@ -31,6 +31,12 @@ import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 import ForgotPassword from './pages/authentication/ForgotPassword.jsx';
 import ResetPasswordConfirm from './pages/authentication/ResetPasswordConfirm.jsx';
+import SettingLayout from './layouts/SettingLayout/SettingLayout.jsx';
+import NurseProfile from './pages/nurse/Profile/NurseProfile.jsx';
+import DoctorProfile from './pages/doctor/Profile/DoctorProfile.jsx';
+import AccessibilitySettings from './pages/setting/Accessibility/AccessibilitySettings.jsx';
+import OCRSettings from './pages/setting/OCR/OCRSettings.jsx';
+import VoiceAudioSettings from './pages/setting/Voice/VoiceAudioSettings.jsx';
 
 function App() {
   const [role, setRole] = useState(null); 
@@ -93,11 +99,23 @@ function App() {
                 {/* <TopBar user={user} loggedIn={loginstatus}></TopBar> */}
 
                 <Routes>
+                    {/* Authentication routes */}
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
                     <Route path="/forgotpassword" element={<ForgotPassword />} />
                     <Route path="/reset-password/:uid/:token" element={<ResetPasswordConfirm />} />
+
+                    {/* Settings routes (accessible by all authenticated users) */}
+                    <Route element={<ProtectedRoute allowedRoles={['nurse', 'patient', 'doctor']} />}>
+                      <Route path="/setting" element={<SettingLayout />}>
+                        {/* Default redirect: /setting -> /setting/accessibility */}
+                        <Route index element={<Navigate to="accessibility" replace />} />
+                        <Route path="accessibility" element={<AccessibilitySettings />} />
+                        <Route path="ocr" element={<OCRSettings />} />
+                        <Route path="voice" element={<VoiceAudioSettings />} />
+                      </Route>
+                    </Route>
 
                     {/*  Only be accessible by Nurse role  */}
                     <Route element={<ProtectedRoute allowedRoles={['nurse']} />}>
@@ -107,6 +125,7 @@ function App() {
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
                         <Route path="patients" element={<NursePatients />} />
+                        <Route path="profile" element={<NurseProfile />} />
                       </Route>
                     </Route>
         
@@ -130,10 +149,14 @@ function App() {
                         <Route path="dashboard" element={<DoctorDashboard />} />
                         <Route path="patients" element={<DoctorPatients />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
+<<<<<<< HEAD
                         <Route path="daily-queue" element={<DoctorDailyQueue />} />
                         <Route path="sessions/:queueEntryId" element={<DoctorSession />} />
                         <Route path="archive" element={<DoctorArchive />} />
                         <Route path="archive-session/:queueEntryId" element={<DoctorArchiveSession />} />
+=======
+                        <Route path="profile" element={<DoctorProfile />} />
+>>>>>>> develop
                       </Route>
                     </Route>
                 </Routes>
