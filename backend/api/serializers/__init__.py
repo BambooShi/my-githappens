@@ -8,7 +8,8 @@ Import examples:
 
 from .patient import (
     PatientProfileSerializer,
-    PatientSearchSerializer
+    PatientSearchSerializer,
+    PatientVisitHistorySerializer,
 )
 from .staff import (
     DoctorProfileSerializer,
@@ -35,6 +36,7 @@ __all__ = [
     # Patient serializers
     'PatientProfileSerializer',
     'PatientSearchSerializer',
+    'PatientVisitHistorySerializer',
     # Staff profile serializers
     'DoctorProfileSerializer',
     'NurseProfileSerializer',

@@ -138,19 +138,10 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
                     <ActionIcon variant="subtle" onClick={toggleScheme} aria-label="Toggle color scheme">
                         {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
                     </ActionIcon>
-            {/* Logout button */}
-            <ActionIcon variant="subtle" onClick={handleLogoutClick} aria-label="Log out">
-                <IconLogout size={18} />
-            </ActionIcon>
-            <ActionIcon variant="subtle" aria-label="Notifications">
-                <IconBell size={18} />
-            </ActionIcon>
-            <ActionIcon variant="subtle" aria-label="Activity history">
-                <IconHistory size={18} />
-            </ActionIcon>
-            <ActionIcon variant="subtle" onClick={toggleScheme} aria-label="Toggle color scheme">
-                {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
-            </ActionIcon>
+                    {/* Logout button */}
+                    <ActionIcon variant="subtle" onClick={handleLogoutClick} aria-label="Log out">
+                        <IconLogout size={18} />
+                    </ActionIcon>
 
                     <Group gap="xs" wrap="nowrap">
                         {/* Name+Role block is visible from sm and up to keep it compact on mobile */}
