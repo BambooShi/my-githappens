@@ -350,6 +350,17 @@ export function VoiceScribe() {
       return <Text c="dimmed">No transcribed text yet...</Text>;
     }
 
+    // Helper function to handle line breaks in text
+    const renderTextWithLineBreaks = (text, keyPrefix) => {
+      const parts = text.split('\n');
+      return parts.map((part, idx) => (
+        <span key={`${keyPrefix}-${idx}`}>
+          {part}
+          {idx < parts.length - 1 && <br />}
+        </span>
+      ));
+    };
+
     const words = [];
     let lastIndex = 0;
 
@@ -362,11 +373,12 @@ export function VoiceScribe() {
       const wordEnd = match.index + match[0].length;
       const word = match[0];
 
-      // Add any text before this word
+      // Add any text before this word (with line break support)
       if (lastIndex < wordStart) {
+        const textBefore = transcribedText.slice(lastIndex, wordStart);
         words.push(
           <span key={`text-${lastIndex}`}>
-            {transcribedText.slice(lastIndex, wordStart)}
+            {renderTextWithLineBreaks(textBefore, `text-${lastIndex}`)}
           </span>
         );
       }
@@ -417,11 +429,12 @@ export function VoiceScribe() {
       lastIndex = wordEnd;
     }
 
-    // Add any remaining text
+    // Add any remaining text (with line break support)
     if (lastIndex < transcribedText.length) {
+      const textAfter = transcribedText.slice(lastIndex);
       words.push(
         <span key={`text-${lastIndex}`}>
-          {transcribedText.slice(lastIndex)}
+          {renderTextWithLineBreaks(textAfter, `text-${lastIndex}`)}
         </span>
       );
     }
@@ -554,7 +567,7 @@ export function VoiceScribe() {
               </Text>
             </Group>
             <Badge variant="light" color={isRecording ? "red" : "gray"}>
-              {isRecording ? "RECORDING..." : "LIVE TRANSCRIPTION"}
+              {isRecording ? "RECORDING..." : "TRANSCRIPTION"}
             </Badge>
           </Group>
 
@@ -591,9 +604,14 @@ export function VoiceScribe() {
             </Text>
 
             {loading && (
-              <Text c="dimmed" size="sm" ta="center">
-                Transcribing audio...
-              </Text>
+              <Box className={styles.transcribingContainer}>
+                <Text className={styles.transcribingText}>
+                  Transcribing
+                </Text>
+                <span className={styles.pulseDot}>.</span>
+                <span className={styles.pulseDot}>.</span>
+                <span className={styles.pulseDot}>.</span>
+              </Box>
             )}
 
             {!transcribedText && !isRecording && !loading && (
