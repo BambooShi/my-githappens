@@ -5,7 +5,6 @@ import './Login.css'; // Make sure to import the CSS file
 import { useNavigate } from 'react-router-dom';
 
 const Login = () => {
-    const [role, setRole] = useState('Patient'); // Default role
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const navigate = useNavigate();
@@ -63,20 +62,6 @@ const Login = () => {
                     <h2>Welcome Back</h2>
                     <p>Access your AI-powered medical hub</p>
                 </div>
-
-                {/* Role Toggle Switch */}
-                {/* <div className="role-switcher">
-                    {['Nurse', 'Doctor', 'Patient'].map((r) => (
-                        <button 
-                            key={r}
-                            type="button"
-                            className={`role-btn ${role === r ? 'active' : ''}`}
-                            onClick={() => setRole(r)}
-                        >
-                            {r}
-                        </button>
-                    ))}
-                </div> */}
 
                 <form onSubmit={handleLogin} className="auth-form">
                     <div className="input-group">
