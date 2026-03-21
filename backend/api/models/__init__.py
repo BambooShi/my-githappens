@@ -13,6 +13,7 @@ from .assignment import AssignmentHistory
 from .doctor import DoctorAvailability
 from .staff import DoctorProfile, NurseProfile
 from .models import PatientDirectoryEntry
+from .OCRdocs import ScannedDocument
 
 __all__ = [
     'CustomUser',

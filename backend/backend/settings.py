@@ -154,3 +154,6 @@ CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:
 # Email backend for development (prints emails to console)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 CORS_ALLOW_CREDENTIALS = True
+
+# Use file pattern that matches tests in api/tests/ and avoids api/tests.py name collision.
+TEST_DISCOVER_PATTERN = 'test_*.py'
