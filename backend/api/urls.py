@@ -12,6 +12,7 @@ from .views import (
     NurseProfileViewSet,
     DailyQueueEntryViewSet,
     NurseTodoTaskViewSet,
+    DoctorAvailabilityViewSet,
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
@@ -25,6 +26,7 @@ router.register(r'doctor/profile', DoctorProfileViewSet, basename='doctor-profil
 router.register(r'nurse/profile', NurseProfileViewSet, basename='nurse-profile')
 router.register(r'queue', DailyQueueEntryViewSet, basename='queue')
 router.register(r'nurse/todos', NurseTodoTaskViewSet, basename='nurse-todos')
+router.register(r'doctor/availability', DoctorAvailabilityViewSet, basename='doctor-availability')
 
 urlpatterns = [
     # Auth endpoints

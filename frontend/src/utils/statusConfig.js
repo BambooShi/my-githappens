@@ -36,6 +36,7 @@ import {
   IconFlask,
   IconDoorExit,
   IconX,
+  IconCoffee,
 } from '@tabler/icons-react';
 
 /**
@@ -140,31 +141,6 @@ export const PRIORITY_CONFIG = {
 };
 
 /**
- * Intake/Transcription Status Configuration
- * Maps intake record statuses to visual properties
- */
-export const INTAKE_STATUS_CONFIG = {
-  success: {
-    label: 'Success',
-    color: 'green',
-    icon: IconCheck,
-    severity: 0,
-  },
-  review: {
-    label: 'Needs Review',
-    color: 'yellow',
-    icon: IconAlertCircle,
-    severity: 2,
-  },
-  transcribing: {
-    label: 'Transcribing',
-    color: 'orange',
-    icon: IconClock,
-    severity: 1,
-  },
-};
-
-/**
  * Availability Status Configuration
  * Maps doctor/resource availability to visual properties
  */
@@ -175,17 +151,23 @@ export const AVAILABILITY_CONFIG = {
     icon: IconCheck,
     severity: 0,
   },
+  on_break: {
+    label: 'On Break',
+    color: 'orange',
+    icon: IconCoffee,
+    severity: 1,
+  },
   busy: {
     label: 'Busy',
-    color: 'orange',
+    color: 'red',
     icon: IconClock,
-    severity: 1,
+    severity: 2,
   },
   offline: {
     label: 'Offline',
     color: 'gray',
-    icon: IconX,
-    severity: 2,
+    icon: IconDoorExit,
+    severity: 3,
   },
 };
 
@@ -196,7 +178,6 @@ export const AVAILABILITY_CONFIG = {
 export const STATUS_CONFIG_REGISTRY = {
   queue: QUEUE_STATUS_CONFIG,
   priority: PRIORITY_CONFIG,
-  intake: INTAKE_STATUS_CONFIG,
   availability: AVAILABILITY_CONFIG,
 };
 

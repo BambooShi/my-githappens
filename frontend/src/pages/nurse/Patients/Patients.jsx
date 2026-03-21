@@ -12,7 +12,9 @@ import {
   Divider,
 } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
-import { getPatientProfiles } from '../../../services/api.js';
+import {
+  getPatientProfiles,
+} from '../../../services/api.js';
 import styles from './Patients.module.css';
 
 const COLORS = ['blue', 'violet', 'red'];

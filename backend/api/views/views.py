@@ -156,6 +156,9 @@ def transcribe(request):
     except Exception as e:
         logger.error(f"Transcription error: {str(e)}", exc_info=True)
         return Response({'error': str(e)}, status=400)
+
+
+
 class PasswordResetConfirmView(APIView):
     def post(self, request, uidb64, token):
         try:

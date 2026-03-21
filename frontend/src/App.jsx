@@ -12,17 +12,23 @@ import { Notifications } from '@mantine/notifications';
 import TopBar from './components/layout/TopBar/TopBar.jsx'
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 import { Home } from './pages/Home'
+// Patient pages
 import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
 import PatientProfile from './pages/patient/Profile/PatientProfile.jsx';
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
+// Nurse pages
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import NursePatients from './pages/nurse/Patients/Patients.jsx';
+import NurseVoiceScribePage from './pages/nurse/VoiceScribe.jsx';
+// Doctor pages
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 import VoiceScribePage from './pages/doctor/VoiceScribe.jsx';
 import DoctorPatients from './pages/doctor/Patients/Patients.jsx';
+import DoctorAvailability from './pages/doctor/Availability/DoctorAvailability.jsx';
+// Authentication pages
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 import ForgotPassword from './pages/authentication/ForgotPassword.jsx';
@@ -121,6 +127,7 @@ function App() {
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
                         <Route path="patients" element={<NursePatients />} />
+                        <Route path="scribe-hub" element={<NurseVoiceScribePage />} />
                         <Route path="profile" element={<NurseProfile />} />
                       </Route>
                     </Route>
@@ -143,6 +150,7 @@ function App() {
                       <Route path="/doctor" element={<DoctorLayout />}>
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<DoctorDashboard />} />
+                        <Route path="availability" element={<DoctorAvailability />} />
                         <Route path="patients" element={<DoctorPatients />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
                         <Route path="profile" element={<DoctorProfile />} />

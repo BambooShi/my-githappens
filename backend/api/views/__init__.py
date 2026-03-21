@@ -5,6 +5,7 @@ Exports all ViewSets and views for easier imports.
 
 from .views import RegisterView
 from .nurse import DailyQueueEntryViewSet, NurseTodoTaskViewSet
+from .doctor import DoctorAvailabilityViewSet
 from .views import (
     RegisterView,
     get_current_user,
@@ -26,6 +27,7 @@ __all__ = [
     'DailyQueueEntryViewSet',
     'PatientProfileViewSet',
     'NurseTodoTaskViewSet',
+    'DoctorAvailabilityViewSet',
     'DoctorProfileViewSet',
     'NurseProfileViewSet',
 ]

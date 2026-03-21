@@ -7,6 +7,7 @@ import {
   IconUsers,
   IconMicrophone2,
   IconArchive,
+  IconChartCandle
 } from '@tabler/icons-react';
 
 import TopBar from '../../components/layout/TopBar/TopBar.jsx';
@@ -24,6 +25,7 @@ export default function DoctorLayout() {
     main: [
       { to: '/doctor/dashboard', label: 'Dashboard', icon: IconLayoutDashboard },
       { to: '/doctor/daily-queue', label: 'Daily Queue', icon: IconCalendarStats },
+      { to: '/doctor/availability', label: 'Availability', icon: IconChartCandle },
       { to: '/doctor/patients', label: 'Patients', icon: IconUsers },
       { to: '/doctor/voice-scribe', label: 'Voice Scribe', icon: IconMicrophone2 },
       { to: '/doctor/archive', label: 'Archive', icon: IconArchive },
@@ -33,6 +35,7 @@ export default function DoctorLayout() {
   const pageTitle = (() => {
     if (pathname.includes('/doctor/dashboard')) return 'Doctor Dashboard';
     if (pathname.includes('/doctor/daily-queue')) return 'Daily Queue';
+    if (pathname.includes('/doctor/availability')) return 'Availability';
     if (pathname.includes('/doctor/patients')) return 'Patients';
     if (pathname.includes('/doctor/voice-scribe')) return 'Voice Scribe';
     if (pathname.includes('/doctor/archive')) return 'Archive';
