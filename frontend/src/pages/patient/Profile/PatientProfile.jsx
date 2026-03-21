@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Cookies from 'js-cookie';
+import { searchPatients } from '../../../services/patientService.js';
 import { 
     Stack, Title, Text, TextInput, Textarea, 
     Button, Select, Loader, Alert, Container, Paper, Group
@@ -22,6 +23,16 @@ const INITIALPATIENT = {
     emergency_contact_phone: '',
     allergies: 'None'
 };
+
+const splitName = (fullName = '') => {
+    const parts = fullName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return { first_name: '', last_name: '' };
+    if (parts.length === 1) return { first_name: parts[0], last_name: '' };
+    return {
+        first_name: parts[0],
+        last_name: parts.slice(1).join(' '),
+    };
+};
 import {getUserLoginStatus} from '../../../services/api';
 import { getPatientProfile, createPatient, updatePatient, getPatientIdByUsername } from '../../../services/patientService';
 
@@ -32,6 +43,8 @@ export default function PatientProfilePage() {
     const { doc_patient_id } = useParams();
 
     const [patient_username, setPatientUsername] = useState(''); // for nurse to input which patient's profile to view/edit
+    const [patientSearchResults, setPatientSearchResults] = useState([]);
+    const [searchingPatient, setSearchingPatient] = useState(false);
     
     const [userId, setUserId] = useState(null);
     const userRole = Cookies.get('userRole'); // Get user role from cookies
@@ -41,6 +54,24 @@ export default function PatientProfilePage() {
     const [error, setError] = useState(null);
     const [isCreateMode, setIsCreateMode] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+
+    const extractList = (payload) => {
+        if (Array.isArray(payload)) return payload;
+        if (Array.isArray(payload?.results)) return payload.results;
+        return [];
+    };
+
+    const mapPatientSearchResult = (result) => ({
+        id: result.id,
+        user: result.user,
+        name: result.patient_name || `${result.first_name || ''} ${result.last_name || ''}`.trim() || 'Unknown Patient',
+        username: result.patient_username || result.username || '',
+        mrn: result.medical_record_number || 'No MRN',
+        age: result.age,
+        firstName: result.first_name || '',
+        lastName: result.last_name || '',
+        hasProfile: typeof result.has_profile === 'boolean' ? result.has_profile : true,
+    });
 
     const fetchInitialData = async () => {
             try {
@@ -77,7 +108,7 @@ export default function PatientProfilePage() {
             // only reset editing if requested
             if (shouldResetEditMode) setIsEditing(false);
         } catch (err) {
-            if (!patient.medical_record_number) { // a cheeky way to check if patient data is empty, since 404 could mean either user doesn't exist or patient profile doesn't exist
+            if (!patient.medical_record_number) {
                 setIsCreateMode(true);
             }
             if (err.response && err.response.status === 404 && userRole === 'patient') {
@@ -101,23 +132,57 @@ export default function PatientProfilePage() {
         }
     };
 
-    // Nurse helper to find patient ID by username
-    const handleSearchPatient = async () => {
-        if (!patient_username) return;
+    // Find patients by username or MRN for nurse searching patients to view/edit
+    const handleSearchPatient = async (query) => {
+        setPatientUsername(query);
+        setError(null);
+
+        if (!query || query.trim().length < 1) {
+            setPatientSearchResults([]);
+            return;
+        }
+
+        setSearchingPatient(true);
+        try {
+            const response = await searchPatients(query.trim());
+            const results = extractList(response.data).map(mapPatientSearchResult);
+            setPatientSearchResults(results);
+        } catch (err) {
+            setPatientSearchResults([]);
+            setError('Failed to search patients. Please try again.');
+        } finally {
+            setSearchingPatient(false);
+        }
+    };
+
+    const handleSelectPatient = async (selectedPatient) => {
         setLoading(true);
         setError(null);
-        try {
-            // Updated to correct query param syntax: ?username=...
-            const res = await getPatientIdByUsername(patient_username);
+        setPatientSearchResults([]);
+        setPatientUsername(selectedPatient.username || selectedPatient.name || '');
 
-            console.log("Lookup response:", res); // Debugging
-            const foundId = res.data.patient_id;
-            setPatient({ ...INITIALPATIENT, first_name: res.data.first_name, last_name: res.data.last_name });
-            setUserId(foundId);
-            console.log("Found patient ID:", foundId); // Debugging
-            await fetchProfile(foundId);
+        try {
+            const selectedUserId = selectedPatient.user || selectedPatient.id;
+            setUserId(selectedUserId);
+
+            if (selectedPatient.hasProfile === false) {
+                const fallbackName = splitName(selectedPatient.name);
+                setPatient({
+                    ...INITIALPATIENT,
+                    first_name: selectedPatient.firstName || fallbackName.first_name,
+                    last_name: selectedPatient.lastName || fallbackName.last_name,
+                    medical_record_number: '',
+                });
+                setIsCreateMode(true);
+                setIsEditing(false);
+                setError('Patient profile does not yet exist. You can create a new profile for this user.');
+                setLoading(false);
+                return;
+            }
+
+            await fetchProfile(selectedUserId);
         } catch (err) {
-            if (!patient.medical_record_number) { // if no patient data, it means search failed / patient profile doesn't exist
+            if (err.response && err.response.status === 404) {
                 setError("Patient profile does not yet exist. You can create a new profile for this user.");
                 setIsCreateMode(true);
             } else {
@@ -171,7 +236,7 @@ export default function PatientProfilePage() {
         <Container size="sm" py="xl">
             <Paper shadow="xs" p="xl" withBorder>
                 <Stack spacing="md">
-                    <Title order={1}>
+                    <Title order={1} align="center">
                         {isCreateMode ? "Create Patient Profile" : (userRole === 'nurse' || userRole === 'doctor' ? "Patient Profile" : "Your Medical Profile")}
                     </Title>
 
@@ -192,18 +257,41 @@ export default function PatientProfilePage() {
 
                     {/* Nurse Search Bar */}
                     {userRole === 'nurse' && !userId && (
-                        <Paper withBorder p="md" mb="md" className={styles.patientProfile}>
-                            <Text weight={500} mb="xs">Step 1: Locate Patient Account</Text>
-                            <Group align="flex-end">
+                        <Paper withBorder p="md" mb="md" bg="gray.0">
+                            <Text weight={500} mb="xs" align="center">Step 1: Locate Patient Account</Text>
+                            <Stack gap="xs">
                                 <TextInput 
-                                    label="Enter Patient Username" 
-                                    placeholder="e.g. jdoe123" 
+                                    label="Enter Patient Username, Fullname, or MRN" 
+                                    placeholder="e.g. John Doe or MRN12345" 
                                     value={patient_username}
-                                    onChange={(e) => setPatientUsername(e.target.value)}
+                                    onChange={(e) => handleSearchPatient(e.currentTarget.value)}
                                     style={{ flex: 1 }}
+                                    rightSection={searchingPatient ? <Loader size="xs" /> : null}
                                 />
-                                <Button onClick={handleSearchPatient}>Find Patient</Button>
-                            </Group>
+                                {patientSearchResults.length > 0 && (
+                                    <Stack gap="xs">
+                                        {patientSearchResults.map((result) => (
+                                            <Paper
+                                                key={`${result.id}-${result.username}`}
+                                                p="sm"
+                                                radius="md"
+                                                withBorder
+                                                style={{ cursor: 'pointer' }}
+                                                onClick={() => handleSelectPatient(result)}
+                                            >
+                                                <Group justify="space-between">
+                                                    <Stack gap={0}>
+                                                        <Text fw={600} size="sm">{result.name}</Text>
+                                                        <Text size="xs" c="dimmed">
+                                                            {result.username || 'unknown'} • {result.mrn || 'No MRN'}
+                                                        </Text>
+                                                    </Stack>
+                                                </Group>
+                                            </Paper>
+                                        ))}
+                                    </Stack>
+                                )}
+                            </Stack>
                         </Paper>
                     )}
 
@@ -335,7 +423,18 @@ export default function PatientProfilePage() {
                                                 }} 
                                                 variant="light">Edit Profile</Button>
                                             {userRole === 'nurse' && (
-                                                <Button type="button" variant="outline" color="red" onClick={() => {setUserId(null); setPatientUsername('');}}>Switch Patient</Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    color="red"
+                                                    onClick={() => {
+                                                        setUserId(null);
+                                                        setPatientUsername('');
+                                                        setPatientSearchResults([]);
+                                                    }}
+                                                >
+                                                    Switch Patient
+                                                </Button>
                                             )}
                                         </Group>
                                     )}
