@@ -368,7 +368,7 @@ export default function PatientDashboard() {
     },
   ];
 
-  const pastAppointments = historyVisits.map((visit) => ({
+  const pastAppointments = historyVisits.slice(0, 3).map((visit) => ({
     title: visit.chief_complaint || 'Visit',
     date: formatVisitDate(visit.visit_date),
     doctor: visit.assigned_doctor_name || 'Not assigned',
