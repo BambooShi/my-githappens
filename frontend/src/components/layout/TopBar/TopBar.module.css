@@ -54,6 +54,17 @@
   overflow: hidden;
 }
 
+.profileMenuDropdown {
+  padding: 8px;
+}
+
+.profileMenuHeader {
+  padding: 4px 4px 2px;
+}
+
+.shiftToggleRow {
+  padding: 2px 4px;
+}
 /* Dark mode modal styling */
 :global([data-mantine-color-scheme='dark']) .darkModalContent {
   background: var(--mantine-color-dark-6);

@@ -19,7 +19,6 @@ import {
   Loader,
   Center,
   Tooltip,
-  Alert,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -148,7 +147,15 @@ export default function DailyQueue() {
           };
         })
       );
-    } catch {
+    } catch (error) {
+      notifications.show({
+        title: 'Error Loading Doctors',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to load doctors. Please refresh.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
       state.setDoctors([]);
     }
   };
@@ -200,9 +207,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Error Loading Queue',
         message: error?.response?.data?.detail ||
-          error?.response?.data?.error ||
-          error?.message ||
-          'Failed to load queue data. Please refresh.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to load queue data. Please refresh.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -231,7 +237,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Search Failed',
         message: error?.response?.data?.detail ||
-          'Failed to search patients. Please try again.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to search patients. Please try again.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -246,7 +253,7 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Validation Error',
         message: 'Please select a patient and enter a chief complaint.',
-        color: 'orange',
+        color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
       return;
@@ -266,8 +273,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Check-In Failed',
         message: error?.response?.data?.detail ||
-          error?.response?.data?.patient?.[0] ||
-          'Failed to check in patient.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to check in patient.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -286,9 +293,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Assignment Failed',
-        message: error?.response?.data?.assigned_doctor?.[0] ||
-          error?.response?.data?.detail ||
-          'Failed to assign doctor.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to assign doctor.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -307,9 +314,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Priority Update Failed',
-        message: error?.response?.data?.priority?.[0] ||
-          error?.response?.data?.detail ||
-          'Failed to update priority.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to update priority.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -331,8 +338,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Failed to Add Tag',
         message: error?.response?.data?.detail ||
-          error?.response?.data?.label?.[0] ||
-          'Failed to add tag.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to add tag.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -349,7 +356,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Failed to Remove Tag',
-        message: error?.response?.data?.detail || 'Failed to remove tag.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to remove tag.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -381,9 +390,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Status Update Failed',
-        message: error?.response?.data?.status?.[0] ||
-          error?.response?.data?.detail ||
-          'Failed to update patient status.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to update patient status.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
