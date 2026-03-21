@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Paper,
   Text,
@@ -36,7 +36,7 @@ import {
   IconClock,
   IconCheck,
 } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import StatusPill, { StatusPillWithIcon } from '../../../components/nurse/StatusPill.jsx';
 import { searchPatients } from '../../../services/patientService.js';
 import {
@@ -83,7 +83,7 @@ function TagEditor({ patientId, onAdd, onCancel }) {
   };
 
   return (
-    <Stack gap="xs" p="sm" radius="md" bg="gray.0">
+    <Stack gap="xs" p="sm" radius="md" className={styles.tagEditorPanel}>
       <TextInput
         placeholder="Tag name (e.g., Diabetic)"
         value={tagName}
@@ -114,6 +114,10 @@ function TagEditor({ patientId, onAdd, onCancel }) {
 export default function DailyQueue() {
   // Use custom hook for all state management
   const state = useQueueState();
+  const location = useLocation();  // reads state passed via navigation, e.g. { state: { focusQueueEntryId: 123 } }
+  const pendingFocusQueueIdRef = useRef(
+    location?.state?.focusQueueEntryId ? Number(location.state.focusQueueEntryId) : null
+  );  // use ref helps store the pending focus queue ID without causing re-renders when it changes
 
   // Memoize today's label
   const todayLabel = useMemo(
@@ -175,6 +179,19 @@ export default function DailyQueue() {
         .filter(Boolean); // Remove any null entries from failed transformations
 
       state.setPatients(transformedPatients);
+
+      // After loading patients, if there's a pending focus queue ID (e.g., from navigation), scroll to that patient card
+      if (pendingFocusQueueIdRef.current) {
+        const queueId = pendingFocusQueueIdRef.current;
+        setTimeout(() => {
+          const focusedCard = document.getElementById(`queue-entry-${queueId}`);
+          if (focusedCard) {
+            focusedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 150);
+        // Clear the pending focus ID after attempting to scroll, so it doesn't interfere with future loads
+        pendingFocusQueueIdRef.current = null;
+      }
 
       // Load doctors for the first patient
       const seedEntryId = queueEntries[0]?.id;
@@ -381,6 +398,12 @@ export default function DailyQueue() {
     loadQueueData();
   }, []);
 
+  useEffect(() => {
+    if (location?.state?.focusQueueEntryId) {
+      pendingFocusQueueIdRef.current = Number(location.state.focusQueueEntryId);
+    }
+  }, [location?.state?.focusQueueEntryId]);
+
 
   // ===== PatientCard Component =====================================================
 
@@ -388,7 +411,13 @@ export default function DailyQueue() {
     const assignedDoctor = state.doctors.find((doctor) => doctor.value === patient.assignedDoctor);
 
     return (
-      <Paper p="lg" withBorder radius="lg" className={styles.patientCard}>
+      <Paper
+        id={`queue-entry-${patient.id}`}
+        p="lg"
+        withBorder
+        radius="lg"
+        className={styles.patientCard}
+      >
         {/* Card header with patient name, status, and priority */}
         <Group justify="space-between" mb="md">
           <Group gap="md" wrap="nowrap">
@@ -476,7 +505,7 @@ export default function DailyQueue() {
                               onClick={() => handleRemoveTag(patient.id, tag.id)}
                               loading={state.isBusy(`removeTag-${patient.id}`)}
                             >
-                              <IconX size={10} color="black" />
+                              <IconX size={10} className={styles.tagCloseIcon} />
                             </ActionIcon>
                           }
                         >
@@ -514,6 +543,11 @@ export default function DailyQueue() {
                   size="sm"
                   radius="md"
                   disabled={state.isBusy(`priority-${patient.id}`)}
+                  classNames={{
+                    input: styles.darkQueueSelectInput,
+                    dropdown: styles.darkQueueSelectDropdown,
+                    option: styles.darkQueueSelectOption,
+                  }}
                 />
               </Box>
 
@@ -524,7 +558,7 @@ export default function DailyQueue() {
                 </Text>
                 {patient.assignedDoctor ? (
                   <Stack gap="xs">
-                    <Paper p="xs" bg="blue.0" radius="md" withBorder>
+                    <Paper p="xs" radius="md" withBorder className={styles.assignedDoctorBox}>
                       <Group justify="space-between">
                         <Group gap="xs" wrap="nowrap">
                           <Group gap={4}>
@@ -568,6 +602,11 @@ export default function DailyQueue() {
                     size="sm"
                     radius="md"
                     disabled={state.isBusy(`assign-${patient.id}`)}
+                    classNames={{
+                      input: styles.darkQueueSelectInput,
+                      dropdown: styles.darkQueueSelectDropdown,
+                      option: styles.darkQueueSelectOption,
+                    }}
                   />
                 )}
               </Box>
@@ -632,7 +671,7 @@ export default function DailyQueue() {
 
               {/* Check In Time */}
               {patient.checkInTime && (
-                <Box p="xs" bg="gray.2" radius="md">
+                <Box p="xs" radius="md" className={styles.checkInTimeBox}>
                   <Group gap={4}>
                     <IconClock size={14} />
                     <Text size="xs" fw={600}>
@@ -656,13 +695,19 @@ export default function DailyQueue() {
   }
 
   return (
-    <Stack gap="xl">
+    <Stack gap="xl" className={styles.queueRoot}>
       {/* Modal: Check In Patient */}
       <Modal
         opened={state.openCheckInModal}
         onClose={() => state.resetCheckInModal()}
         title="Check In Patient"
         size="lg"
+        classNames={{
+          content: styles.darkModalContent,
+          header: styles.darkModalHeader,
+          title: styles.darkModalTitle,
+          body: styles.darkModalBody,
+        }}
       >
         <Stack gap="md">
           {!state.selectedPatient ? (
@@ -729,7 +774,7 @@ export default function DailyQueue() {
           ) : (
             <>
               {/* Selected Patient */}
-              <Paper p="sm" bg="blue.0" radius="md" withBorder>
+              <Paper p="sm" radius="md" withBorder className={styles.selectedPatientBox}>
                 <Group justify="space-between" align="center">
                   <Stack gap={0}>
                     <Text fw={700}>{state.selectedPatient.name}</Text>
@@ -778,6 +823,11 @@ export default function DailyQueue() {
                       state.setCheckInForm({ ...state.checkInForm, priority: value || 'medium' })
                     }
                     size="sm"
+                    classNames={{
+                      input: styles.darkModalSelectInput,
+                      dropdown: styles.darkModalSelectDropdown,
+                      option: styles.darkModalSelectOption,
+                    }}
                   />
                 </Box>
 

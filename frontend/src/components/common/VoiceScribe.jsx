@@ -196,6 +196,12 @@ export function VoiceScribe() {
           onClose={() => setShowDiscardConfirm(false)}
           title="Discard Transcription?"
           centered
+          classNames={{
+            content: styles.darkModalContent,
+            header: styles.darkModalHeader,
+            title: styles.darkModalTitle,
+            body: styles.darkModalBody,
+          }}
         >
           <Stack gap="lg">
             <Text>
@@ -223,6 +229,12 @@ export function VoiceScribe() {
           onClose={() => setShowRecordingConfirm(false)}
           title="Start New Recording?"
           centered
+          classNames={{
+            content: styles.darkModalContent,
+            header: styles.darkModalHeader,
+            title: styles.darkModalTitle,
+            body: styles.darkModalBody,
+          }}
         >
           <Stack gap="lg">
             <Text>

@@ -5,26 +5,29 @@ import {
     Stack, Title, Text, TextInput, Textarea, 
     Button, Select, Loader, Alert, Container, Paper, Group
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 
+import styles from './PatientProfile.module.css';
+
+const INITIALPATIENT = {
+    date_of_birth: '',
+    first_name: '',
+    last_name: '',
+    weight_kg: '',
+    height_cm: '',
+    gender: '',
+    address: '',
+    phone_number: '',
+    emergency_contact_name: '',
+    emergency_contact_phone: '',
+    allergies: 'None'
+};
 import {getUserLoginStatus} from '../../../services/api';
 import { getPatientProfile, createPatient, updatePatient, getPatientIdByUsername } from '../../../services/patientService';
 
 export default function PatientProfilePage() {
     // Data State
-    const [patient, setPatient] = useState({
-        date_of_birth: '',
-        first_name: '',
-        last_name: '',
-        weight_kg: '',
-        height_cm: '',
-        gender: '',
-        address: '',
-        phone_number: '',
-        emergency_contact_name: '',
-        emergency_contact_phone: '',
-        allergies: 'None',
-        past_medical_history: '',
-    });
+    const [patient, setPatient] = useState(INITIALPATIENT);
 
     const { doc_patient_id } = useParams();
 
@@ -74,13 +77,22 @@ export default function PatientProfilePage() {
             // only reset editing if requested
             if (shouldResetEditMode) setIsEditing(false);
         } catch (err) {
-            if (err.response && err.response.status === 404) {
+            if (!patient.medical_record_number) { // a cheeky way to check if patient data is empty, since 404 could mean either user doesn't exist or patient profile doesn't exist
+                setIsCreateMode(true);
+            }
+            if (err.response && err.response.status === 404 && userRole === 'patient') {
                 // new patient profile -- read from user object
                 const userRes = await getUserLoginStatus();
 
-                setIsCreateMode(true);
                 // Reset form for creation but keep names if available
-                setPatient(prev => ({ ...prev, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' }));
+                setPatient({ ...INITIALPATIENT, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' });
+            } else if (err.response && err.response.status === 404 && (userRole === 'nurse' || userRole === 'doctor')) {
+                // read the patient first name and last name from the user object
+                const patientRes = await axios.get(`${import.meta.env.VITE_API_URL}/users/${id}/`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                setPatient({ ...INITIALPATIENT, first_name: patientRes.data.first_name, last_name: patientRes.data.last_name });
+                console.log("Patient profile not found, but user exists. Switching to create mode with pre-filled name.");
             } else {
                 throw err;
             }
@@ -100,12 +112,17 @@ export default function PatientProfilePage() {
 
             console.log("Lookup response:", res); // Debugging
             const foundId = res.data.patient_id;
-            setPatient(prev => ({ ...prev, first_name: res.data.first_name, last_name: res.data.last_name }));
+            setPatient({ ...INITIALPATIENT, first_name: res.data.first_name, last_name: res.data.last_name });
             setUserId(foundId);
             console.log("Found patient ID:", foundId); // Debugging
             await fetchProfile(foundId);
         } catch (err) {
-            setError("Patient user not found. Ensure the username is correct and registered.");
+            if (!patient.medical_record_number) { // if no patient data, it means search failed / patient profile doesn't exist
+                setError("Patient profile does not yet exist. You can create a new profile for this user.");
+                setIsCreateMode(true);
+            } else {
+                setError("Patient user not found. Ensure the username is correct and registered.");
+            }
             setLoading(false);
         }
     };
@@ -134,7 +151,11 @@ export default function PatientProfilePage() {
                 await updatePatient(userId, patient);
                 setIsEditing(false);
             }
-            alert("Profile saved successfully!");
+            notifications.show({
+                title: 'Saved successfully!',
+                message: 'Profile saved successfully!.'
+            });
+            setError(null); // Clear any previous errors
             // Refresh data to show auto-generated MRN
             await fetchProfile(userId, token);
         } catch (err) {
@@ -154,11 +175,24 @@ export default function PatientProfilePage() {
                         {isCreateMode ? "Create Patient Profile" : (userRole === 'nurse' || userRole === 'doctor' ? "Patient Profile" : "Your Medical Profile")}
                     </Title>
 
-                    {error && <Alert color="red" title="Error" withCloseButton onClose={() => setError(null)}>{error}</Alert>}
+                    {error && (
+                        <Alert 
+                            color="red" 
+                            title="Error" 
+                            withCloseButton 
+                            onClose={() => setError(null)}
+                            onMount={() => {
+                                const timer = setTimeout(() => setError(null), 5000);
+                                return () => clearTimeout(timer);
+                            }}
+                        >
+                            {error}
+                        </Alert>
+                    )}
 
                     {/* Nurse Search Bar */}
                     {userRole === 'nurse' && !userId && (
-                        <Paper withBorder p="md" mb="md" bg="gray.0">
+                        <Paper withBorder p="md" mb="md" className={styles.patientProfile}>
                             <Text weight={500} mb="xs">Step 1: Locate Patient Account</Text>
                             <Group align="flex-end">
                                 <TextInput 
@@ -179,7 +213,7 @@ export default function PatientProfilePage() {
                                 <Text weight={700} size="lg" mt="md">Identification</Text>
                                 <TextInput
                                     label="Medical Record Number (MRN)"
-                                    value={patient.medical_record_number || 'Auto-generated on save'}
+                                    value={patient.medical_record_number || 'Auto-generated on create'}
                                     readOnly
                                     variant="filled"
                                 />
@@ -212,6 +246,7 @@ export default function PatientProfilePage() {
                                         value={patient.date_of_birth || ''}
                                         onChange={handleChange}
                                         readOnly={!isCreateMode && !isEditing}
+                                        max={new Date().toISOString().split('T')[0]}
                                         required
                                     />
                                     <Select
@@ -221,6 +256,11 @@ export default function PatientProfilePage() {
                                         value={patient.gender}
                                         onChange={(val) => handleSelectChange('gender', val)}
                                         disabled={!isCreateMode && !isEditing}
+                                        classNames={{
+                                            input: styles.selectGenderInput,
+                                            dropdown: styles.selectGenderDropdown,
+                                            option: styles.selectGenderOption,
+                                        }}
                                         required
                                     />
                                 </Group>
