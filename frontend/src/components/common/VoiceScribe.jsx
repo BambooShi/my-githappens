@@ -13,9 +13,8 @@ import {
   Badge,
   Avatar,
   Modal,
-  Card,
-  Tooltip,
   Textarea,
+  Progress,
 } from "@mantine/core";
 import { IconMicrophone, IconCheck, IconArrowRight } from "@tabler/icons-react";
 import styles from "./VoiceScribe.module.css";
@@ -28,6 +27,8 @@ export function VoiceScribe() {
   const audioChunksRef = useRef([]);
   const streamRef = useRef(null);
   const debounceTimerRef = useRef(null);
+  const recordingStartTimeRef = useRef(null);
+  const progressIntervalRef = useRef(null);
 
   // Mock patient data - in real implementation, this would come from props or API
   const [selectedPatient] = useState({
@@ -44,16 +45,10 @@ export function VoiceScribe() {
   const [hasPermission, setHasPermission] = useState(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [showRecordingConfirm, setShowRecordingConfirm] = useState(false);
-  const [grammarIssues, setGrammarIssues] = useState(null);
-  const [processingTranscription, setProcessingTranscription] = useState(false);
-  const [recordingMode, setRecordingMode] = useState("replace"); // "replace" or "continue"
   
-  // Interactive text state
-  const [showWordPopup, setShowWordPopup] = useState(false);
-  const [selectedWordState, setSelectedWordState] = useState(null); // { offset, word, issue, suggestions }
-  const [wordIssuesMap, setWordIssuesMap] = useState({}); // Map of offset -> issue
-  const [editMode, setEditMode] = useState(false); // Toggle between interactive and edit mode
-  const [ignoredIssues, setIgnoredIssues] = useState(new Set()); // Set of ignored issue offsets
+  // Progress tracking state
+  const [transcriptionProgress, setTranscriptionProgress] = useState(0);
+  const [estimatedTranscriptionTime, setEstimatedTranscriptionTime] = useState(0);
 
   // Check microphone permission on component mount
   useEffect(() => {
@@ -72,14 +67,50 @@ export function VoiceScribe() {
     checkMicrophonePermission();
   }, []);
 
-  // Cleanup debounce timer on component unmount
+  // Cleanup debounce timer and progress interval on component unmount
   useEffect(() => {
     return () => {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
     };
   }, []);
+
+  // Animate progress bar during transcription
+  useEffect(() => {
+    if (!loading || estimatedTranscriptionTime === 0) return;
+
+    // Clear any existing interval
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+    }
+
+    // Estimate 90ms per percentage point to reach 90% at estimated time
+    const intervalTime = (estimatedTranscriptionTime * 1000) / 90; // milliseconds
+    const increment = 1; // percentage points per interval
+
+    progressIntervalRef.current = setInterval(() => {
+      setTranscriptionProgress((prev) => {
+        // Stop at 90%, will jump to 100% when loading completes
+        if (prev >= 90) {
+          if (progressIntervalRef.current) {
+            clearInterval(progressIntervalRef.current);
+          }
+          return 90;
+        }
+        return prev + increment;
+      });
+    }, intervalTime);
+
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+    };
+  }, [loading, estimatedTranscriptionTime]);
 
   const requestMicrophoneAccess = async () => {
     try {
@@ -109,6 +140,7 @@ export function VoiceScribe() {
   const startRecordingInternal = async (continueMode = false) => {
     try {
       setError(null);
+      recordingStartTimeRef.current = Date.now(); // Track recording start time
       let stream = streamRef.current;
 
       // Request microphone access if not already granted
@@ -145,16 +177,12 @@ export function VoiceScribe() {
   const confirmStartNewRecording = async () => {
     setShowRecordingConfirm(false);
     setTranscribedText("");
-    setGrammarIssues(null);
-    setWordIssuesMap({});
-    setIgnoredIssues(new Set());
     audioChunksRef.current = [];
     await startRecordingInternal();
   };
 
   const confirmContinueRecording = async () => {
     setShowRecordingConfirm(false);
-    // Don't reset transcribedText, grammarIssues, or wordIssuesMap
     // Don't clear audioChunksRef - we'll append to it
     await startRecordingInternal(true); // true means "continue" mode
   };
@@ -168,6 +196,14 @@ export function VoiceScribe() {
 
   const handleRecordingComplete = async (continueMode = false) => {
     try {
+      // Calculate recording duration and set estimated transcription time
+      const recordingDuration = recordingStartTimeRef.current ? (Date.now() - recordingStartTimeRef.current) / 1000 : 10; // in seconds
+      // Whisper "medium" processes roughly 1 second of audio in 0.5 seconds on CPU
+      // Use conservative estimate: multiply by 0.5x (60 seconds of audio = 30 seconds of processing)
+      const estimatedTime = Math.max(recordingDuration * 0.5, 5); // minimum 5 seconds
+      setEstimatedTranscriptionTime(estimatedTime);
+      setTranscriptionProgress(0);
+      
       setLoading(true);
       setError(null);
 
@@ -204,9 +240,6 @@ export function VoiceScribe() {
 
       // Clear audio chunks after successful transcription
       audioChunksRef.current = [];
-      
-      // Post-process combined transcription to identify medical terms
-      await processTranscriptionForSuggestions(combinedText);
     } catch (err) {
       console.error("Transcription error:", err);
       setError(
@@ -215,43 +248,9 @@ export function VoiceScribe() {
       );
     } finally {
       setLoading(false);
+      setTranscriptionProgress(100); // Complete the progress bar
+      setTimeout(() => setTranscriptionProgress(0), 500); // Reset after brief delay
     }
-  };
-
-  const processTranscriptionForSuggestions = async (text) => {
-    try {
-      setProcessingTranscription(true);
-      const response = await api.post("/process-transcription/", { text });
-
-      if (response.status === 200) {
-        setGrammarIssues(response.data.issues);
-        // Build a map of word offsets to issues for quick lookup
-        setWordIssuesMap(buildWordIssuesMap(response.data.issues));
-      } else {
-        console.warn("Failed to process transcription for grammar checking");
-      }
-    } catch (err) {
-      console.error("Error processing transcription:", err);
-    } finally {
-      setProcessingTranscription(false);
-    }
-  };
-
-  // Debounced version for real-time processing while editing
-  const handleEditWithDebounce = (newText) => {
-    setTranscribedText(newText);
-    
-    // Clear existing timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-    
-    // Set new timer for processing after user stops typing
-    debounceTimerRef.current = setTimeout(() => {
-      if (newText.trim()) {
-        processTranscriptionForSuggestions(newText);
-      }
-    }, 800); // Wait 800ms after user stops typing
   };
 
   const handleConfirm = () => {
@@ -260,7 +259,6 @@ export function VoiceScribe() {
       setShowSuccess(false);
       // Reset for next recording
       setTranscribedText("");
-      setGrammarIssues(null);
     }, 2000);
   };
 
@@ -272,174 +270,6 @@ export function VoiceScribe() {
     setTranscribedText("");
     audioChunksRef.current = [];
     setShowDiscardConfirm(false);
-    setGrammarIssues(null);
-    setWordIssuesMap({});
-    setIgnoredIssues(new Set());
-  };
-
-  // Build a map of word offsets to their issues for quick lookup
-  const buildWordIssuesMap = (issues) => {
-    const map = {};
-    if (!issues) return map;
-
-    const categories = ['spelling', 'grammar', 'typos', 'compounding'];
-    categories.forEach(category => {
-      issues[category].forEach(issue => {
-        map[issue.offset] = { ...issue, category };
-      });
-    });
-    return map;
-  };
-
-  // Get the color for an issue type
-  const getIssueColor = (category) => {
-    const colors = {
-      spelling: '#ff6b6b', // red
-      grammar: '#4dabf7', // blue
-      typos: '#ffa94d', // orange
-      compounding: '#cc5de8', // purple
-    };
-    return colors[category] || '#999';
-  };
-
-  // Handle word click to show popup
-  const handleWordClick = (offset, word, issue) => {
-    setSelectedWordState({
-      offset,
-      word,
-      issue,
-      suggestions: issue ? issue.suggestions : [],
-    });
-    setShowWordPopup(true);
-  };
-
-  // Apply a correction for the clicked word
-  const applyWordCorrection = async (suggestion) => {
-    try {
-      const { offset, word } = selectedWordState;
-      
-      // Create a copy of the text and replace the word at the offset
-      let correctedText = transcribedText;
-      correctedText = correctedText.slice(0, offset) + suggestion + correctedText.slice(offset + word.length);
-      
-      setTranscribedText(correctedText);
-      setShowWordPopup(false);
-      setSelectedWordState(null);
-      
-      // Reprocess the corrected text
-      await processTranscriptionForSuggestions(correctedText);
-    } catch (err) {
-      console.error("Error applying correction:", err);
-      setError("Failed to apply correction");
-    }
-  };
-
-  // Ignore an issue for a specific word
-  const handleIgnoreIssue = () => {
-    const { offset } = selectedWordState;
-    const newIgnoredSet = new Set(ignoredIssues);
-    newIgnoredSet.add(offset);
-    setIgnoredIssues(newIgnoredSet);
-    setShowWordPopup(false);
-    setSelectedWordState(null);
-  };
-
-  // Render the interactive text with clickable words
-  const renderInteractiveText = () => {
-    if (!transcribedText) {
-      return <Text c="dimmed">No transcribed text yet...</Text>;
-    }
-
-    // Helper function to handle line breaks in text
-    const renderTextWithLineBreaks = (text, keyPrefix) => {
-      const parts = text.split('\n');
-      return parts.map((part, idx) => (
-        <span key={`${keyPrefix}-${idx}`}>
-          {part}
-          {idx < parts.length - 1 && <br />}
-        </span>
-      ));
-    };
-
-    const words = [];
-    let lastIndex = 0;
-
-    // Regex to find all words
-    const wordRegex = /\b\w+\b/g;
-    let match;
-
-    while ((match = wordRegex.exec(transcribedText)) !== null) {
-      const wordStart = match.index;
-      const wordEnd = match.index + match[0].length;
-      const word = match[0];
-
-      // Add any text before this word (with line break support)
-      if (lastIndex < wordStart) {
-        const textBefore = transcribedText.slice(lastIndex, wordStart);
-        words.push(
-          <span key={`text-${lastIndex}`}>
-            {renderTextWithLineBreaks(textBefore, `text-${lastIndex}`)}
-          </span>
-        );
-      }
-
-      // Check if this word has an issue (and is not ignored)
-      const issue = wordIssuesMap[wordStart];
-      const isIgnored = ignoredIssues.has(wordStart);
-      const shouldHighlight = issue && !isIgnored;
-      const color = shouldHighlight ? getIssueColor(issue.category) : 'inherit';
-
-      words.push(
-        <Tooltip
-          key={`word-${wordStart}`}
-          label={shouldHighlight ? `${issue.category} issue - click to fix` : 'No issues'}
-          withArrow
-          position="top"
-        >
-          <span
-            onClick={() => handleWordClick(wordStart, word, issue)}
-            style={{
-              cursor: 'pointer',
-              color,
-              textDecoration: shouldHighlight ? 'underline' : 'none',
-              textDecorationColor: color,
-              textDecorationStyle: 'wavy',
-              fontWeight: shouldHighlight ? 500 : 'normal',
-              padding: '2px 0',
-              transition: 'all 0.2s ease',
-              borderRadius: '2px',
-              backgroundColor: shouldHighlight ? `${color}15` : 'transparent',
-            }}
-            onMouseEnter={(e) => {
-              if (shouldHighlight) {
-                e.currentTarget.style.backgroundColor = `${color}25`;
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (shouldHighlight) {
-                e.currentTarget.style.backgroundColor = `${color}15`;
-              }
-            }}
-          >
-            {word}
-          </span>
-        </Tooltip>
-      );
-
-      lastIndex = wordEnd;
-    }
-
-    // Add any remaining text (with line break support)
-    if (lastIndex < transcribedText.length) {
-      const textAfter = transcribedText.slice(lastIndex);
-      words.push(
-        <span key={`text-${lastIndex}`}>
-          {renderTextWithLineBreaks(textAfter, `text-${lastIndex}`)}
-        </span>
-      );
-    }
-
-    return words;
   };
 
   return (
@@ -604,13 +434,22 @@ export function VoiceScribe() {
             </Text>
 
             {loading && (
-              <Box className={styles.transcribingContainer}>
-                <Text className={styles.transcribingText}>
-                  Transcribing
-                </Text>
-                <span className={styles.pulseDot}>.</span>
-                <span className={styles.pulseDot}>.</span>
-                <span className={styles.pulseDot}>.</span>
+              <Box>
+                <Box className={styles.transcribingContainer}>
+                  <Text className={styles.transcribingText}>
+                    Transcribing
+                  </Text>
+                  <span className={styles.pulseDot}>.</span>
+                  <span className={styles.pulseDot}>.</span>
+                  <span className={styles.pulseDot}>.</span>
+                </Box>
+                <Progress
+                  value={transcriptionProgress}
+                  style={{ marginTop: "12px" }}
+                  striped
+                  animated
+                  color="blue"
+                />
               </Box>
             )}
 
@@ -622,92 +461,41 @@ export function VoiceScribe() {
 
             {/* Transcription Area - Below Button */}
             <Box style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-              <Group justify="space-between" align="center" mb="xs">
-                <Text size="sm" fw={500}>
-                  {editMode ? "Edit Text Directly" : "Transcribed Text (click words to fix)"}
-                </Text>
-                <Button
-                  size="xs"
-                  variant={editMode ? "filled" : "light"}
-                  onClick={() => {
-                    if (editMode) {
-                      setEditMode(false);
-                      // Reprocess text when exiting edit mode
-                      if (transcribedText) {
-                        processTranscriptionForSuggestions(transcribedText);
-                      }
-                    } else {
-                      setEditMode(true);
-                      // Clear ignored issues when entering edit mode since character offsets will change
-                      setIgnoredIssues(new Set());
-                    }
-                  }}
-                >
-                  {editMode ? "Done Editing" : "Edit Directly"}
-                </Button>
-              </Group>
+              <Text size="sm" fw={500} mb="xs">
+                Transcribed Text
+              </Text>
 
-              {editMode ? (
-                // Edit Mode - Textarea
-                <Textarea
-                  value={transcribedText || ""}
-                  onChange={(e) => handleEditWithDebounce(e.currentTarget.value)}
-                  placeholder="Edit your text here..."
-                  className={styles.transcriptionTextarea}
-                  autoFocus={true}
-                  styles={{
-                    root: {
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                      flex: 1,
-                    },
-                    wrapper: {
-                      height: "100%",
-                      flex: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                    },
-                    input: {
-                      fontSize: "14px",
-                      lineHeight: 1.6,
-                      fontFamily: "inherit",
-                      height: "100%",
-                      minHeight: "300px",
-                      flex: 1,
-                      resize: "none",
-                      overflow: "auto",
-                    },
-                  }}
-                />
-              ) : (
-                // Interactive Mode - Click words to fix
-                <Box 
-                  className={styles.textareaContainer} 
-                  style={{ 
+              <Textarea
+                value={transcribedText || ""}
+                onChange={(e) => setTranscribedText(e.currentTarget.value)}
+                placeholder="Your transcribed text will appear here..."
+                className={styles.transcriptionTextarea}
+                styles={{
+                  root: {
+                    height: "100%",
+                    display: "flex",
+                    flexDirection: "column",
                     flex: 1,
-                    border: '1px solid var(--mantine-color-gray-3)',
-                    borderRadius: '4px',
-                    padding: '12px',
-                    overflowY: 'auto',
+                  },
+                  wrapper: {
+                    height: "100%",
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                  },
+                  input: {
+                    fontSize: "14px",
                     lineHeight: 1.6,
-                    fontSize: '14px',
-                    backgroundColor: '#fff',
-                    whiteSpace: 'normal',
-                    wordWrap: 'break-word',
-                    minHeight: '300px',
-                    display: 'block',
-                  }}
-                >
-                  {renderInteractiveText()}
-                </Box>
-              )}
+                    fontFamily: "inherit",
+                    height: "100%",
+                    minHeight: "300px",
+                    flex: 1,
+                    resize: "none",
+                    overflow: "auto",
+                  },
+                }}
+              />
 
-              {processingTranscription && (
-                <Text size="sm" c="blue" ta="center" mt="md">
-                  Analyzing text...
-                </Text>
-              )}
               {transcribedText && (
                 <Group justify="flex-end" gap="md" mt="md">
                   <Button
@@ -728,75 +516,6 @@ export function VoiceScribe() {
             </Box>
           </Stack>
         </Stack>
-
-        {/* Word Correction Popup Modal */}
-        <Modal
-          opened={showWordPopup}
-          onClose={() => setShowWordPopup(false)}
-          title={selectedWordState?.issue ? `Fix: "${selectedWordState?.word}"` : `No suggestions`}
-          centered
-          size="sm"
-        >
-          {selectedWordState?.issue ? (
-            <Stack gap="md">
-              <Box>
-                <Text size="sm" fw={500} mb="xs">
-                  Issue Type: <Badge>{selectedWordState.issue.category}</Badge>
-                </Text>
-                {selectedWordState.issue.message && (
-                  <Text size="sm" c="dimmed">{selectedWordState.issue.message}</Text>
-                )}
-              </Box>
-              <Box>
-                <Text size="sm" fw={500} mb="xs">
-                  Suggested Replacements:
-                </Text>
-                <Stack gap="xs">
-                  {selectedWordState.suggestions && selectedWordState.suggestions.length > 0 ? (
-                    selectedWordState.suggestions.map((suggestion, idx) => (
-                      <Button
-                        key={idx}
-                        fullWidth
-                        variant="light"
-                        color={getIssueColor(selectedWordState.issue.category)}
-                        onClick={() => applyWordCorrection(suggestion)}
-                      >
-                        {suggestion}
-                      </Button>
-                    ))
-                  ) : (
-                    <Text size="sm" c="dimmed">No suggestions available</Text>
-                  )}
-                </Stack>
-              </Box>
-              <Group justify="flex-end" gap="md">
-                <Button
-                  variant="default"
-                  onClick={handleIgnoreIssue}
-                >
-                  Ignore This Issue
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowWordPopup(false)}
-                >
-                  Cancel
-                </Button>
-              </Group>
-            </Stack>
-          ) : (
-            <Stack gap="md">
-              <Text size="sm">This word has no issues detected.</Text>
-              <Group justify="flex-end">
-                <Button
-                  onClick={() => setShowWordPopup(false)}
-                >
-                  Close
-                </Button>
-              </Group>
-            </Stack>
-          )}
-        </Modal>
       </Container>
     </Box>
   );

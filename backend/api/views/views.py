@@ -13,7 +13,6 @@ from ..serializers import (
 from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
 from ..services.voice_service import transcribe_audio
-from ..services.medical_postprocessor import post_process_transcription, apply_suggestions
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
@@ -149,94 +148,7 @@ def transcribe(request):
         logger.error(f"Transcription error: {str(e)}", exc_info=True)
         return Response({'error': str(e)}, status=400)
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def process_transcription(request):
-    """
-    Post-process transcribed text to identify and suggest corrections for medical terms.
-    Returns original text and suggestions for user review - no auto-correction applied.
-    
-    Request body:
-    {
-        "text": "The patient is currently prescribed River Oxaban for atrial fibrillation."
-    }
-    
-    Response:
-    {
-        "original_text": "...",
-        "suggestions": {
-            "medications": [...],
-            "conditions": [...],
-            "terms": [...]
-        }
-    }
-    """
-    import logging
-    logger = logging.getLogger(__name__)
-    
-    try:
-        transcribed_text = request.data.get('text')
-        if not transcribed_text:
-            return Response(
-                {'error': 'No text provided for processing'},
-                status=400
-            )
-        
-        # Post-process the transcription
-        result = post_process_transcription(transcribed_text)
-        return Response(result, status=200)
-        
-    except Exception as e:
-        logger.error(f"Transcription processing error: {str(e)}", exc_info=True)
-        return Response({'error': str(e)}, status=400)
 
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def apply_transcription_corrections(request):
-    """
-    Apply user-selected corrections to transcribed text.
-    
-    Request body:
-    {
-        "text": "Original transcribed text...",
-        "corrections": {
-            "River Oxaban": "Rivaroxaban",
-            "A Trial Fibrillation": "Atrial Fibrillation"
-        }
-    }
-    
-    Response:
-    {
-        "original_text": "...",
-        "corrected_text": "...",
-        "corrections_applied": {...}
-    }
-    """
-    import logging
-    logger = logging.getLogger(__name__)
-    
-    try:
-        original_text = request.data.get('text')
-        corrections = request.data.get('corrections', {})
-        
-        if not original_text:
-            return Response(
-                {'error': 'No text provided for correction'},
-                status=400
-            )
-        
-        # Apply the corrections
-        corrected_text = apply_suggestions(original_text, corrections)
-        
-        return Response({
-            'original_text': original_text,
-            'corrected_text': corrected_text,
-            'corrections_applied': corrections
-        }, status=200)
-        
-    except Exception as e:
-        logger.error(f"Correction application error: {str(e)}", exc_info=True)
-        return Response({'error': str(e)}, status=400)
 
 class PasswordResetConfirmView(APIView):
     def post(self, request, uidb64, token):

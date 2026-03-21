@@ -14,7 +14,7 @@ from .views import (
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
 )
-from .views.views import get_current_user, upload_file, get_patient_id, transcribe, process_transcription, apply_transcription_corrections
+from .views.views import get_current_user, upload_file, get_patient_id, transcribe
 
 # Create router and register ViewSets
 router = SimpleRouter()
@@ -28,8 +28,6 @@ urlpatterns = [
     
     # Voice transcription
     path('transcribe/', transcribe),
-    path('process-transcription/', process_transcription, name='process_transcription'),
-    path('apply-transcription-corrections/', apply_transcription_corrections, name='apply_transcription_corrections'),
     
     # File upload
     path('upload/', upload_file, name='upload_file'),
