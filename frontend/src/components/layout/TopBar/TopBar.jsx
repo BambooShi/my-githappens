@@ -13,6 +13,7 @@ import {
   Divider,
   Switch,
   Button,
+  Modal,
 } from '@mantine/core';
 import { useMantineColorScheme } from '@mantine/core';
 import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross, IconSettings, IconLogout, IconX } from '@tabler/icons-react';
@@ -33,8 +34,9 @@ import { notifications } from '@mantine/notifications';
  * - pageTitle: Optional string (default '') - the title to display when showTitle is true
  */
 export default function TopBar({ showSearch = false, showTitle = false, pageTitle = '', showBackButton = false, username = 'Sarah Jenkins, RN', station = 'Station 4 – ER' }) {
-    const { colorScheme, setColorScheme } = useMantineColorScheme();
-    const toggleScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
+  const toggleScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
 
     const navigate = useNavigate();
     const userRole = Cookies.get('userRole'); // Get user role from cookie
@@ -46,7 +48,11 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
         : 'User';
 
     function navigateToHome() {
-        navigate('/');
+        if (userRole) {
+            navigate(`/${userRole}`);
+        } else {
+            navigate('/');
+        }
     }
 
     function navigateToProfile() {
@@ -70,7 +76,20 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
         navigate('/');
     }
 
+  const confirmLogout = () => {
+    // Clear cookies and navigate on confirmed logout
+    Cookies.remove('accessToken');
+    Cookies.remove('userRole');
+    setLogoutModalOpen(false);
+    navigate('/');
+  };
+
+  const handleLogoutClick = () => {
+    setLogoutModalOpen(true);
+  };
+
     return (
+    <>
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
         {/* Left: Logo and brand name */}
         <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }}>
@@ -119,6 +138,19 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
                     <ActionIcon variant="subtle" onClick={toggleScheme} aria-label="Toggle color scheme">
                         {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
                     </ActionIcon>
+            {/* Logout button */}
+            <ActionIcon variant="subtle" onClick={handleLogoutClick} aria-label="Log out">
+                <IconLogout size={18} />
+            </ActionIcon>
+            <ActionIcon variant="subtle" aria-label="Notifications">
+                <IconBell size={18} />
+            </ActionIcon>
+            <ActionIcon variant="subtle" aria-label="Activity history">
+                <IconHistory size={18} />
+            </ActionIcon>
+            <ActionIcon variant="subtle" onClick={toggleScheme} aria-label="Toggle color scheme">
+                {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
+            </ActionIcon>
 
                     <Group gap="xs" wrap="nowrap">
                         {/* Name+Role block is visible from sm and up to keep it compact on mobile */}
@@ -203,5 +235,32 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
             )}
         </Group>
     </Group>
-  );
+
+        {/* Logout Confirmation Modal */}
+        <Modal
+          opened={logoutModalOpen}
+          onClose={() => setLogoutModalOpen(false)}
+          title="Confirm Logout"
+          centered
+          classNames={{
+            content: styles.darkModalContent,
+            header: styles.darkModalHeader,
+            title: styles.darkModalTitle,
+            body: styles.darkModalBody,
+          }}
+        >
+          <Text size="sm" mb="lg">
+            Are you sure you want to log out? You'll need to log in again to access your dashboard.
+          </Text>
+          <Group justify="flex-end" gap="sm">
+            <Button variant="subtle" onClick={() => setLogoutModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button color="red" onClick={confirmLogout}>
+              Logout
+            </Button>
+          </Group>
+        </Modal>
+    </>
+    );
 }

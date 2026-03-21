@@ -23,7 +23,6 @@ import {
   IconPlus,
   IconAlertCircle,
 } from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
 
 // Reused components on this page
 import StatusPill from '../../../components/nurse/StatusPill.jsx';
@@ -448,6 +447,7 @@ export default function NurseDashboard() {
         title="Add New Task"
         centered
         trapFocus={false}
+        className={styles.todoForm}
       >
         <Stack gap="md">
           <ValidatedTextInput

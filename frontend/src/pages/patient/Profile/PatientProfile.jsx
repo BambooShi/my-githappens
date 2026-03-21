@@ -7,6 +7,8 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 
+import styles from './PatientProfile.module.css';
+
 const INITIALPATIENT = {
     date_of_birth: '',
     first_name: '',
@@ -190,7 +192,7 @@ export default function PatientProfilePage() {
 
                     {/* Nurse Search Bar */}
                     {userRole === 'nurse' && !userId && (
-                        <Paper withBorder p="md" mb="md" bg="gray.0">
+                        <Paper withBorder p="md" mb="md" className={styles.patientProfile}>
                             <Text weight={500} mb="xs">Step 1: Locate Patient Account</Text>
                             <Group align="flex-end">
                                 <TextInput 
@@ -254,6 +256,11 @@ export default function PatientProfilePage() {
                                         value={patient.gender}
                                         onChange={(val) => handleSelectChange('gender', val)}
                                         disabled={!isCreateMode && !isEditing}
+                                        classNames={{
+                                            input: styles.selectGenderInput,
+                                            dropdown: styles.selectGenderDropdown,
+                                            option: styles.selectGenderOption,
+                                        }}
                                         required
                                     />
                                 </Group>
