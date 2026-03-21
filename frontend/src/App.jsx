@@ -19,6 +19,7 @@ import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import NursePatients from './pages/nurse/Patients/Patients.jsx';
+import NurseVoiceScribePage from './pages/nurse/VoiceScribe.jsx';
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 import VoiceScribePage from './pages/doctor/VoiceScribe.jsx';
@@ -103,6 +104,7 @@ function App() {
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
                         <Route path="patients" element={<NursePatients />} />
+                        <Route path="scribe-hub" element={<NurseVoiceScribePage />} />
                       </Route>
                     </Route>
         
