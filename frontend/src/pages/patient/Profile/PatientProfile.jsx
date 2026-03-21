@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import Cookies from 'js-cookie';
 import { searchPatients } from '../../../services/patientService.js';
 import { 
@@ -34,13 +34,14 @@ const splitName = (fullName = '') => {
     };
 };
 import {getUserLoginStatus} from '../../../services/api';
-import { getPatientProfile, createPatient, updatePatient, getPatientIdByUsername } from '../../../services/patientService';
+import { getPatientProfile, createPatient, updatePatient } from '../../../services/patientService';
 
 export default function PatientProfilePage() {
     // Data State
     const [patient, setPatient] = useState(INITIALPATIENT);
 
     const { doc_patient_id } = useParams();
+    const location = useLocation();
 
     const [patient_username, setPatientUsername] = useState(''); // for nurse to input which patient's profile to view/edit
     const [patientSearchResults, setPatientSearchResults] = useState([]);
@@ -73,6 +74,19 @@ export default function PatientProfilePage() {
         hasProfile: typeof result.has_profile === 'boolean' ? result.has_profile : true,
     });
 
+    const applyMissingProfileState = (selectedPatient = {}, customMessage) => {
+        const fallbackName = splitName(selectedPatient.name || location?.state?.selectedPatientName || '');
+        setPatient({
+            ...INITIALPATIENT,
+            first_name: selectedPatient.firstName || fallbackName.first_name,
+            last_name: selectedPatient.lastName || fallbackName.last_name,
+            medical_record_number: '',
+        });
+        setIsCreateMode(true);
+        setIsEditing(false);
+        setError(customMessage || 'Patient profile does not yet exist. You can create a new profile for this user.');
+    };
+
     const fetchInitialData = async () => {
             try {
                 // If user is a patient, load their own profile automatically
@@ -82,8 +96,17 @@ export default function PatientProfilePage() {
                     setUserId(myId);
                     await fetchProfile(myId);
                 } else if (userRole === 'nurse') {
-                    // If nurse, we wait for them to input a username
-                    setLoading(false);
+                    // If nurse navigates from patient directory, auto-open selected profile.
+                    if (doc_patient_id) {
+                        setUserId(doc_patient_id);
+                        await fetchProfile(doc_patient_id);
+                    } else if (location?.state?.selectedPatientUserId) {
+                        setUserId(location.state.selectedPatientUserId);
+                        await fetchProfile(location.state.selectedPatientUserId);
+                    } else {
+                        // Otherwise wait for nurse to search/select a patient.
+                        setLoading(false);
+                    }
                 } else {
                     // if doctor, they should only access specific patient profile
                     setUserId(doc_patient_id);
@@ -118,12 +141,7 @@ export default function PatientProfilePage() {
                 // Reset form for creation but keep names if available
                 setPatient({ ...INITIALPATIENT, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' });
             } else if (err.response && err.response.status === 404 && (userRole === 'nurse' || userRole === 'doctor')) {
-                // read the patient first name and last name from the user object
-                const patientRes = await axios.get(`${import.meta.env.VITE_API_URL}/users/${id}/`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                setPatient({ ...INITIALPATIENT, first_name: patientRes.data.first_name, last_name: patientRes.data.last_name });
-                console.log("Patient profile not found, but user exists. Switching to create mode with pre-filled name.");
+                applyMissingProfileState({}, 'Patient profile does not yet exist. You can create a new profile for this user.');
             } else {
                 throw err;
             }
@@ -166,16 +184,7 @@ export default function PatientProfilePage() {
             setUserId(selectedUserId);
 
             if (selectedPatient.hasProfile === false) {
-                const fallbackName = splitName(selectedPatient.name);
-                setPatient({
-                    ...INITIALPATIENT,
-                    first_name: selectedPatient.firstName || fallbackName.first_name,
-                    last_name: selectedPatient.lastName || fallbackName.last_name,
-                    medical_record_number: '',
-                });
-                setIsCreateMode(true);
-                setIsEditing(false);
-                setError('Patient profile does not yet exist. You can create a new profile for this user.');
+                applyMissingProfileState(selectedPatient);
                 setLoading(false);
                 return;
             }
@@ -183,8 +192,7 @@ export default function PatientProfilePage() {
             await fetchProfile(selectedUserId);
         } catch (err) {
             if (err.response && err.response.status === 404) {
-                setError("Patient profile does not yet exist. You can create a new profile for this user.");
-                setIsCreateMode(true);
+                applyMissingProfileState(selectedPatient);
             } else {
                 setError("Patient user not found. Ensure the username is correct and registered.");
             }

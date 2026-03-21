@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Table, Group, Text, Box, Title, Button, TextInput, Paper, Divider } from '@mantine/core';
 import { getPatientProfiles } from '../../../services/api.js';
 import styles from './Patients.module.css';
@@ -28,6 +29,7 @@ function mapEntryToRow(entry) {
 
   return {
     id: entry.id,
+    userId: entry.user ?? null,
     username: entry.patient_username || '',
     name: fullName || 'Unknown Patient',
     initials: getInitials(fullName || 'Unknown Patient'),
@@ -40,6 +42,7 @@ function mapEntryToRow(entry) {
 }
 
 export default function Patients() {
+  const navigate = useNavigate();
   const [rowsData, setRowsData] = React.useState([]);
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
@@ -70,9 +73,27 @@ export default function Patients() {
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const pagedRows = sorted.slice((page - 1) * pageSize, page * pageSize);
 
+  const navigatePatientProfile = (patient) => {
+    const targetId = patient.userId ?? patient.id;
+    if (!targetId) {
+      return;
+    }
+
+    navigate(`/patient/profile/${targetId}`, {
+      state: {
+        selectedPatientUserId: targetId,
+        selectedPatientName: patient.name,
+      },
+    });
+  };
+
   function PatientDirectoryRow({ patient }) {
     return (
-      <Table.Tr className={styles.tableBodyRow}>
+      <Table.Tr
+        className={styles.tableBodyRow}
+        style={{ cursor: 'pointer' }}
+        onClick={() => navigatePatientProfile(patient)}
+      >
         <Table.Td>
           <Group gap="sm" wrap="nowrap">
             <Box

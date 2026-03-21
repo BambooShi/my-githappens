@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Table,
   Group,
@@ -10,6 +11,7 @@ import {
   Paper,
   Divider,
 } from '@mantine/core';
+import { IconPlus } from '@tabler/icons-react';
 import { getPatientProfiles } from '../../../services/api.js';
 import styles from './Patients.module.css';
 
@@ -37,6 +39,7 @@ function mapEntryToRow(entry) {
   const name = entry.patient_name || 'Unknown Patient';
   return {
     id: entry.id,
+    userId: entry.user ?? null,
     username: entry.patient_username || '',
     name,
     initials: getInitials(name),
@@ -49,11 +52,29 @@ function mapEntryToRow(entry) {
 }
 
 export default function NursePatients() {
+  const navigate = useNavigate();
   const [rowsData, setRowsData] = React.useState([]);
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(false);
   const pageSize = 7;
+
+  const navigatePatientRegistration = () => {
+    navigate('/register');
+  };
+
+  const navigatePatientProfile = (patient) => {
+    const targetId = patient.userId ?? patient.id;
+    if (!targetId) {
+      return;
+    }
+    navigate(`/patient/profile/${targetId}`, {
+      state: {
+        selectedPatientUserId: targetId,
+        selectedPatientName: patient.name,
+      },
+    });
+  };
 
   async function loadDirectoryEntries() {
     try {
@@ -81,7 +102,11 @@ export default function NursePatients() {
 
   function PatientDirectoryRow({ patient }) {
     return (
-      <Table.Tr className={styles.tableBodyRow}>
+      <Table.Tr
+        className={styles.tableBodyRow}
+        style={{ cursor: 'pointer' }}
+        onClick={() => navigatePatientProfile(patient)}
+      >
         <Table.Td>
           <Group gap="sm" wrap="nowrap">
             <Box
@@ -128,6 +153,16 @@ export default function NursePatients() {
 
   return (
     <Box>
+      <Button
+        variant="light"
+        color="blue"
+        leftSection={<IconPlus size={16} />}
+        onClick={navigatePatientRegistration}
+        mb="sm"
+      >
+        Register New Patient
+      </Button>
+
       <Paper withBorder radius="md">
         <Group justify="space-between" px="md" py="sm" sx={{ alignItems: 'center' }}>
           <Title order={3} style={{ flex: '0 0 auto' }}>Patient Directory</Title>
