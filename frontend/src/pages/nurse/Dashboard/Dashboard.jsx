@@ -447,6 +447,7 @@ export default function NurseDashboard() {
         title="Add New Task"
         centered
         trapFocus={false}
+        className={styles.todoForm}
       >
         <Stack gap="md">
           <ValidatedTextInput
