@@ -10,7 +10,6 @@ import {
   Paper,
   Divider,
 } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
 import { getPatientProfiles } from '../../../services/api.js';
 import styles from './Patients.module.css';
 
@@ -129,109 +128,6 @@ export default function NursePatients() {
 
   return (
     <Box>
-      <Modal
-        opened={addModalOpen}
-        onClose={handleCloseAddModal}
-        title="Patient Intake Form"
-        className={styles.patientForm}
-        centered
-      >
-        <form onSubmit={handleSubmitAddPatient}>
-          <Stack gap="sm">
-            <TextInput
-              label="Username"
-              placeholder="Enter existing patient username"
-              required
-              value={formValues.username}
-              onChange={(e) => {
-                const username = e.currentTarget.value;
-                setFormValues((prev) => ({
-                  ...prev,
-                  username,
-                  firstName: '',
-                  lastName: '',
-                }));
-              }}
-              onBlur={handleUsernameBlur}
-              rightSection={lookupLoading ? <Text size="xs">...</Text> : null}
-            />
-
-            <Box>
-              <Text size="sm" fw={500} mb={4}>
-                Patient Name
-              </Text>
-              <Text size="sm" c={autofilledPatientName ? undefined : 'dimmed'}>
-                {lookupLoading
-                  ? 'Looking up patient...'
-                  : autofilledPatientName || (formValues.username.trim() ? 'Unknown Patient' : 'Enter Username')}
-              </Text>
-            </Box>
-
-            <TextInput
-              label="Complaint"
-              placeholder="Enter complaint"
-              required
-              value={formValues.complaint}
-              onChange={(e) => {
-                const complaint = e.currentTarget.value;
-                setFormValues((prev) => ({ ...prev, complaint }));
-              }}
-            />
-
-            <TextInput
-              label="Admittance Time"
-              type="datetime-local"
-              required
-              value={formValues.admittedAt}
-              onChange={(e) => {
-                const admittedAt = e.currentTarget.value;
-                setFormValues((prev) => ({ ...prev, admittedAt }));
-              }}
-            />
-
-            <Select
-              label="Status"
-              value={formValues.status}
-              onChange={(value) => setFormValues((prev) => ({ ...prev, status: value || 'pending' }))}
-              data={[
-                { value: 'pending', label: 'Pending' },
-                { value: 'transcribing', label: 'Transcribing' },
-                { value: 'review', label: 'Review' },
-                { value: 'success', label: 'Success' },
-              ]}
-            />
-
-            <Switch
-              label="Mark as urgent"
-              checked={formValues.urgent}
-              onChange={(e) => {
-                const urgent = e.currentTarget.checked;
-                setFormValues((prev) => ({ ...prev, urgent }));
-              }}
-            />
-
-            {formError && (
-              <Text size="sm" c="red">
-                {formError}
-              </Text>
-            )}
-
-            <Group justify="flex-end" mt="xs">
-              <Button variant="default" onClick={handleCloseAddModal} disabled={submitting}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={submitting}>
-                Add Patient
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Modal>
-
-      <Button mb="sm" color="blue" leftSection={<IconPlus size={16} />} onClick={handleOpenAddModal}>
-        Add Patient
-      </Button>
-
       <Paper withBorder radius="md">
         <Group justify="space-between" px="md" py="sm" sx={{ alignItems: 'center' }}>
           <Title order={3} style={{ flex: '0 0 auto' }}>Patient Directory</Title>
