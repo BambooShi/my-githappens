@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { use } from 'react';
 import Cookies from 'js-cookie';
 import {
   Group,
@@ -9,11 +9,9 @@ import {
   VisuallyHidden,
   Input,
   ThemeIcon,
-  Modal,
-  Button,
 } from '@mantine/core';
 import { useMantineColorScheme } from '@mantine/core';
-import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross, IconLogout } from '@tabler/icons-react';
+import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross } from '@tabler/icons-react';
 import styles from './TopBar.module.css';
 import { useNavigate } from 'react-router-dom';
 
@@ -28,7 +26,6 @@ import { useNavigate } from 'react-router-dom';
  * - showSearch: Optional boolean (default false) - optionally shows a small search input
  */
 export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, RN', station = 'Station 4 – ER' }) {
-  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const toggleScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
 
@@ -43,20 +40,7 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
     navigate(`/${userRole}/profile`);
   }
 
-  const confirmLogout = () => {
-    // Clear cookies and navigate on confirmed logout
-    Cookies.remove('accessToken');
-    Cookies.remove('userRole');
-    setLogoutModalOpen(false);
-    navigateToHome();
-  };
-
-  const handleLogoutClick = () => {
-    setLogoutModalOpen(true);
-  };
-
     return (
-    <>
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
         {/* Left: Logo and brand name */}
         <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }}>
@@ -85,10 +69,6 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
 
         {/* Right: Other items */}
         <Group gap="xs" wrap="nowrap" className={styles.actionsGroup}>
-            {/* Logout button */}
-            <ActionIcon variant="subtle" onClick={handleLogoutClick} aria-label="Log out">
-                <IconLogout size={18} />
-            </ActionIcon>
             <ActionIcon variant="subtle" aria-label="Notifications">
                 <IconBell size={18} />
             </ActionIcon>
@@ -127,32 +107,5 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
             </Group>
         </Group>
     </Group>
-
-        {/* Logout Confirmation Modal */}
-        <Modal
-          opened={logoutModalOpen}
-          onClose={() => setLogoutModalOpen(false)}
-          title="Confirm Logout"
-          centered
-          classNames={{
-            content: styles.darkModalContent,
-            header: styles.darkModalHeader,
-            title: styles.darkModalTitle,
-            body: styles.darkModalBody,
-          }}
-        >
-          <Text size="sm" mb="lg">
-            Are you sure you want to log out? You'll need to log in again to access your dashboard.
-          </Text>
-          <Group justify="flex-end" gap="sm">
-            <Button variant="subtle" onClick={() => setLogoutModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button color="red" onClick={confirmLogout}>
-              Logout
-            </Button>
-          </Group>
-        </Modal>
-    </>
-    );
+  );
 }

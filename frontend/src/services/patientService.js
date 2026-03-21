@@ -46,15 +46,3 @@ export const getPatientProfile = (patientId) => {
 export const getAllPatients = () => {
   return api.get('/patients/');
 };
-
-export const createPatient = (patientData) => {
-  return api.post('/patients/', patientData);
-};
-
-export const updatePatient = (patientId, patientData) => {
-  return api.patch(`/patients/${patientId}/`, patientData);
-};
-
-export const getPatientIdByUsername = (username) => {
-  return api.get(`get_patient_id/?username=${encodeURIComponent(username)}`);
-}

@@ -1,3 +1,4 @@
+import axios from 'axios';
 import '@mantine/core/styles.css';
 import "./Dashboard.module.css";
 import React, { useEffect, useState } from 'react';
