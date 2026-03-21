@@ -7,10 +7,12 @@ from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import date, timedelta
+import time
 
 from api.models.user import CustomUser
 from api.models.patient import PatientProfile, DailyQueueEntry
-from api.models.assignment import AssignmentHistory, DoctorAvailability
+from api.models.assignment import AssignmentHistory
+from api.models.doctor import DoctorAvailability
 from api.models.nurse import NurseNote, NurseTodoTask
 
 
@@ -323,6 +325,7 @@ class AssignmentHistoryModelTests(TestCase):
             to_doctor=self.doctor1,
             changed_by=self.nurse
         )
+        time.sleep(0.01)  # Ensure distinct timestamps
         history2 = AssignmentHistory.objects.create(
             queue_entry=self.queue_entry,
             action='reassigned',

@@ -8,7 +8,7 @@ from datetime import date
 
 from rest_framework import serializers
 
-from ..models import PatientProfile
+from ..models import PatientProfile, DailyQueueEntry
 
 
 def _build_user_display_name(user):
@@ -152,3 +152,31 @@ class PatientSearchSerializer(serializers.ModelSerializer):
 
     def get_patient_name(self, obj):
         return _build_user_display_name(obj.user)
+
+
+class PatientVisitHistorySerializer(serializers.ModelSerializer):
+    """
+    Serializer for patient-facing visit history.
+    Returns read-only visit details and doctor summary notes.
+    """
+    assigned_doctor_name = serializers.SerializerMethodField()
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+
+    class Meta:
+        model = DailyQueueEntry
+        fields = [
+            'id',
+            'visit_date',
+            'check_in_time',
+            'status',
+            'status_display',
+            'chief_complaint',
+            'assigned_doctor_name',
+            'doctor_summary_notes',
+        ]
+        read_only_fields = fields
+
+    def get_assigned_doctor_name(self, obj):
+        if not obj.assigned_doctor:
+            return None
+        return _build_user_display_name(obj.assigned_doctor)

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import ResetPasswordConfirm from '../pages/authentication/ResetPasswordConfirm';
+import { notifications } from '@mantine/notifications';
 
 const mockNavigate = vi.fn();
 
@@ -12,6 +13,12 @@ vi.mock('react-router-dom', async () => {
     useNavigate: () => mockNavigate,
   };
 });
+
+vi.mock('@mantine/notifications', () => ({
+  notifications: {
+    show: vi.fn(),
+  },
+}));
 
 const renderResetPasswordConfirm = (initialPath = '/reset-password/uid123/token456') =>
   render(
@@ -47,8 +54,6 @@ describe('ResetPasswordConfirm', () => {
   });
 
   it('shows alert when passwords do not match and does not call fetch', async () => {
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
-
     const { container } = renderResetPasswordConfirm();
     const passwordInputs = container.querySelectorAll('input[type="password"]');
 
@@ -62,15 +67,18 @@ describe('ResetPasswordConfirm', () => {
     fireEvent.click(screen.getByRole('button', { name: /update password/i }));
 
     await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith('Passwords do not match!');
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Error',
+          message: 'Passwords do not match!',
+        })
+      );
     });
 
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it('submits new password and navigates to login when request succeeds', async () => {
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
-
     globalThis.fetch.mockResolvedValue({
       ok: true,
     });
@@ -100,13 +108,16 @@ describe('ResetPasswordConfirm', () => {
       })
     );
 
-    expect(alertSpy).toHaveBeenCalledWith('Password successfully updated! You can now log in.');
+    expect(notifications.show).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Success',
+        message: 'Password successfully updated! You can now log in.',
+      })
+    );
     expect(mockNavigate).toHaveBeenCalledWith('/login');
   });
 
   it('shows backend error alert when request fails', async () => {
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
-
     globalThis.fetch.mockResolvedValue({
       ok: false,
       json: async () => ({ error: 'The reset link is invalid or has expired.' }),
@@ -125,15 +136,18 @@ describe('ResetPasswordConfirm', () => {
     fireEvent.click(screen.getByRole('button', { name: /update password/i }));
 
     await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith('The reset link is invalid or has expired.');
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Error',
+          message: 'The reset link is invalid or has expired.',
+        })
+      );
     });
 
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('shows network error alert when fetch throws', async () => {
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
-
     globalThis.fetch.mockRejectedValue(new Error('Network down'));
 
     const { container } = renderResetPasswordConfirm();
@@ -149,7 +163,12 @@ describe('ResetPasswordConfirm', () => {
     fireEvent.click(screen.getByRole('button', { name: /update password/i }));
 
     await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalledWith('Network error. Please try again later.');
+      expect(notifications.show).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Error',
+          message: 'Network error. Please try again later.',
+        })
+      );
     });
   });
 });

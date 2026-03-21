@@ -9,7 +9,9 @@ Import examples:
 from .user import CustomUser
 from .patient import PatientProfile, DailyQueueEntry, PatientTag
 from .nurse import NurseNote, NurseTodoTask
-from .assignment import AssignmentHistory, DoctorAvailability
+from .assignment import AssignmentHistory
+from .doctor import DoctorAvailability
+from .staff import DoctorProfile, NurseProfile
 from .models import PatientDirectoryEntry
 
 __all__ = [
@@ -18,7 +20,9 @@ __all__ = [
     'DailyQueueEntry',
     'PatientTag',
     'NurseNote',
-    'NurseTodoTask'
+    'NurseTodoTask',
+    'DoctorProfile',
+    'NurseProfile',
     'AssignmentHistory',
     'DoctorAvailability',
     'PatientDirectoryEntry',

@@ -58,3 +58,7 @@ export const updatePatient = (patientId, patientData) => {
 export const getPatientIdByUsername = (username) => {
   return api.get(`get_patient_id/?username=${encodeURIComponent(username)}`);
 }
+
+export const getPatientHistory = () => {
+  return api.get('/patients/history/');
+};

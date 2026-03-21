@@ -25,8 +25,10 @@ describe('ForgotPassword', () => {
 
     expect(screen.getByText(/reset password/i)).toBeInTheDocument();
     expect(screen.getByText(/enter your email to receive a recovery link/i)).toBeInTheDocument();
+    expect(screen.getByText(/email address/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/yourname@hospital.com/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /send reset link/i })).toBeInTheDocument();
+    expect(screen.getByText(/remember your password\?/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to login/i })).toBeInTheDocument();
   });
 
@@ -66,7 +68,7 @@ describe('ForgotPassword', () => {
     );
 
     expect(
-      screen.getByText(/check your inbox! if an account exists for valid@hospital.com/i)
+      screen.getByText(/check your inbox! if an account exists for valid@hospital.com, you will receive a link shortly\./i)
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /send reset link/i })).not.toBeInTheDocument();
   });

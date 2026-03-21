@@ -36,5 +36,13 @@ export {
   updatePatientTag
 } from './queueService';
 
+// Doctor services
+export {
+  getTodayAvailability,
+  checkInDoctor,
+  updateAvailability,
+  getAllDoctorAvailability,
+} from './doctorService';
+
 // Re-export existing services
 export { healthCheck, uploadFile } from './api';
