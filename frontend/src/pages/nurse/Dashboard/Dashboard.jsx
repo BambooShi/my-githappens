@@ -17,7 +17,6 @@ import {
   Modal,
   Loader,
 } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
 import {
   IconEye,
   IconPlus,
