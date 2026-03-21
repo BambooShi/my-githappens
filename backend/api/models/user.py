@@ -25,12 +25,9 @@ class CustomUser(AbstractUser):
         ]
     )
     
-    # added first_name and last_name fields to ensure they are always present
-    first_name = models.CharField(max_length=30) 
-    last_name = models.CharField(max_length=30)
-
-    # Ensure email is unique and required
-    email = models.EmailField(unique=True, blank=False, null=False)
+    # added first_name and last_name fields to ensure they are always present, even if blank
+    first_name = models.CharField(max_length=30, blank=True) 
+    last_name = models.CharField(max_length=30, blank=True)
     
     def __str__(self):
         return f"{self.username} ({self.get_role()})"
