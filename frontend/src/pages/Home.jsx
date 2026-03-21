@@ -30,28 +30,19 @@ export function Home() {
     checkUserAuth();
   }, []);
 
+  useEffect(() => {
+    if (!loggedIn) {
+      navigate('/login');
+    } else if (userRole === 'nurse') {
+      navigate('/nurse');
+    } else if (userRole === 'doctor') {
+      navigate('/doctor');
+    } else if (userRole === 'patient') {
+      navigate('/patient');
+    }
+  }, [loggedIn, userRole, navigate]);
+
   return (
-    <div>
-      {/* Links to registration and login */}
-      {!loggedIn ? (
-        navigate('/login')
-      ) : (
-        <div>
-          {userRole === 'nurse' && (
-            navigate('/nurse')
-          )}
-
-          {userRole === 'doctor' && (
-            navigate('/doctor')
-          )}
-
-          {userRole === 'patient' && (
-            navigate('/patient')
-          )}
-        </div>
-      )}
-
-    </div>
-    
+    <div></div>
   )
 }
