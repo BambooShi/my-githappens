@@ -84,3 +84,11 @@
   color: var(--mantine-color-red-6);
   background-color: var(--mantine-color-red-1);
 }
+
+.patientForm {
+
+}
+
+:global([data-mantine-color-scheme='dark']) .patientForm {
+  color: var(--mantine-color-white);
+}

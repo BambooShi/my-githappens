@@ -53,3 +53,32 @@
 .avatarAction {
   overflow: hidden;
 }
+
+.profileMenuDropdown {
+  padding: 8px;
+}
+
+.profileMenuHeader {
+  padding: 4px 4px 2px;
+}
+
+.shiftToggleRow {
+  padding: 2px 4px;
+}
+/* Dark mode modal styling */
+:global([data-mantine-color-scheme='dark']) .darkModalContent {
+  background: var(--mantine-color-dark-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalHeader {
+  background: var(--mantine-color-dark-7);
+  border-bottom-color: var(--mantine-color-dark-5);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalTitle {
+  color: var(--mantine-color-gray-0);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalBody {
+  color: var(--mantine-color-gray-0);
+}

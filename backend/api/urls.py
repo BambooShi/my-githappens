@@ -8,6 +8,8 @@ from rest_framework.routers import SimpleRouter
 from .views import (
     RegisterView,
     PatientProfileViewSet,
+    DoctorProfileViewSet,
+    NurseProfileViewSet,
     DailyQueueEntryViewSet,
     NurseTodoTaskViewSet,
     PatientDirectoryEntryListCreateView,
@@ -19,6 +21,8 @@ from .views.views import get_current_user, upload_file, get_patient_id, transcri
 # Create router and register ViewSets
 router = SimpleRouter()
 router.register(r'patients', PatientProfileViewSet, basename='patient')
+router.register(r'doctor/profile', DoctorProfileViewSet, basename='doctor-profile')
+router.register(r'nurse/profile', NurseProfileViewSet, basename='nurse-profile')
 router.register(r'queue', DailyQueueEntryViewSet, basename='queue')
 router.register(r'nurse/todos', NurseTodoTaskViewSet, basename='nurse-todos')
 

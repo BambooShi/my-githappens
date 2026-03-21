@@ -14,10 +14,12 @@ import TopBar from '../../components/layout/TopBar/TopBar.jsx';
 import LeftNavBar from '../../components/layout/LeftNavBar/LeftNavBar.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import PageContainer from '../../components/layout/PageContainer.jsx';
+import { useUserIdentity } from '../../hooks/useUserIdentity.js';
 import styles from './NurseLayout.module.css';
 
-export default function NurseLayout({ username = 'Sarah Jenkins, RN', station = 'Station 4 – ER' }) {
+export default function NurseLayout() {
   const { pathname } = useLocation();
+  const { displayName, subtitle } = useUserIdentity();
 
   const navItems = {
     main: [
@@ -65,7 +67,7 @@ export default function NurseLayout({ username = 'Sarah Jenkins, RN', station = 
             className={styles.header}
         >
             <Container size="responsive" px={0}>
-                <TopBar showSearch username={username} station={station} />
+                <TopBar showSearch username={displayName} station={subtitle} />
             </Container>
         </AppShell.Header>
 
