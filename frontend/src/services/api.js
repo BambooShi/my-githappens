@@ -76,9 +76,32 @@ export const uploadFile = async (file, fileType) =>{
   })
 }
 
-export const uploadOcr = async(text) =>{
-  return api.post('/upload/ocr', text)
-}
+//@param {Object} payload - Should contain patient_id, doc_type, and extracted_data (the hashmap) 
+export const uploadOcr = async (payload) => {
+  try {
+    const response = await api.post('/upload/ocr/', payload);
+    return response.data; 
+  } catch (error) {
+    console.error("API Error saving OCR:", error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const fetchPatients = async (search = '') => {
+  try {
+    const response = await api.get(`/patients/?search=${search}`);
+    
+    const rawList = response.data.results || (Array.isArray(response.data) ? response.data : []);
+
+    return rawList.map((p) => ({
+      value: p.id.toString(), 
+      label: `${p.patient_username} — ${p.patient_name}`, 
+    }));
+  } catch (error) {
+    console.error("Fetch failed:", error);
+    return [];
+  }
+};
 
 export const transcribeAudio = async (formData) => {
   return api.post('/transcribe/', formData, {

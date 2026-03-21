@@ -11,6 +11,7 @@ from .patient import PatientProfile, DailyQueueEntry, PatientTag
 from .nurse import NurseNote, NurseTodoTask
 from .assignment import AssignmentHistory, DoctorAvailability
 from .models import PatientDirectoryEntry
+from .OCRdocs import ScannedDocument
 
 __all__ = [
     'CustomUser',

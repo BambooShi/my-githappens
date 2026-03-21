@@ -11,6 +11,8 @@ from ..serializers import (
     PatientDirectoryEntrySerializer,
     PatientLookupSerializer,
 )
+from .permissions import IsNurse
+from ..serializers.OCRdocs import ScannedDocumentSerializer
 from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
 from ..services.voice_service import transcribe_audio
@@ -119,6 +121,33 @@ def upload_file(request):
     return Response({
         'text': text,
     }, status=201)
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated, IsNurse]) 
+def upload_ocr(request):
+    type_map = {
+        "Government ID": "id",
+        "Medical History": "medical_history",
+        "Prescription": "prescription"
+    }
+    
+    raw_type = request.data.get('document_type')
+    db_type = type_map.get(raw_type, 'other') 
+
+    data = {
+        'patient': request.data.get('patient_id'),
+        'document_type': db_type, 
+        'ocr_data': request.data.get('ocr_results'),
+    }
+
+    serializer = ScannedDocumentSerializer(data=data)
+    
+    if serializer.is_valid():
+        serializer.save(captured_by=request.user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+    print(serializer.errors) 
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @api_view(['POST', 'OPTIONS'])
 @permission_classes([AllowAny])
