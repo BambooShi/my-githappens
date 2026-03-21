@@ -34,6 +34,8 @@ import {
   IconNotes,
   IconClock,
   IconCheck,
+  IconMicrophone,
+  IconPlayerStop,
 } from '@tabler/icons-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import StatusPill, { StatusPillWithIcon } from '../../../components/nurse/StatusPill.jsx';
@@ -41,19 +43,19 @@ import { searchPatients } from '../../../services/patientService.js';
 import {
   addPatientTag,
   assignToDoctor,
-  getAvailableDoctors,
   getPatientTags,
   getQueue,
   checkInPatient,
   updatePatientTag,
   updateQueueEntry,
 } from '../../../services/queueService.js';
+import { getAllDoctorAvailability } from '../../../services/doctorService.js';
+import { transcribeAudio } from '../../../services/api.js';
 import { queueAdapter } from './queue.adapters.js';
 import { useQueueState } from './useQueueState.js';
 import { QueueSection, EmptyQueueState } from './QueueSection.jsx';
 import styles from './DailyQueue.module.css';
 
-{/* TODO1: right now, when we fetch tags, the tags are not returned with the quee entry they are associated with when we use any DailyQueueList methods. Can we modify the code so that backend does support nested tags in queue response when we load queues, the queue entry already contains the tags. (so we can remove the batch fetch). In the DailyQueueListSerializer, I added a TODO, not sure if this is how we can implement this?     TODO2: Sometimes, the error message that always appear right below the page header, so if we are down in the page or in a model, we can't really see the error clearly. What's a good fix as a senior developer would do?  TODO3: should we also have adapters to adapt the frontend data from form or model into data suitable for sedning to API calls? for example, in handleAddTag when we call addPatientTag()  TODO4: for tags, right now, when remove, we set it to not active. But what if when we create? will that create a new entry or set an existing one to active? Should we just delete it entirely, and recreate if needed, or when we create a tag, we check if that tag exists first, and if so set it to active instead of creating a new entry? wait, but if a tag associates to a queue entry, then it's true that we will need one tag table entry per queue entry? */}
 const priorityOptions = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -65,6 +67,25 @@ const extractList = (payload) => {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.results)) return payload.results;
   return [];
+};
+
+const getDoctorOptionMeta = (doctor) => {
+  const status = doctor?.status || 'available';
+  const used = Number(doctor?.current_patients ?? 0);
+  const max = Number(doctor?.max_patients ?? 0);
+  const atCapacity = max > 0 && used >= max;
+
+  if (status === 'on_break') {
+    return { statusLabel: 'On break', statusColor: 'orange', disabled: true, reason: 'On break' };
+  }
+  if (status === 'offline') {
+    return { statusLabel: 'Offline', statusColor: 'gray', disabled: true, reason: 'Offline' };
+  }
+  if (status === 'busy' || atCapacity) {
+    return { statusLabel: 'Busy', statusColor: 'red', disabled: true, reason: atCapacity ? 'Full load' : 'Busy' };
+  }
+
+  return { statusLabel: 'Available', statusColor: 'green', disabled: false, reason: 'Available' };
 };
 
 // Helper Component to render a tag editor form and handle its state changes
@@ -118,6 +139,20 @@ export default function DailyQueue() {
     location?.state?.focusQueueEntryId ? Number(location.state.focusQueueEntryId) : null
   );  // use ref helps store the pending focus queue ID without causing re-renders when it changes
 
+  // Voice recording state for Chief Complaint
+  const [isMicRecordingChief, setIsMicRecordingChief] = useState(false);
+  const [isTranscribingChief, setIsTranscribingChief] = useState(false);
+  const chiefMediaRecorderRef = useRef(null);
+  const chiefAudioChunksRef = useRef([]);
+  const chiefStreamRef = useRef(null);
+
+  // Voice recording state for Triage Notes
+  const [isMicRecordingTriage, setIsMicRecordingTriage] = useState(false);
+  const [isTranscribingTriage, setIsTranscribingTriage] = useState(false);
+  const triageMediaRecorderRef = useRef(null);
+  const triageAudioChunksRef = useRef([]);
+  const triageStreamRef = useRef(null);
+
   // Memoize today's label
   const todayLabel = useMemo(
     () => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }),
@@ -133,17 +168,27 @@ export default function DailyQueue() {
     }
 
     try {
-      const { data } = await getAvailableDoctors(queueEntryId);
-      const availableDoctors = extractList(data?.available_doctors || data);
+      const { data } = await getAllDoctorAvailability();
+      const doctorList = extractList(data?.available_doctors || data);
+
       state.setDoctors(
-        availableDoctors.map((doc) => {
-          const used = doc.current_patients ?? 0;
-          const max = doc.max_patients ?? 0;
+        doctorList.map((doc) => {
+          const used = Number(doc.current_patients ?? 0);
+          const max = Number(doc.max_patients ?? 0);
           const displayName = doc.doctor_name || doc.doctor_username || `Doctor #${doc.doctor}`;
+          const meta = getDoctorOptionMeta(doc);
+
           return {
             value: String(doc.doctor),
-            label: `${displayName}${max ? ` (${used}/${max})` : ''}`,
+            label: displayName,
+            loadLabel: max > 0 ? `(${used}/${max})` : '',
             status: doc.status || 'available',
+            statusLabel: meta.statusLabel,
+            statusColor: meta.statusColor,
+            reason: meta.reason,
+            used,
+            max,
+            disabled: meta.disabled,
           };
         })
       );
@@ -219,6 +264,185 @@ export default function DailyQueue() {
     }
   };
 
+  // ===== Voice Recording Handlers - Chief Complaint ============================
+
+  const cleanupChiefRecording = () => {
+    if (chiefStreamRef.current) {
+      chiefStreamRef.current.getTracks().forEach((track) => track.stop());
+      chiefStreamRef.current = null;
+    }
+    chiefMediaRecorderRef.current = null;
+    chiefAudioChunksRef.current = [];
+    setIsMicRecordingChief(false);
+  };
+
+  const startChiefRecording = async () => {
+    if (isMicRecordingChief || isTranscribingChief) return;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      chiefStreamRef.current = stream;
+      chiefAudioChunksRef.current = [];
+
+      const mediaRecorder = new MediaRecorder(stream);
+      chiefMediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          chiefAudioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        try {
+          setIsMicRecordingChief(false);
+          setIsTranscribingChief(true);
+
+          const audioBlob = new Blob(chiefAudioChunksRef.current, { type: 'audio/webm' });
+          const formData = new FormData();
+          formData.append('audio', audioBlob, 'chief-complaint.webm');
+
+          const response = await transcribeAudio(formData);
+          const transcript = response?.data?.text?.trim();
+
+          if (transcript) {
+            state.setCheckInForm({
+              ...state.checkInForm,
+              chiefComplaint: state.checkInForm.chiefComplaint 
+                ? `${state.checkInForm.chiefComplaint}\n${transcript}`
+                : transcript,
+            });
+          }
+        } catch (error) {
+          notifications.show({
+            title: 'Transcription Error',
+            message: error?.response?.data?.error ||
+              'Failed to transcribe chief complaint. Please try again.',
+            color: 'red',
+            icon: <IconAlertCircle size={16} />,
+          });
+        } finally {
+          setIsTranscribingChief(false);
+          cleanupChiefRecording();
+        }
+      };
+
+      mediaRecorder.start();
+      setIsMicRecordingChief(true);
+    } catch (error) {
+      notifications.show({
+        title: 'Microphone Error',
+        message: 'Unable to access microphone. Please allow microphone permissions and try again.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
+      cleanupChiefRecording();
+    }
+  };
+
+  const stopChiefRecording = () => {
+    if (chiefMediaRecorderRef.current && isMicRecordingChief) {
+      chiefMediaRecorderRef.current.stop();
+    }
+  };
+
+  // ===== Voice Recording Handlers - Triage Notes ================================
+
+  const cleanupTriageRecording = () => {
+    if (triageStreamRef.current) {
+      triageStreamRef.current.getTracks().forEach((track) => track.stop());
+      triageStreamRef.current = null;
+    }
+    triageMediaRecorderRef.current = null;
+    triageAudioChunksRef.current = [];
+    setIsMicRecordingTriage(false);
+  };
+
+  const startTriageRecording = async () => {
+    if (isMicRecordingTriage || isTranscribingTriage) return;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      triageStreamRef.current = stream;
+      triageAudioChunksRef.current = [];
+
+      const mediaRecorder = new MediaRecorder(stream);
+      triageMediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          triageAudioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        try {
+          setIsMicRecordingTriage(false);
+          setIsTranscribingTriage(true);
+
+          const audioBlob = new Blob(triageAudioChunksRef.current, { type: 'audio/webm' });
+          const formData = new FormData();
+          formData.append('audio', audioBlob, 'triage-notes.webm');
+
+          const response = await transcribeAudio(formData);
+          const transcript = response?.data?.text?.trim();
+
+          if (transcript) {
+            state.setCheckInForm({
+              ...state.checkInForm,
+              triageNotes: state.checkInForm.triageNotes 
+                ? `${state.checkInForm.triageNotes}\n${transcript}`
+                : transcript,
+            });
+          }
+        } catch (error) {
+          notifications.show({
+            title: 'Transcription Error',
+            message: error?.response?.data?.error ||
+              'Failed to transcribe triage notes. Please try again.',
+            color: 'red',
+            icon: <IconAlertCircle size={16} />,
+          });
+        } finally {
+          setIsTranscribingTriage(false);
+          cleanupTriageRecording();
+        }
+      };
+
+      mediaRecorder.start();
+      setIsMicRecordingTriage(true);
+    } catch (error) {
+      notifications.show({
+        title: 'Microphone Error',
+        message: 'Unable to access microphone. Please allow microphone permissions and try again.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
+      cleanupTriageRecording();
+    }
+  };
+
+  const stopTriageRecording = () => {
+    if (triageMediaRecorderRef.current && isMicRecordingTriage) {
+      triageMediaRecorderRef.current.stop();
+    }
+  };
+
+  const handleCloseCheckInModal = () => {
+    // Stop any active recordings
+    if (isMicRecordingChief) {
+      stopChiefRecording();
+    }
+    if (isMicRecordingTriage) {
+      stopTriageRecording();
+    }
+    // Clean up resources
+    cleanupChiefRecording();
+    cleanupTriageRecording();
+    // Reset modal state
+    state.resetCheckInModal();
+  };
+
   // ===== Event Handlers =====================================================
 
   const handleSearchPatient = async (query) => {
@@ -267,7 +491,7 @@ export default function DailyQueue() {
         priority: state.checkInForm.priority || 'medium',
       });
 
-      state.resetCheckInModal();
+      handleCloseCheckInModal();
       await loadQueueData();
     } catch (error) {
       notifications.show({
@@ -412,6 +636,14 @@ export default function DailyQueue() {
       pendingFocusQueueIdRef.current = Number(location.state.focusQueueEntryId);
     }
   }, [location?.state?.focusQueueEntryId]);
+
+  // Cleanup recording streams when modal closes
+  useEffect(() => {
+    return () => {
+      cleanupChiefRecording();
+      cleanupTriageRecording();
+    };
+  }, []);
 
 
   // ===== PatientCard Component =====================================================
@@ -601,16 +833,34 @@ export default function DailyQueue() {
                 ) : (
                   <Select
                     placeholder="Search & Select Doctor..."
-                    data={state.doctors.map((doctor) => ({
-                      value: doctor.value,
-                      label: doctor.label,
-                    }))}
-                    value={patient.assignedDoctor}
+                    data={state.doctors}
+                    value={patient.assignedDoctor ? String(patient.assignedDoctor) : null}
                     onChange={(value) => handleAssignDoctor(patient.id, value)}
                     searchable
                     size="sm"
                     radius="md"
                     disabled={state.isBusy(`assign-${patient.id}`)}
+                    renderOption={({ option }) => (
+                      <Group justify="space-between" wrap="nowrap" w="100%">
+                        <Group gap="xs" wrap="nowrap">
+                          <Box
+                            w={8}
+                            h={8}
+                            style={{
+                              borderRadius: 999,
+                              backgroundColor: `var(--mantine-color-${option.statusColor}-6)`,
+                              flexShrink: 0,
+                            }}
+                          />
+                          <Text size="sm" truncate>
+                            {option.label} {option.loadLabel}
+                          </Text>
+                        </Group>
+                        <Text size="xs" c="dimmed" ta="right">
+                          {option.reason}
+                        </Text>
+                      </Group>
+                    )}
                     classNames={{
                       input: styles.darkQueueSelectInput,
                       dropdown: styles.darkQueueSelectDropdown,
@@ -708,7 +958,7 @@ export default function DailyQueue() {
       {/* Modal: Check In Patient */}
       <Modal
         opened={state.openCheckInModal}
-        onClose={() => state.resetCheckInModal()}
+        onClose={handleCloseCheckInModal}
         title="Check In Patient"
         size="lg"
         classNames={{
@@ -804,9 +1054,20 @@ export default function DailyQueue() {
               {/* Check In Form */}
               <Stack gap="md">
                 <Box>
-                  <Text size="sm" fw={600} mb={4}>
-                    Chief Complaint / Reason for Visit
-                  </Text>
+                  <Group gap="xs" align="center" mb={4}>
+                    <Text size="sm" fw={600}>Chief Complaint / Reason for Visit</Text>
+                    <Text size="sm" fw={700} c="red">*</Text>
+                    <ActionIcon
+                      size="sm"
+                      variant="light"
+                      color={isMicRecordingChief ? 'red' : 'blue'}
+                      onClick={isMicRecordingChief ? stopChiefRecording : startChiefRecording}
+                      disabled={isTranscribingChief || state.isBusy('checkIn')}
+                      aria-label={isMicRecordingChief ? 'Stop recording' : 'Start voice scribe'}
+                    >
+                      {isMicRecordingChief ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
+                    </ActionIcon>
+                  </Group>
                   <Textarea
                     placeholder="e.g., Chest pain, difficulty breathing, etc."
                     value={state.checkInForm.chiefComplaint}
@@ -819,6 +1080,11 @@ export default function DailyQueue() {
                     minRows={2}
                     size="sm"
                   />
+                  {(isMicRecordingChief || isTranscribingChief) && (
+                    <Text size="xs" c="dimmed" mt={4}>
+                      Use microphone for auto-fill, then edit if needed.
+                    </Text>
+                  )}
                 </Box>
 
                 <Box>
@@ -841,9 +1107,19 @@ export default function DailyQueue() {
                 </Box>
 
                 <Box>
-                  <Text size="sm" fw={600} mb={4}>
-                    Initial Triage Notes (Optional)
-                  </Text>
+                  <Group gap="xs" align="center" mb={4}>
+                    <Text size="sm" fw={600}>Initial Triage Notes (Optional)</Text>
+                    <ActionIcon
+                      size="sm"
+                      variant="light"
+                      color={isMicRecordingTriage ? 'red' : 'blue'}
+                      onClick={isMicRecordingTriage ? stopTriageRecording : startTriageRecording}
+                      disabled={isTranscribingTriage || state.isBusy('checkIn')}
+                      aria-label={isMicRecordingTriage ? 'Stop recording' : 'Start voice scribe'}
+                    >
+                      {isMicRecordingTriage ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
+                    </ActionIcon>
+                  </Group>
                   <Textarea
                     placeholder="e.g., Vitals, initial observations, etc."
                     value={state.checkInForm.triageNotes}
@@ -856,6 +1132,11 @@ export default function DailyQueue() {
                     minRows={2}
                     size="sm"
                   />
+                  {(isMicRecordingTriage || isTranscribingTriage) && (
+                    <Text size="xs" c="dimmed" mt={4}>
+                      Use microphone for auto-fill, then edit if needed.
+                    </Text>
+                  )}
                 </Box>
               </Stack>
 
@@ -863,7 +1144,7 @@ export default function DailyQueue() {
               <Group justify="flex-end" gap="xs">
                 <Button
                   variant="outline"
-                  onClick={() => state.resetCheckInModal()}
+                  onClick={handleCloseCheckInModal}
                 >
                   Cancel
                 </Button>

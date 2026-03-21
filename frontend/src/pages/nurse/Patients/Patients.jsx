@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Table,
   Group,
@@ -13,14 +13,17 @@ import {
   Modal,
   Stack,
   Select,
+  ActionIcon,
+  Alert,
 } from '@mantine/core';
-import { IconEye, IconPlus } from '@tabler/icons-react';
+import { IconEye, IconPlus, IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
 import StatusPill from '../../../components/nurse/StatusPill.jsx';
 import {
   getPatientDirectoryEntries,
   createPatientDirectoryEntry,
   updatePatientDirectoryEntry,
   lookupPatientByUsername,
+  transcribeAudio,
 } from '../../../services/api.js';
 import styles from './Patients.module.css';
 
@@ -88,6 +91,14 @@ export default function NursePatients() {
   const [lookupLoading, setLookupLoading] = React.useState(false);
   const [formError, setFormError] = React.useState('');
   const [formValues, setFormValues] = React.useState(DEFAULT_FORM);
+  
+  // Voice recording state for Complaint
+  const [isMicRecording, setIsMicRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const streamRef = useRef(null);
+  
   const pageSize = 7;
   const autofilledPatientName = `${formValues.firstName} ${formValues.lastName}`.trim();
 
@@ -106,6 +117,87 @@ export default function NursePatients() {
   useEffect(() => {
     loadDirectoryEntries();
   }, []);
+
+  // Cleanup recording streams when modal closes
+  useEffect(() => {
+    return () => {
+      cleanupRecording();
+    };
+  }, []);
+
+  // ===== Voice Recording Handlers =====
+
+  const cleanupRecording = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    mediaRecorderRef.current = null;
+    audioChunksRef.current = [];
+    setIsMicRecording(false);
+  };
+
+  const startRecording = async () => {
+    if (isMicRecording || isTranscribing) return;
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      audioChunksRef.current = [];
+
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        try {
+          setIsMicRecording(false);
+          setIsTranscribing(true);
+
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const formData = new FormData();
+          formData.append('audio', audioBlob, 'complaint.webm');
+
+          const response = await transcribeAudio(formData);
+          const transcript = response?.data?.text?.trim();
+
+          if (transcript) {
+            setFormValues((prev) => ({
+              ...prev,
+              complaint: prev.complaint 
+                ? `${prev.complaint}\n${transcript}`
+                : transcript,
+            }));
+          }
+        } catch (error) {
+          setFormError(
+            error?.response?.data?.error ||
+            'Failed to transcribe complaint. Please try again.'
+          );
+        } finally {
+          setIsTranscribing(false);
+          cleanupRecording();
+        }
+      };
+
+      mediaRecorder.start();
+      setIsMicRecording(true);
+    } catch (error) {
+      setFormError('Unable to access microphone. Please allow microphone permissions and try again.');
+      cleanupRecording();
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isMicRecording) {
+      mediaRecorderRef.current.stop();
+    }
+  };
 
   // filter by search
   const sorted = useMemo(() => {
@@ -141,6 +233,10 @@ export default function NursePatients() {
 
   function handleCloseAddModal() {
     if (submitting) return;
+    if (isMicRecording) {
+      stopRecording();
+    }
+    cleanupRecording();
     setAddModalOpen(false);
   }
 
@@ -327,16 +423,35 @@ export default function NursePatients() {
               </Text>
             </Box>
 
-            <TextInput
-              label="Complaint"
-              placeholder="Enter complaint"
-              required
-              value={formValues.complaint}
-              onChange={(e) => {
-                const complaint = e.currentTarget.value;
-                setFormValues((prev) => ({ ...prev, complaint }));
-              }}
-            />
+            <Box>
+              <Group gap="xs" align="center" mb={4}>
+                <Text size="sm" fw={600}>Complaint</Text>
+                <Text size="sm" fw={700} c="red">*</Text>
+                <ActionIcon
+                  size="sm"
+                  variant="light"
+                  color={isMicRecording ? 'red' : 'blue'}
+                  onClick={isMicRecording ? stopRecording : startRecording}
+                  disabled={isTranscribing || submitting}
+                  aria-label={isMicRecording ? 'Stop recording' : 'Start voice scribe'}
+                >
+                  {isMicRecording ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
+                </ActionIcon>
+              </Group>
+              <TextInput
+                placeholder="Enter complaint"
+                value={formValues.complaint}
+                onChange={(e) => {
+                  const complaint = e.currentTarget.value;
+                  setFormValues((prev) => ({ ...prev, complaint }));
+                }}
+              />
+              {(isMicRecording || isTranscribing) && (
+                <Text size="xs" c="dimmed" mt={4}>
+                  Use microphone for auto-fill, then edit if needed.
+                </Text>
+              )}
+            </Box>
 
             <TextInput
               label="Admittance Time"

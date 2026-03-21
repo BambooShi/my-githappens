@@ -8,11 +8,12 @@ logger = logging.getLogger(__name__)
 
 try:
     from faster_whisper import WhisperModel
-    # SINGLETON PATTERN: Initialize the model (base model is a good balance between speed and accuracy) once
+    # SINGLETON PATTERN: Initialize the model (medium model for excellent accuracy on medical terms) once
     # This ensures only one WhisperModel instance exists for the entire application
     # The model is cached and reused across all transcribe_audio() calls
     # Using device="cpu" and compute_type="int8" for CPU-only mode without CUDA
-    model = WhisperModel("base", device="cpu", compute_type="int8")
+    # Upgraded from "small" to "medium" for excellent medical terminology recognition (~5-10x slower but significantly more accurate)
+    model = WhisperModel("medium", device="cpu", compute_type="int8")
     WHISPER_AVAILABLE = True
 except ImportError:
     logger.error("faster-whisper not installed. Run: pip install faster-whisper pydub")

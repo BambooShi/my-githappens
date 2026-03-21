@@ -9,8 +9,9 @@ Import examples:
 from .user import CustomUser
 from .patient import PatientProfile, DailyQueueEntry, PatientTag, DoctorSessionRecord
 from .nurse import NurseNote, NurseTodoTask
+from .assignment import AssignmentHistory
+from .doctor import DoctorAvailability
 from .staff import DoctorProfile, NurseProfile
-from .assignment import AssignmentHistory, DoctorAvailability
 from .models import PatientDirectoryEntry
 
 __all__ = [
