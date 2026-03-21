@@ -11,7 +11,7 @@ import {
   ThemeIcon,
 } from '@mantine/core';
 import { useMantineColorScheme } from '@mantine/core';
-import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross } from '@tabler/icons-react';
+import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross, IconLogout } from '@tabler/icons-react';
 import styles from './TopBar.module.css';
 import { useNavigate } from 'react-router-dom';
 
@@ -77,9 +77,9 @@ export default function TopBar({ showSearch = false, username = 'Sarah Jenkins, 
 
         {/* Right: Other items */}
         <Group gap="xs" wrap="nowrap" className={styles.actionsGroup}>
-            {/* Temp button to log out */}
+            {/* Logout button */}
             <ActionIcon variant="subtle" onClick={logoutUser} aria-label="Log out">
-                <Text size={10}>Log out</Text>
+                <IconLogout size={18} />
             </ActionIcon>
             <ActionIcon variant="subtle" aria-label="Notifications">
                 <IconBell size={18} />
