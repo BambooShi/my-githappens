@@ -89,6 +89,11 @@ export const transcribeAudio = async (formData) => {
 }
 export const getPatientProfiles = () => api.get('/patients/')
 
+<<<<<<< HEAD
+=======
+export const getUserLoginStatus = () => api.get('/me/')
+
+>>>>>>> develop
 export const getPatientProfileByUserId = (userId) => api.get(`/patients/${userId}/`)
 
 export const getPatientDirectoryEntries = () => api.get('/patient-directory/')
@@ -102,4 +107,20 @@ export const updatePatientDirectoryEntry = (id, payload) =>
 export const lookupPatientByUsername = (username) =>
   api.get(`/patients/lookup/${encodeURIComponent(username)}/`)
 
-export const getUserLoginStatus = () => api.get('/me/')
+export const getDoctorSessionRecord = (queueEntryId) =>
+  api.get(`/session-records/${queueEntryId}/`)
+
+export const upsertDoctorSessionRecord = (queueEntryId, payload) =>
+  api.put(`/session-records/${queueEntryId}/`, payload)
+
+export const finalizeDoctorSessionRecord = (queueEntryId) =>
+  api.post(`/session-records/${queueEntryId}/finalize/`)
+
+export const getDoctorArchivedSessions = (page = 1, pageSize = 10) =>
+  api.get('/doctor-patient-sessions/', {
+    params: {
+      page,
+      page_size: pageSize,
+    },
+  })
+

@@ -31,6 +31,15 @@ export const getQueue = () => {
 };
 
 /**
+ * Get queue entries assigned to a specific doctor (excludes completed/cancelled)
+ * @param {number} docId - Doctor user ID
+ * @returns {Promise} List of queue entries assigned to that doctor
+ */
+export const getDoctorQueue = (docId) => {
+  return api.get(`/queue/doctor/${docId}/`);
+};
+
+/**
  * Get details of a specific queue entry
  * @param {number} queueEntryId - Queue entry ID
  * @returns {Promise} Queue entry details

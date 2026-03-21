@@ -19,6 +19,7 @@ import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 // Nurse pages
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
+import DoctorDailyQueue from './pages/doctor/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import NursePatients from './pages/nurse/Patients/Patients.jsx';
 import NurseVoiceScribePage from './pages/nurse/VoiceScribe.jsx';
@@ -27,6 +28,9 @@ import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 import VoiceScribePage from './pages/doctor/VoiceScribe.jsx';
 import DoctorPatients from './pages/doctor/Patients/Patients.jsx';
+import DoctorSession from './pages/doctor/Session/Session.jsx';
+import DoctorArchive from './pages/doctor/Archive/Archive.jsx';
+import DoctorArchiveSession from './pages/doctor/ArchiveSession/ArchiveSession.jsx';
 import DoctorAvailability from './pages/doctor/Availability/DoctorAvailability.jsx';
 // Authentication pages
 import Login from './pages/authentication/Login.jsx';
@@ -153,6 +157,10 @@ function App() {
                         <Route path="availability" element={<DoctorAvailability />} />
                         <Route path="patients" element={<DoctorPatients />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
+                        <Route path="daily-queue" element={<DoctorDailyQueue />} />
+                        <Route path="sessions/:queueEntryId" element={<DoctorSession />} />
+                        <Route path="archive" element={<DoctorArchive />} />
+                        <Route path="archive-session/:queueEntryId" element={<DoctorArchiveSession />} />
                         <Route path="profile" element={<DoctorProfile />} />
                       </Route>
                     </Route>
