@@ -49,22 +49,28 @@
   justify-content: center;
 }
 
-.avatarCell {
-  display: flex;
-  align-items: center;
-}
-
-.avatarInitials {
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
+.recentInitials {
+  border-radius: 999px;
   display: grid;
   place-items: center;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--mantine-color-white);
-  background-color: var(--mantine-color-blue-5);
-  margin-right: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.recentInitialsBlue {
+  color: var(--mantine-color-blue-6);
+  background-color: var(--mantine-color-blue-1);
+}
+
+.recentInitialsViolet {
+  color: var(--mantine-color-violet-6);
+  background-color: var(--mantine-color-violet-1);
+}
+
+.recentInitialsRed {
+  color: var(--mantine-color-red-6);
+  background-color: var(--mantine-color-red-1);
 }
 
 .urgentRow {

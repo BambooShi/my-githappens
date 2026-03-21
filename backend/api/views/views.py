@@ -89,13 +89,13 @@ def get_patient_id(request):
 
 
 class PatientDirectoryEntryListCreateView(generics.ListCreateAPIView):
-    queryset = PatientDirectoryEntry.objects.select_related('patient').all()
+    queryset = PatientDirectoryEntry.objects.select_related('patient', 'patient__patient_profile').all()
     serializer_class = PatientDirectoryEntrySerializer
     permission_classes = (AllowAny,)
 
 
 class PatientDirectoryEntryRetrieveUpdateView(generics.RetrieveUpdateAPIView):
-    queryset = PatientDirectoryEntry.objects.select_related('patient').all()
+    queryset = PatientDirectoryEntry.objects.select_related('patient', 'patient__patient_profile').all()
     serializer_class = PatientDirectoryEntrySerializer
     permission_classes = (AllowAny,)
 
