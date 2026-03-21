@@ -173,6 +173,9 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
                 'medical_record_number': profile.medical_record_number if profile else None,
                 'age': profile.age if profile else None,
                 'gender': profile.gender if profile else None,
+                'date_of_birth': str(profile.date_of_birth) if profile and profile.date_of_birth else None,
+                'height_cm': float(profile.height_cm) if profile and profile.height_cm is not None else None,
+                'weight_kg': float(profile.weight_kg) if profile and profile.weight_kg is not None else None,
                 'has_profile': profile is not None,
             })
 
