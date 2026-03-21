@@ -26,6 +26,7 @@ from .serializers import (
     PatientLookupSerializer,
     PatientDirectoryEntrySerializer,
 )
+from .session import DoctorSessionRecordSerializer
 
 __all__ = [
     # Patient serializers
@@ -44,4 +45,5 @@ __all__ = [
     'CustomTokenObtainPairSerializer',
     'PatientLookupSerializer',
     'PatientDirectoryEntrySerializer',
+    'DoctorSessionRecordSerializer',
 ]
