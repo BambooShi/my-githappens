@@ -113,7 +113,6 @@ export default function ArchiveSession() {
 
         <Tabs.Panel value="finish" pt="md">
           <Stack gap="md">
-            <Text size="sm" c="dimmed">Session summary for archived record.</Text>
 
             <Paper withBorder radius="md" p="md">
               <Stack gap="md">
@@ -125,26 +124,26 @@ export default function ArchiveSession() {
                   <Box>
                     <Text size="sm" c="dimmed">Blood Pressure</Text>
                     <Text>
-                      {sessionRecord?.blood_pressure_systolic && sessionRecord?.blood_pressure_diastolic
-                        ? `${sessionRecord.blood_pressure_systolic} / ${sessionRecord.blood_pressure_diastolic} mmHg`
+                      {sessionRecord?.consultation?.vitals?.bloodPressureSystolic && sessionRecord?.consultation?.vitals?.bloodPressureDiastolic
+                        ? `${sessionRecord.consultation.vitals.bloodPressureSystolic} / ${sessionRecord.consultation.vitals.bloodPressureDiastolic} mmHg`
                         : '—'}
                     </Text>
                   </Box>
                   <Box>
                     <Text size="sm" c="dimmed">Heart Rate</Text>
-                    <Text>{sessionRecord?.heart_rate ? `${sessionRecord.heart_rate} bpm` : '—'}</Text>
+                    <Text>{sessionRecord?.consultation?.vitals?.heartRate ? `${sessionRecord.consultation.vitals.heartRate} bpm` : '—'}</Text>
                   </Box>
                   <Box>
                     <Text size="sm" c="dimmed">Respiratory Rate</Text>
-                    <Text>{sessionRecord?.respiratory_rate ? `${sessionRecord.respiratory_rate} breaths/min` : '—'}</Text>
+                    <Text>{sessionRecord?.consultation?.vitals?.respiratoryRate ? `${sessionRecord.consultation.vitals.respiratoryRate} breaths/min` : '—'}</Text>
                   </Box>
                   <Box>
                     <Text size="sm" c="dimmed">Temperature</Text>
-                    <Text>{sessionRecord?.temperature_c ? `${sessionRecord.temperature_c} °C` : '—'}</Text>
+                    <Text>{sessionRecord?.consultation?.vitals?.temperature ? `${sessionRecord.consultation.vitals.temperature} °C` : '—'}</Text>
                   </Box>
                   <Box>
                     <Text size="sm" c="dimmed">Oxygen Saturation</Text>
-                    <Text>{sessionRecord?.oxygen_saturation ? `${sessionRecord.oxygen_saturation}%` : '—'}</Text>
+                    <Text>{sessionRecord?.consultation?.vitals?.oxygenSaturation ? `${sessionRecord.consultation.vitals.oxygenSaturation}%` : '—'}</Text>
                   </Box>
                 </Group>
 
@@ -152,28 +151,28 @@ export default function ArchiveSession() {
 
                 <Title order={5}>Physical Exam Findings</Title>
                 {[
-                  { label: 'General', key: 'physical_exam_general' },
-                  { label: 'HEENT', key: 'physical_exam_heent' },
-                  { label: 'Cardiovascular', key: 'physical_exam_cardiovascular' },
-                  { label: 'Respiratory', key: 'physical_exam_respiratory' },
-                  { label: 'Abdomen', key: 'physical_exam_abdomen' },
-                  { label: 'Neuro', key: 'physical_exam_neuro' },
+                  { label: 'General', key: 'general' },
+                  { label: 'HEENT', key: 'heent' },
+                  { label: 'Cardiovascular', key: 'cardiovascular' },
+                  { label: 'Respiratory', key: 'respiratory' },
+                  { label: 'Abdomen', key: 'abdomen' },
+                  { label: 'Neuro', key: 'neuro' },
                 ].map(({ label, key }) => (
                   <Box key={key}>
                     <Text size="sm" c="dimmed">{label}</Text>
-                    <Text>{sessionRecord?.[key] || '—'}</Text>
+                    <Text>{sessionRecord?.consultation?.physicalExam?.[key] || '—'}</Text>
                   </Box>
                 ))}
 
                 <Divider variant="dashed" />
 
                 <Title order={5}>Assessment of Patient Capacity</Title>
-                <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.capacity_assessment || '—'}</Text>
+                <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.consultation?.capacity?.assessment || '—'}</Text>
 
                 <Divider variant="dashed" />
 
                 <Title order={5}>Additional Notes</Title>
-                <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.additional_notes || '—'}</Text>
+                <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.consultation?.additionalNotes || '—'}</Text>
               </Stack>
             </Paper>
 
@@ -183,15 +182,15 @@ export default function ArchiveSession() {
                 <Divider />
                 <Box>
                   <Text size="sm" c="dimmed">Primary Diagnosis</Text>
-                  <Text>{sessionRecord?.primary_diagnosis || '—'}</Text>
+                  <Text>{sessionRecord?.diagnosis?.primaryDiagnosis || '—'}</Text>
                 </Box>
                 <Box>
                   <Text size="sm" c="dimmed">Differential Diagnosis</Text>
-                  <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.differential_diagnosis || '—'}</Text>
+                  <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.diagnosis?.differentialDiagnosis || '—'}</Text>
                 </Box>
                 <Box>
                   <Text size="sm" c="dimmed">Clinical Impression</Text>
-                  <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.clinical_impression || '—'}</Text>
+                  <Text style={{ whiteSpace: 'pre-wrap' }}>{sessionRecord?.diagnosis?.clinicalImpression || '—'}</Text>
                 </Box>
               </Stack>
             </Paper>
