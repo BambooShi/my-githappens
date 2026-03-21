@@ -81,7 +81,7 @@ function TagEditor({ patientId, onAdd, onCancel }) {
   };
 
   return (
-    <Stack gap="xs" p="sm" radius="md" bg="gray.0">
+    <Stack gap="xs" p="sm" radius="md" className={styles.tagEditorPanel}>
       <TextInput
         placeholder="Tag name (e.g., Diabetic)"
         value={tagName}
@@ -473,7 +473,7 @@ export default function DailyQueue() {
                               onClick={() => handleRemoveTag(patient.id, tag.id)}
                               loading={state.isBusy(`removeTag-${patient.id}`)}
                             >
-                              <IconX size={10} color="black" />
+                              <IconX size={10} className={styles.tagCloseIcon} />
                             </ActionIcon>
                           }
                         >
@@ -504,7 +504,7 @@ export default function DailyQueue() {
                 <Text size="xs" tt="uppercase" fw={800} mb={4}>
                   Priority
                 </Text>
-                <Paper p="xs" bg="blue.0" radius="md" withBorder>
+                <Paper p="xs" radius="md" withBorder className={styles.selectedPatientBox}>
                   <Group gap="xs" wrap="nowrap">
                     <Text size="xs" fw={700} tt="capitalize">
                       {patient.priority}
@@ -518,7 +518,7 @@ export default function DailyQueue() {
                 <Text size="xs" tt="uppercase" fw={800} mb={4}>
                   Assigned Doctor
                 </Text>
-                <Paper p="xs" bg="blue.0" radius="md" withBorder>
+                <Paper p="xs" radius="md" withBorder className={styles.assignedDoctorBox}>
                   <Group gap="xs" wrap="nowrap">
                     <IconStethoscope size={16} />
                     <Text size="xs" fw={700}>
@@ -606,7 +606,7 @@ export default function DailyQueue() {
 
               {/* Check In Time */}
               {patient.checkInTime && (
-                <Box p="xs" bg="gray.2" radius="md">
+                <Box p="xs" radius="md" className={styles.checkInTimeBox}>
                   <Group gap={4}>
                     <IconClock size={14} />
                     <Text size="xs" fw={600}>
@@ -623,7 +623,7 @@ export default function DailyQueue() {
   }
 
   return (
-    <Stack gap="xl">
+    <Stack gap="xl" className={styles.queueRoot}>
       {/* Header Section */}
       <Box>
         <Group justify="space-between" align="center" mb="md">
