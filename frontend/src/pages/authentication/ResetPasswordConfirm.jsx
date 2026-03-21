@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import { notifications } from '@mantine/notifications';
 
 const ResetPasswordConfirm = () => {
     const { uid, token } = useParams(); // Extracts from URL: /reset-password/:uid/:token
@@ -11,7 +12,10 @@ const ResetPasswordConfirm = () => {
         
         // 1. Client-side validation
         if (passwords.password !== passwords.confirm) {
-            alert("Passwords do not match!");
+            notifications.show({
+                title: 'Error',
+                message: 'Passwords do not match!'
+            });
             return;
         }
 
@@ -24,14 +28,23 @@ const ResetPasswordConfirm = () => {
             });
 
             if (response.ok) {
-                alert("Password successfully updated! You can now log in.");
+                notifications.show({
+                    title: 'Success',
+                    message: 'Password successfully updated! You can now log in.'
+                });
                 navigate('/login');
             } else {
                 const data = await response.json();
-                alert(data.error || "The reset link is invalid or has expired.");
+                notifications.show({
+                    title: 'Error',
+                    message: data.error || "The reset link is invalid or has expired."
+                });
             }
         } catch (error) {
-            alert("Network error. Please try again later.");
+            notifications.show({
+                title: 'Error',
+                message: "Network error. Please try again later."
+            });
         }
     };
 

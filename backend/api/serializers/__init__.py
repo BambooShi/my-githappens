@@ -8,17 +8,25 @@ Import examples:
 
 from .patient import (
     PatientProfileSerializer,
-    PatientSearchSerializer
+    PatientSearchSerializer,
+    PatientVisitHistorySerializer,
+)
+from .staff import (
+    DoctorProfileSerializer,
+    NurseProfileSerializer,
+)
+from .doctor import (
+    DoctorAvailabilityReadSerializer,
+    DoctorAvailabilityWriteSerializer
 )
 from .nurse import (
     PatientTagSerializer,
-    DoctorAvailabilityReadSerializer,
     DailyQueueEntryCreateSerializer,
     DailyQueueEntryListSerializer,
     DailyQueueEntryAssignSerializer,
     DailyQueueEntryUpdateSerializer,
     AssignmentHistorySerializer,
-    NurseTodoTaskSerializer
+    NurseTodoTaskSerializer,
 )
 from .serializers import (
     RegisterSerializer,
@@ -26,15 +34,21 @@ from .serializers import (
     PatientLookupSerializer,
     PatientDirectoryEntrySerializer,
 )
+from .session import DoctorSessionRecordSerializer
 
 __all__ = [
     # Patient serializers
     'PatientProfileSerializer',
     'PatientSearchSerializer',
+    'PatientVisitHistorySerializer',
+    # Staff profile serializers
+    'DoctorProfileSerializer',
+    'NurseProfileSerializer',
     # Nurse serializers (includes queue management)
     'NurseTodoTaskSerializer',
     'PatientTagSerializer',
     'DoctorAvailabilityReadSerializer',
+    'DoctorAvailabilityWriteSerializer',
     'DailyQueueEntryCreateSerializer',
     'DailyQueueEntryListSerializer',
     'DailyQueueEntryAssignSerializer',
@@ -44,4 +58,5 @@ __all__ = [
     'CustomTokenObtainPairSerializer',
     'PatientLookupSerializer',
     'PatientDirectoryEntrySerializer',
+    'DoctorSessionRecordSerializer',
 ]

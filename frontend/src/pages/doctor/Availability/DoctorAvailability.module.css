@@ -1,0 +1,59 @@
+/* ── Check-in banner ─────────────────────────────────────── */
+.checkinBanner {
+    background: linear-gradient(
+        135deg,
+        var(--mantine-color-blue-0) 0%,
+        var(--mantine-color-body) 60%
+    );
+}
+
+[data-mantine-color-scheme='dark'] .checkinBanner {
+    background: linear-gradient(
+        135deg,
+        var(--mantine-color-blue-9) 0%,
+        var(--mantine-color-dark-7) 60%
+    );
+}
+
+.checkinButton {
+    flex-shrink: 0;
+}
+
+.checkedInState {
+    flex-shrink: 0;
+}
+
+/* ── Status tile ─────────────────────────────────────────── */
+.statusTile {
+    border: 1.5px solid var(--mantine-color-default-border);
+    border-radius: var(--mantine-radius-md);
+    background: var(--mantine-color-body);
+    padding: var(--mantine-spacing-sm);
+    cursor: pointer;
+    transition:
+        transform 120ms ease,
+        border-color 120ms ease,
+        background 120ms ease,
+        box-shadow 120ms ease;
+    width: 100%;
+}
+
+.statusTile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--mantine-shadow-sm);
+    border-color: var(--mantine-color-dimmed);
+}
+
+/* Active tile: border + tinted background from inline --tile-bg */
+.statusTile[data-active] {
+    border-width: 2px;
+    background: var(--tile-bg, var(--mantine-color-teal-0));
+    box-shadow: var(--mantine-shadow-xs);
+}
+
+/* Keyboard focus visible ring */
+.statusTile:focus-visible {
+    outline: 2px solid var(--mantine-color-blue-5);
+    outline-offset: 2px;
+}
+

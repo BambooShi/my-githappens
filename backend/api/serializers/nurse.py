@@ -12,8 +12,9 @@ from ..models import (
     PatientTag,
     DailyQueueEntry,
     DoctorAvailability,
-    AssignmentHistory
+    AssignmentHistory,
 )
+from .doctor import DoctorAvailabilityReadSerializer, DoctorAvailabilityWriteSerializer
 
 def _build_user_display_name(user):
     if not user:
@@ -67,6 +68,11 @@ class NurseTodoTaskSerializer(serializers.ModelSerializer):
     # Grabs the nurse's username through the foreign key relationship, 
     # for displaying purpose in frontend.
     nurse_username = serializers.ReadOnlyField(source='nurse.username')
+
+    # Explicitly optional to not trigger type-coercion validation error
+    patient_name = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    patient_room = serializers.IntegerField(required=False, allow_null=True)
+    note = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     
     class Meta:
         model = NurseTodoTask
@@ -158,59 +164,6 @@ class PatientTagSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
-class DoctorAvailabilityReadSerializer(serializers.ModelSerializer):
-    """
-    Serializer for reading doctor availability and load information.
-    Used to filter/display which doctors are available for nurse to assign patients.
-    """
-    doctor_name = serializers.SerializerMethodField()
-    doctor_username = serializers.CharField(source='doctor.username', read_only=True)
-    status_display = serializers.CharField(source='get_status_display', read_only=True)
-    capacity_info = serializers.SerializerMethodField()
-    is_available = serializers.BooleanField(read_only=True)
-    load_percentage = serializers.FloatField(read_only=True)
-    
-    class Meta:
-        model = DoctorAvailability
-        fields = [
-            'id',
-            'doctor',
-            'doctor_name',
-            'doctor_username',
-            'date',
-            'status',
-            'status_display',
-            'current_patients',
-            'max_patients',
-            'is_available',
-            'load_percentage',
-            'capacity_info',
-            'specialties',
-            'shift_start',
-            'shift_end'
-        ]
-        read_only_fields = fields
-
-    def get_doctor_name(self, obj):
-        return _build_user_display_name(obj.doctor)
-    
-    def get_capacity_info(self, obj):
-        """
-        Return human-readable capacity information.
-        Helps frontend determine if doctor can take more patients.
-        """
-        if obj.max_patients:
-            used = obj.current_patients or 0
-            available = obj.max_patients - used
-            return {
-                'used': used,
-                'max': obj.max_patients,
-                'available': max(0, available),
-                'at_capacity': available <= 0
-            }
-        return None
-
-
 class DailyQueueEntryCreateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating new patient queue entries.
@@ -244,7 +197,8 @@ class DailyQueueEntryCreateSerializer(serializers.ModelSerializer):
             'chief_complaint',
             'priority',
             'status',
-            'assigned_doctor'
+            'assigned_doctor',
+            'estimated_wait_time'
         ]
         read_only_fields = ['id', 'visit_date', 'check_in_time', 'status', 'assigned_doctor']
     
@@ -261,7 +215,6 @@ class DailyQueueEntryCreateSerializer(serializers.ModelSerializer):
             assigned_doctor=None,
             **validated_data
         )
-        
         return queue_entry
 
 
@@ -317,7 +270,7 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
         Calculate current wait time in minutes.
         Returns None if service has started.
         """
-        wait_time = obj.wait_time
+        wait_time = obj.wait_time       
         return round(wait_time) if wait_time else None
 
     def get_patient_name(self, obj):
@@ -375,24 +328,7 @@ class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'patient', 'status', 'priority']
     
     def get_available_doctors(self, obj):
-        """
-        Get only doctors who are available today.
-        Excludes doctors who are:
-        - on_break
-        - offline
-        - at_capacity
-        """
-        today = timezone.now().date()
-        
-        available = DoctorAvailability.objects.filter(
-            date=today,
-            status__in=['available', 'busy']
-        ).exclude(
-            current_patients__gte=F('max_patients')
-        ).select_related('doctor')
-        
-        serializer = DoctorAvailabilityReadSerializer(available, many=True)
-        return serializer.data
+        return DoctorAvailabilityReadSerializer.get_available_doctors_data()
     
     def validate_assigned_doctor(self, value):
         """
@@ -402,22 +338,18 @@ class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
         if value is None:
             return value
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         availability = DoctorAvailability.objects.filter(
             doctor=value,
             date=today,
-            status__in=['available', 'busy']
+            status='available',
+            current_patients__lt=F('max_patients')
         ).first()
         
         if not availability:
             raise serializers.ValidationError(
                 f"Doctor {_build_user_display_name(value)} is not available for assignment."
-            )
-        
-        if availability.max_patients and availability.current_patients >= availability.max_patients:
-            raise serializers.ValidationError(
-                f"Doctor {_build_user_display_name(value)} is at maximum capacity."
             )
         
         return value
@@ -430,21 +362,34 @@ class DailyQueueEntryAssignSerializer(serializers.ModelSerializer):
         old_doctor = instance.assigned_doctor
         new_doctor = validated_data.get('assigned_doctor', old_doctor)
         changed_by = self.context['request'].user
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Only update patient counts if the doctor actually changed
         if old_doctor != new_doctor:
             # Decrement old doctor
             if old_doctor:
-                DoctorAvailability.objects.filter(doctor=old_doctor, date=today).update(
-                    current_patients=F('current_patients') - 1
-                )
+                avail_old = DoctorAvailability.objects.filter(doctor=old_doctor, date=today).first()
+                if avail_old:
+                    # Call the serializer's update method to ensure capacity logic is applied
+                    serializer = DoctorAvailabilityWriteSerializer(
+                        avail_old, 
+                        data={'current_patients': avail_old.current_patients - 1}, 
+                        partial=True
+                    )
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
             
             # Increment new doctor
             if new_doctor:
-                DoctorAvailability.objects.filter(doctor=new_doctor, date=today).update(
-                    current_patients=F('current_patients') + 1
-                )
+                avail_new = DoctorAvailability.objects.filter(doctor=new_doctor, date=today).first()
+                if avail_new:
+                    serializer = DoctorAvailabilityWriteSerializer(
+                        avail_new, 
+                        data={'current_patients': avail_new.current_patients + 1}, 
+                        partial=True
+                    )
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
 
         # Update the queue entry assignment field
         instance.assigned_doctor = new_doctor
@@ -526,13 +471,16 @@ class DailyQueueEntryUpdateSerializer(serializers.ModelSerializer):
         # Clear doctor availability when patient is discharged or cancelled
         if new_status in ['completed', 'cancelled'] and old_status not in ['completed', 'cancelled']:
             if instance.assigned_doctor:
-                today = timezone.now().date()
-                DoctorAvailability.objects.filter(
-                    doctor=instance.assigned_doctor,
-                    date=today
-                ).update(
-                    current_patients=F('current_patients') - 1
-                )
+                today = timezone.localdate()
+                doc_avail = DoctorAvailability.objects.filter(doctor=instance.assigned_doctor, date=today).first()
+                if doc_avail:
+                    serializer = DoctorAvailabilityWriteSerializer(
+                        doc_avail, 
+                        data={'current_patients': doc_avail.current_patients - 1}, 
+                        partial=True
+                    )
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
         
         return instance
 

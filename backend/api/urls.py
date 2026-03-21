@@ -8,8 +8,14 @@ from rest_framework.routers import SimpleRouter
 from .views import (
     RegisterView,
     PatientProfileViewSet,
+    DoctorProfileViewSet,
+    NurseProfileViewSet,
     DailyQueueEntryViewSet,
     NurseTodoTaskViewSet,
+    DoctorArchivedSessionListView,
+    DoctorSessionRecordDetailView,
+    DoctorSessionRecordFinalizeView,
+    DoctorAvailabilityViewSet,
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
@@ -19,8 +25,11 @@ from .views.views import get_current_user, upload_file, get_patient_id, transcri
 # Create router and register ViewSets
 router = SimpleRouter()
 router.register(r'patients', PatientProfileViewSet, basename='patient')
+router.register(r'doctor/profile', DoctorProfileViewSet, basename='doctor-profile')
+router.register(r'nurse/profile', NurseProfileViewSet, basename='nurse-profile')
 router.register(r'queue', DailyQueueEntryViewSet, basename='queue')
 router.register(r'nurse/todos', NurseTodoTaskViewSet, basename='nurse-todos')
+router.register(r'doctor/availability', DoctorAvailabilityViewSet, basename='doctor-availability')
 
 urlpatterns = [
     # Auth endpoints
@@ -43,6 +52,23 @@ urlpatterns = [
     
     # User check
     path('me/', get_current_user, name='get_current_user'),
+
+    # Doctor session records (consultation + diagnosis)
+    path(
+        'session-records/<int:queue_entry_id>/',
+        DoctorSessionRecordDetailView.as_view(),
+        name='doctor_session_record_detail',
+    ),
+    path(
+        'session-records/<int:queue_entry_id>/finalize/',
+        DoctorSessionRecordFinalizeView.as_view(),
+        name='doctor_session_record_finalize',
+    ),
+    path(
+        'doctor-patient-sessions/',
+        DoctorArchivedSessionListView.as_view(),
+        name='doctor_archived_sessions_list',
+    ),
     
     # ViewSet routes (queue, patients, nurse tasks)
     path('', include(router.urls)),

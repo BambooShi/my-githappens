@@ -1,0 +1,182 @@
+.queueRoot {
+  color: inherit;
+}
+
+.patientCard {
+  transition: all 0.2s ease;
+  border-width: 1px;
+  border-color: var(--mantine-color-blue-3);
+}
+
+.patientCard:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+.assignedDoctorBox {
+  background-color: var(--mantine-color-gray-1);
+  border-radius: var(--mantine-radius-md);
+  padding: 0.5rem;
+}
+
+.checkInTimeBox {
+  background-color: var(--mantine-color-gray-2);
+}
+
+.tagEditorPanel {
+  background-color: var(--mantine-color-gray-0);
+}
+
+.selectedPatientBox {
+  background-color: var(--mantine-color-blue-0);
+}
+
+.tagCloseIcon {
+  color: var(--mantine-color-black);
+}
+
+.darkModalContent,
+.darkModalHeader,
+.darkModalBody,
+.darkModalTitle {
+  color: inherit;
+}
+
+.darkModalSelectInput,
+.darkModalSelectDropdown,
+.darkModalSelectOption {
+  color: inherit;
+}
+
+.darkQueueSelectInput,
+.darkQueueSelectDropdown,
+.darkQueueSelectOption {
+  color: inherit;
+}
+
+.patientSearchResult {
+  transition: all 0.15s ease;
+}
+
+.patientSearchResult:hover {
+  background-color: var(--mantine-color-blue-0);
+  border-color: var(--mantine-color-blue-3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.sectionDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+:global([data-mantine-color-scheme='dark']) .assignedDoctorBox {
+  background-color: var(--mantine-color-gray-8);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .checkInTimeBox,
+:global([data-mantine-color-scheme='dark']) .tagEditorPanel,
+:global([data-mantine-color-scheme='dark']) .selectedPatientBox {
+  background-color: var(--mantine-color-gray-8);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .tagCloseIcon {
+  color: var(--mantine-color-gray-1);
+}
+
+:global([data-mantine-color-scheme='dark']) .patientSearchResult:hover {
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .patientCard {
+  background: var(--mantine-color-gray-9);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .queueRoot {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .queueRoot :global(.mantine-Text-root),
+:global([data-mantine-color-scheme='dark']) .queueRoot :global(.mantine-Input-input),
+:global([data-mantine-color-scheme='dark']) .queueRoot :global(.mantine-Select-input),
+:global([data-mantine-color-scheme='dark']) .queueRoot :global(.mantine-Textarea-input),
+:global([data-mantine-color-scheme='dark']) .queueRoot :global(.mantine-Badge-label) {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .queueRoot :global(.mantine-Paper-root),
+:global([data-mantine-color-scheme='dark']) .queueRoot :global(.mantine-Modal-content) {
+  background-color: var(--mantine-color-gray-9);
+}
+
+:global([data-mantine-color-scheme='dark']) .queueRoot :global([data-variant='default']) {
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalContent {
+  background-color: var(--mantine-color-gray-9);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalHeader {
+  background-color: var(--mantine-color-gray-9);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalTitle {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(.mantine-Text-root),
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(label),
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(.mantine-InputWrapper-label) {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalSelectInput {
+  color: var(--mantine-color-white);
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalSelectDropdown {
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalSelectOption {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalSelectOption:hover,
+:global([data-mantine-color-scheme='dark']) .darkModalSelectOption[data-combobox-selected],
+:global([data-mantine-color-scheme='dark']) .darkModalSelectOption[data-combobox-active] {
+  background-color: var(--mantine-color-gray-7);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkQueueSelectInput {
+  color: var(--mantine-color-white);
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkQueueSelectDropdown {
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkQueueSelectOption {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkQueueSelectOption:hover,
+:global([data-mantine-color-scheme='dark']) .darkQueueSelectOption[data-combobox-selected],
+:global([data-mantine-color-scheme='dark']) .darkQueueSelectOption[data-combobox-active] {
+  background-color: var(--mantine-color-gray-7);
+}

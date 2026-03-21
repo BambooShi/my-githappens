@@ -26,24 +26,6 @@ class RegisterSerializer(serializers.ModelSerializer):
             first_name=validated_data.get('first_name', ''),
             last_name=validated_data.get('last_name', '')
         )
-        
-        # ===== TEMPORARY: Auto-create DoctorAvailability record =====
-        # TODO: Remove this once proper doctor check-in feature is implemented
-        # This allows newly registered doctors to appear in nurse's assignment list
-        # without requiring manual availability creation.
-        # Future implementation: Doctors will check-in via dashboard to create
-        # availability records for days they're working.
-        if user.role == 'doctor':
-            DoctorAvailability.objects.create(
-                doctor=user,
-                date=timezone.now().date(),
-                status='available',
-                current_patients=0,
-                max_patients=10,   # Default capacity
-                specialties=[],    # Empty for now, can be set via admin later
-            )
-        # ===== END TEMPORARY CODE =====
-        
         return user
     
 

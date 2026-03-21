@@ -132,6 +132,11 @@ class DailyQueueEntry(models.Model):
     chief_complaint = models.TextField(
         help_text="Patient's main reason for visit"
     )
+    doctor_summary_notes = models.TextField(
+        blank=True,
+        default='',
+        help_text="Doctor-authored summary notes for this visit (read-only to patient)"
+    )
     
     # Status tracking
     status = models.CharField(
@@ -244,6 +249,74 @@ class DailyQueueEntry(models.Model):
         self.service_ended_at = timezone.now()
         self.status = 'completed'
         self.save()
+
+
+class DoctorSessionRecord(models.Model):
+    """
+    Per-visit doctor chart data.
+    One record per queue entry/session so historical visits remain distinct.
+    """
+
+    queue_entry = models.OneToOneField(
+        DailyQueueEntry,
+        on_delete=models.CASCADE,
+        related_name='session_record'
+    )
+    patient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='session_records',
+        limit_choices_to={'role': 'patient'}
+    )
+    doctor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='authored_session_records',
+        limit_choices_to={'role': 'doctor'}
+    )
+
+    # Consultation - vitals
+    blood_pressure_systolic = models.IntegerField(null=True, blank=True)
+    blood_pressure_diastolic = models.IntegerField(null=True, blank=True)
+    heart_rate = models.IntegerField(null=True, blank=True)
+    respiratory_rate = models.IntegerField(null=True, blank=True)
+    temperature_c = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True)
+    oxygen_saturation = models.IntegerField(null=True, blank=True)
+
+    # Consultation - physical exam
+    physical_exam_general = models.TextField(blank=True)
+    physical_exam_heent = models.TextField(blank=True)
+    physical_exam_cardiovascular = models.TextField(blank=True)
+    physical_exam_respiratory = models.TextField(blank=True)
+    physical_exam_abdomen = models.TextField(blank=True)
+    physical_exam_neuro = models.TextField(blank=True)
+
+    # Consultation - assessment
+    capacity_assessment = models.TextField(blank=True)
+    additional_notes = models.TextField(blank=True)
+
+    # Diagnosis
+    primary_diagnosis = models.TextField(blank=True)
+    differential_diagnosis = models.TextField(blank=True)
+    clinical_impression = models.TextField(blank=True)
+
+    # Workflow
+    is_finalized = models.BooleanField(default=False)
+    finalized_at = models.DateTimeField(null=True, blank=True)
+
+    # Metadata
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['patient', '-created_at']),
+            models.Index(fields=['doctor', '-created_at']),
+        ]
+
+    def __str__(self):
+        return f"Session Record #{self.id} - Queue {self.queue_entry_id}"
 
 
 class PatientTag(models.Model):

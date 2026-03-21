@@ -67,7 +67,7 @@ export function DropzoneButton() {
 
   const handleUpload = async (files) => {
     try {
-      if (fileType == "") {
+      if (!fileType) {
         setShowReject(true);
         setErrorMessage("File Type has not been selected yet");
         setTimeout(() => {
@@ -166,6 +166,11 @@ export function DropzoneButton() {
         size="md"
         value={fileType}
         onChange={setFileType}
+        classNames={{
+          input: classes.darkSelectInput,
+          dropdown: classes.darkSelectDropdown,
+          option: classes.darkSelectOption,
+        }}
       />
       {showReject && (
         <Alert
@@ -260,6 +265,12 @@ export function DropzoneButton() {
         onClose={() => setConfirmCloseOpen(true)}
         title="Review OCR Text"
         size="xl"
+        classNames={{
+          content: classes.darkModalContent,
+          header: classes.darkModalHeader,
+          title: classes.darkModalTitle,
+          body: classes.darkModalBody,
+        }}
         styles={{
           content: {
             maxWidth: "900px",
