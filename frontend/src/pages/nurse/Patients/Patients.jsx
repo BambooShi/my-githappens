@@ -389,6 +389,7 @@ export default function NursePatients() {
         opened={addModalOpen}
         onClose={handleCloseAddModal}
         title="Patient Intake Form"
+        className={styles.patientForm}
         centered
       >
         <form onSubmit={handleSubmitAddPatient}>
@@ -415,7 +416,7 @@ export default function NursePatients() {
               <Text size="sm" fw={500} mb={4}>
                 Patient Name
               </Text>
-              <Text size="sm" c={autofilledPatientName ? 'dark' : 'dimmed'}>
+              <Text size="sm" c={autofilledPatientName ? undefined : 'dimmed'}>
                 {lookupLoading
                   ? 'Looking up patient...'
                   : autofilledPatientName || (formValues.username.trim() ? 'Unknown Patient' : 'Enter Username')}

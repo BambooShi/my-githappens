@@ -132,6 +132,11 @@ class DailyQueueEntry(models.Model):
     chief_complaint = models.TextField(
         help_text="Patient's main reason for visit"
     )
+    doctor_summary_notes = models.TextField(
+        blank=True,
+        default='',
+        help_text="Doctor-authored summary notes for this visit (read-only to patient)"
+    )
     
     # Status tracking
     status = models.CharField(

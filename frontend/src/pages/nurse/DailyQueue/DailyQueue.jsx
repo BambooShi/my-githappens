@@ -19,7 +19,6 @@ import {
   Loader,
   Center,
   Tooltip,
-  Alert,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -86,7 +85,7 @@ function TagEditor({ patientId, onAdd, onCancel }) {
   };
 
   return (
-    <Stack gap="xs" p="sm" radius="md" bg="gray.0">
+    <Stack gap="xs" p="sm" radius="md" className={styles.tagEditorPanel}>
       <TextInput
         placeholder="Tag name (e.g., Diabetic)"
         value={tagName}
@@ -165,7 +164,15 @@ export default function DailyQueue() {
           };
         })
       );
-    } catch {
+    } catch (error) {
+      notifications.show({
+        title: 'Error Loading Doctors',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to load doctors. Please refresh.',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
       state.setDoctors([]);
     }
   };
@@ -217,9 +224,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Error Loading Queue',
         message: error?.response?.data?.detail ||
-          error?.response?.data?.error ||
-          error?.message ||
-          'Failed to load queue data. Please refresh.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to load queue data. Please refresh.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -427,7 +433,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Search Failed',
         message: error?.response?.data?.detail ||
-          'Failed to search patients. Please try again.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to search patients. Please try again.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -442,7 +449,7 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Validation Error',
         message: 'Please select a patient and enter a chief complaint.',
-        color: 'orange',
+        color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
       return;
@@ -462,8 +469,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Check-In Failed',
         message: error?.response?.data?.detail ||
-          error?.response?.data?.patient?.[0] ||
-          'Failed to check in patient.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to check in patient.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -482,9 +489,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Assignment Failed',
-        message: error?.response?.data?.assigned_doctor?.[0] ||
-          error?.response?.data?.detail ||
-          'Failed to assign doctor.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to assign doctor.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -503,9 +510,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Priority Update Failed',
-        message: error?.response?.data?.priority?.[0] ||
-          error?.response?.data?.detail ||
-          'Failed to update priority.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to update priority.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -527,8 +534,8 @@ export default function DailyQueue() {
       notifications.show({
         title: 'Failed to Add Tag',
         message: error?.response?.data?.detail ||
-          error?.response?.data?.label?.[0] ||
-          'Failed to add tag.',
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to add tag.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -545,7 +552,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Failed to Remove Tag',
-        message: error?.response?.data?.detail || 'Failed to remove tag.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to remove tag.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -577,9 +586,9 @@ export default function DailyQueue() {
     } catch (error) {
       notifications.show({
         title: 'Status Update Failed',
-        message: error?.response?.data?.status?.[0] ||
-          error?.response?.data?.detail ||
-          'Failed to update patient status.',
+        message: error?.response?.data?.detail ||
+                 error?.response?.data?.error ||
+                 error?.message || 'Failed to update patient status.',
         color: 'red',
         icon: <IconAlertCircle size={16} />,
       });
@@ -709,7 +718,7 @@ export default function DailyQueue() {
                               onClick={() => handleRemoveTag(patient.id, tag.id)}
                               loading={state.isBusy(`removeTag-${patient.id}`)}
                             >
-                              <IconX size={10} color="black" />
+                              <IconX size={10} className={styles.tagCloseIcon} />
                             </ActionIcon>
                           }
                         >
@@ -747,6 +756,11 @@ export default function DailyQueue() {
                   size="sm"
                   radius="md"
                   disabled={state.isBusy(`priority-${patient.id}`)}
+                  classNames={{
+                    input: styles.darkQueueSelectInput,
+                    dropdown: styles.darkQueueSelectDropdown,
+                    option: styles.darkQueueSelectOption,
+                  }}
                 />
               </Box>
 
@@ -757,7 +771,7 @@ export default function DailyQueue() {
                 </Text>
                 {patient.assignedDoctor ? (
                   <Stack gap="xs">
-                    <Paper p="xs" bg="blue.0" radius="md" withBorder>
+                    <Paper p="xs" radius="md" withBorder className={styles.assignedDoctorBox}>
                       <Group justify="space-between">
                         <Group gap="xs" wrap="nowrap">
                           <Group gap={4}>
@@ -801,6 +815,11 @@ export default function DailyQueue() {
                     size="sm"
                     radius="md"
                     disabled={state.isBusy(`assign-${patient.id}`)}
+                    classNames={{
+                      input: styles.darkQueueSelectInput,
+                      dropdown: styles.darkQueueSelectDropdown,
+                      option: styles.darkQueueSelectOption,
+                    }}
                   />
                 )}
               </Box>
@@ -865,7 +884,7 @@ export default function DailyQueue() {
 
               {/* Check In Time */}
               {patient.checkInTime && (
-                <Box p="xs" bg="gray.2" radius="md">
+                <Box p="xs" radius="md" className={styles.checkInTimeBox}>
                   <Group gap={4}>
                     <IconClock size={14} />
                     <Text size="xs" fw={600}>
@@ -889,13 +908,19 @@ export default function DailyQueue() {
   }
 
   return (
-    <Stack gap="xl">
+    <Stack gap="xl" className={styles.queueRoot}>
       {/* Modal: Check In Patient */}
       <Modal
         opened={state.openCheckInModal}
         onClose={handleCloseCheckInModal}
         title="Check In Patient"
         size="lg"
+        classNames={{
+          content: styles.darkModalContent,
+          header: styles.darkModalHeader,
+          title: styles.darkModalTitle,
+          body: styles.darkModalBody,
+        }}
       >
         <Stack gap="md">
           {!state.selectedPatient ? (
@@ -962,7 +987,7 @@ export default function DailyQueue() {
           ) : (
             <>
               {/* Selected Patient */}
-              <Paper p="sm" bg="blue.0" radius="md" withBorder>
+              <Paper p="sm" radius="md" withBorder className={styles.selectedPatientBox}>
                 <Group justify="space-between" align="center">
                   <Stack gap={0}>
                     <Text fw={700}>{state.selectedPatient.name}</Text>
@@ -1027,6 +1052,11 @@ export default function DailyQueue() {
                       state.setCheckInForm({ ...state.checkInForm, priority: value || 'medium' })
                     }
                     size="sm"
+                    classNames={{
+                      input: styles.darkModalSelectInput,
+                      dropdown: styles.darkModalSelectDropdown,
+                      option: styles.darkModalSelectOption,
+                    }}
                   />
                 </Box>
 
