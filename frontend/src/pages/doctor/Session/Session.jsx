@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActionIcon,
+  Alert,
   Box,
   Button,
   Divider,
@@ -14,11 +15,12 @@ import {
   Textarea,
   Title,
 } from '@mantine/core';
-import { IconCheck, IconEdit, IconTrash } from '@tabler/icons-react';
+import { IconCheck, IconEdit, IconMicrophone, IconPlayerStop, IconTrash } from '@tabler/icons-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   finalizeDoctorSessionRecord,
   getDoctorSessionRecord,
+  transcribeAudio,
   upsertDoctorSessionRecord,
 } from '../../../services/api.js';
 import PatientProfilePage from '../../patient/Profile/PatientProfile.jsx';
@@ -68,6 +70,14 @@ export default function DoctorSession() {
   const [isSessionFinalized, setIsSessionFinalized] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sessionStatusMessage, setSessionStatusMessage] = useState('');
+  const [activeVoiceTarget, setActiveVoiceTarget] = useState('');
+  const [isVoiceRecording, setIsVoiceRecording] = useState(false);
+  const [isVoiceTranscribing, setIsVoiceTranscribing] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+
+  const voiceMediaRecorderRef = useRef(null);
+  const voiceAudioChunksRef = useRef([]);
+  const voiceStreamRef = useRef(null);
 
   const [vitalsErrors, setVitalsErrors] = useState({
     bloodPressureSystolic: '',
@@ -224,6 +234,143 @@ export default function DoctorSession() {
     });
   };
 
+  const cleanupVoiceRecording = () => {
+    if (voiceStreamRef.current) {
+      voiceStreamRef.current.getTracks().forEach((track) => track.stop());
+      voiceStreamRef.current = null;
+    }
+
+    voiceMediaRecorderRef.current = null;
+    voiceAudioChunksRef.current = [];
+    setIsVoiceRecording(false);
+  };
+
+  const applyTranscriptToTarget = (target, transcript) => {
+    if (!target || !transcript) {
+      return;
+    }
+
+    if (target.startsWith('physicalExam.')) {
+      const field = target.replace('physicalExam.', '');
+      const previous = consultationForm?.physicalExam?.[field] ?? '';
+      updatePhysicalExamField(field, previous ? `${previous}\n${transcript}` : transcript);
+      return;
+    }
+
+    if (target === 'capacity.assessment') {
+      const previous = consultationForm?.capacity?.assessment ?? '';
+      updateCapacityAssessment(previous ? `${previous}\n${transcript}` : transcript);
+      return;
+    }
+
+    if (target === 'consultation.additionalNotes') {
+      const previous = consultationForm?.additionalNotes ?? '';
+      updateAdditionalNotes(previous ? `${previous}\n${transcript}` : transcript);
+      return;
+    }
+
+    if (target.startsWith('diagnosis.')) {
+      const field = target.replace('diagnosis.', '');
+      const previous = diagnoseForm?.[field] ?? '';
+      updateDiagnoseField(field, previous ? `${previous}\n${transcript}` : transcript);
+      return;
+    }
+
+    if (target.startsWith('prescription.')) {
+      const [, indexString, field] = target.split('.');
+      const index = Number(indexString);
+      const previous = diagnoseForm?.prescriptions?.[index]?.[field] ?? '';
+      const separator = field === 'instructions' ? '\n' : ' ';
+      updatePrescriptionField(index, field, previous ? `${previous}${separator}${transcript}` : transcript);
+    }
+  };
+
+  const startVoiceRecording = async (target) => {
+    if (!target || isVoiceTranscribing) {
+      return;
+    }
+
+    if (isVoiceRecording && activeVoiceTarget && activeVoiceTarget !== target) {
+      return;
+    }
+
+    try {
+      setVoiceError('');
+      setActiveVoiceTarget(target);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      voiceStreamRef.current = stream;
+      voiceAudioChunksRef.current = [];
+
+      const mediaRecorder = new MediaRecorder(stream);
+      voiceMediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          voiceAudioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        try {
+          setIsVoiceRecording(false);
+          setIsVoiceTranscribing(true);
+
+          const audioBlob = new Blob(voiceAudioChunksRef.current, { type: 'audio/webm' });
+          const formData = new FormData();
+          formData.append('audio', audioBlob, 'doctor-session-field.webm');
+
+          const response = await transcribeAudio(formData);
+          const transcript = response?.data?.text?.trim();
+
+          if (transcript) {
+            applyTranscriptToTarget(target, transcript);
+          }
+        } catch (error) {
+          setVoiceError(
+            error?.response?.data?.error
+            || error?.response?.data?.detail
+            || 'Failed to transcribe recording. Please try again.'
+          );
+        } finally {
+          setIsVoiceTranscribing(false);
+          cleanupVoiceRecording();
+        }
+      };
+
+      mediaRecorder.start();
+      setIsVoiceRecording(true);
+    } catch (error) {
+      setVoiceError('Unable to access microphone. Please allow microphone permissions and try again.');
+      cleanupVoiceRecording();
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    if (voiceMediaRecorderRef.current && isVoiceRecording) {
+      voiceMediaRecorderRef.current.stop();
+    }
+  };
+
+  const renderVoiceLabel = (label, target) => {
+    const isTargetRecording = isVoiceRecording && activeVoiceTarget === target;
+
+    return (
+      <Group gap="xs" align="center">
+        <Text size="sm" fw={500}>{label}</Text>
+        <ActionIcon
+          size="sm"
+          variant="light"
+          color={isTargetRecording ? 'red' : 'blue'}
+          onClick={() => (isTargetRecording ? stopVoiceRecording() : startVoiceRecording(target))}
+          disabled={isSessionBusy || isSessionFinalized || isVoiceTranscribing || (isVoiceRecording && activeVoiceTarget !== target)}
+          aria-label={isTargetRecording ? `Stop recording for ${label}` : `Start voice scribe for ${label}`}
+        >
+          {isTargetRecording ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
+        </ActionIcon>
+      </Group>
+    );
+  };
+
   useEffect(() => {
     let isMounted = true;
 
@@ -291,6 +438,12 @@ export default function DoctorSession() {
       isMounted = false;
     };
   }, [queueEntryId]);
+
+  useEffect(() => {
+    return () => {
+      cleanupVoiceRecording();
+    };
+  }, []);
 
   const buildSessionPayload = () => ({
     consultation: consultationForm,
@@ -389,6 +542,14 @@ export default function DoctorSession() {
 
         <Tabs.Panel value="consultation" pt="md">
           <Stack gap="md">
+            {(isVoiceRecording || isVoiceTranscribing) ? (
+              <Text size="xs" c="dimmed">
+                Use microphone for auto-fill, then edit if needed.
+              </Text>
+            ) : null}
+            {voiceError ? (
+              <Alert color="red" variant="light">{voiceError}</Alert>
+            ) : null}
 
             <Paper withBorder radius="md" p="md">
               <Stack gap="sm">
@@ -530,7 +691,7 @@ export default function DoctorSession() {
               <Stack gap="sm">
                 <Title order={4}>Physical Exam Findings</Title>
                 <Textarea
-                  label="General"
+                  label={renderVoiceLabel('General', 'physicalExam.general')}
                   placeholder="e.g., Alert, oriented, no acute distress"
                   value={consultationForm?.physicalExam?.general ?? ''}
                   onChange={(event) => updatePhysicalExamField('general', event.currentTarget.value)}
@@ -538,7 +699,7 @@ export default function DoctorSession() {
                   minRows={2}
                 />
                 <Textarea
-                  label="HEENT"
+                  label={renderVoiceLabel('HEENT', 'physicalExam.heent')}
                   placeholder="e.g., PERRLA, EOMI, no pharyngeal erythema"
                   value={consultationForm?.physicalExam?.heent ?? ''}
                   onChange={(event) => updatePhysicalExamField('heent', event.currentTarget.value)}
@@ -546,7 +707,7 @@ export default function DoctorSession() {
                   minRows={2}
                 />
                 <Textarea
-                  label="Cardiovascular"
+                  label={renderVoiceLabel('Cardiovascular', 'physicalExam.cardiovascular')}
                   placeholder="e.g., Regular rate/rhythm, no murmurs/rubs/gallops"
                   value={consultationForm?.physicalExam?.cardiovascular ?? ''}
                   onChange={(event) => updatePhysicalExamField('cardiovascular', event.currentTarget.value)}
@@ -554,7 +715,7 @@ export default function DoctorSession() {
                   minRows={2}
                 />
                 <Textarea
-                  label="Respiratory"
+                  label={renderVoiceLabel('Respiratory', 'physicalExam.respiratory')}
                   placeholder="e.g., Clear to auscultation bilaterally, no wheeze"
                   value={consultationForm?.physicalExam?.respiratory ?? ''}
                   onChange={(event) => updatePhysicalExamField('respiratory', event.currentTarget.value)}
@@ -562,7 +723,7 @@ export default function DoctorSession() {
                   minRows={2}
                 />
                 <Textarea
-                  label="Abdomen"
+                  label={renderVoiceLabel('Abdomen', 'physicalExam.abdomen')}
                   placeholder="e.g., Soft, non-tender, non-distended"
                   value={consultationForm?.physicalExam?.abdomen ?? ''}
                   onChange={(event) => updatePhysicalExamField('abdomen', event.currentTarget.value)}
@@ -570,7 +731,7 @@ export default function DoctorSession() {
                   minRows={2}
                 />
                 <Textarea
-                  label="Neuro"
+                  label={renderVoiceLabel('Neuro', 'physicalExam.neuro')}
                   placeholder="e.g., AOx3, CN II-XII grossly intact"
                   value={consultationForm?.physicalExam?.neuro ?? ''}
                   onChange={(event) => updatePhysicalExamField('neuro', event.currentTarget.value)}
@@ -584,7 +745,7 @@ export default function DoctorSession() {
               <Stack gap="sm">
                 <Title order={4}>Assessment of Patient Capacity</Title>
                 <Textarea
-                  label="Patient Capacity"
+                  label={renderVoiceLabel('Patient Capacity', 'capacity.assessment')}
                   placeholder="Document patient's decision-making capacity."
                   value={consultationForm?.capacity?.assessment ?? ''}
                   onChange={(event) => updateCapacityAssessment(event.currentTarget.value)}
@@ -598,7 +759,7 @@ export default function DoctorSession() {
               <Stack gap="sm">
                 <Title order={4}>Additional Notes</Title>
                 <Textarea
-                  label="Notes"
+                  label={renderVoiceLabel('Notes', 'consultation.additionalNotes')}
                   placeholder="Add any other clinically relevant observations, follow-up instructions, or contextual notes."
                   value={consultationForm?.additionalNotes ?? ''}
                   onChange={(event) => updateAdditionalNotes(event.currentTarget.value)}
@@ -612,17 +773,25 @@ export default function DoctorSession() {
 
         <Tabs.Panel value="diagnose" pt="md">
           <Stack gap="md">
+            {(isVoiceRecording || isVoiceTranscribing) ? (
+              <Text size="xs" c="dimmed">
+                Use microphone for auto-fill, then edit if needed.
+              </Text>
+            ) : null}
+            {voiceError ? (
+              <Alert color="red" variant="light">{voiceError}</Alert>
+            ) : null}
             <Paper withBorder radius="md" p="md">
               <Stack gap="sm">
                 <Title order={4}>Diagnosis</Title>
                 <TextInput
-                  label="Primary Diagnosis"
+                  label={renderVoiceLabel('Primary Diagnosis', 'diagnosis.primaryDiagnosis')}
                   placeholder="e.g., Acute viral upper respiratory infection"
                   value={diagnoseForm.primaryDiagnosis}
                   onChange={(event) => updateDiagnoseField('primaryDiagnosis', event.currentTarget.value)}
                 />
                 <Textarea
-                  label="Differential Diagnosis"
+                  label={renderVoiceLabel('Differential Diagnosis', 'diagnosis.differentialDiagnosis')}
                   placeholder="List possible alternatives and reasoning"
                   value={diagnoseForm.differentialDiagnosis}
                   onChange={(event) => updateDiagnoseField('differentialDiagnosis', event.currentTarget.value)}
@@ -630,7 +799,7 @@ export default function DoctorSession() {
                   minRows={3}
                 />
                 <Textarea
-                  label="Clinical Impression"
+                  label={renderVoiceLabel('Clinical Impression', 'diagnosis.clinicalImpression')}
                   placeholder="Summarize key findings supporting diagnosis"
                   value={diagnoseForm.clinicalImpression}
                   onChange={(event) => updateDiagnoseField('clinicalImpression', event.currentTarget.value)}
@@ -663,7 +832,7 @@ export default function DoctorSession() {
                         </ActionIcon>
                       </Group>
                       <TextInput
-                        label="Medication Name"
+                        label={renderVoiceLabel('Medication Name', `prescription.${index}.medicationName`)}
                         placeholder="e.g., Amoxicillin"
                         value={prescription.medicationName}
                         onChange={(event) =>
@@ -671,19 +840,19 @@ export default function DoctorSession() {
                         }
                       />
                       <TextInput
-                        label="Dosage"
+                        label={renderVoiceLabel('Dosage', `prescription.${index}.dosage`)}
                         placeholder="e.g., 500 mg PO BID x 7 days"
                         value={prescription.dosage}
                         onChange={(event) => updatePrescriptionField(index, 'dosage', event.currentTarget.value)}
                       />
                       <TextInput
-                        label="RX Number"
+                        label={renderVoiceLabel('RX Number', `prescription.${index}.rxNumber`)}
                         placeholder="e.g., RX-2026-00123"
                         value={prescription.rxNumber}
                         onChange={(event) => updatePrescriptionField(index, 'rxNumber', event.currentTarget.value)}
                       />
                       <Textarea
-                        label="Instructions"
+                        label={renderVoiceLabel('Instructions', `prescription.${index}.instructions`)}
                         placeholder="e.g., Take with food. Complete full course."
                         value={prescription.instructions}
                         onChange={(event) =>
