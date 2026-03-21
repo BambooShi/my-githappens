@@ -11,6 +11,10 @@ from .patient import (
     PatientSearchSerializer,
     PatientVisitHistorySerializer,
 )
+from .staff import (
+    DoctorProfileSerializer,
+    NurseProfileSerializer,
+)
 from .nurse import (
     PatientTagSerializer,
     DoctorAvailabilityReadSerializer,
@@ -33,6 +37,9 @@ __all__ = [
     'PatientProfileSerializer',
     'PatientSearchSerializer',
     'PatientVisitHistorySerializer',
+    # Staff profile serializers
+    'DoctorProfileSerializer',
+    'NurseProfileSerializer',
     # Nurse serializers (includes queue management)
     'NurseTodoTaskSerializer',
     'PatientTagSerializer',

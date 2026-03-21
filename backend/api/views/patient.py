@@ -10,6 +10,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.response import Response
 
 from ..models import PatientProfile, DailyQueueEntry
 from ..serializers import (
@@ -107,6 +108,7 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(
                 Q(user__first_name__istartswith=term)
                 | Q(user__last_name__istartswith=term)
+                | Q(user__username__icontains=term)
                 | Q(medical_record_number__icontains=term)
             )
 
@@ -132,3 +134,46 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+
+    def list(self, request, *args, **kwargs):
+        """
+        Return patient search results from CustomUser so newly-registered
+        patient accounts appear even if their PatientProfile doesn't exist yet.
+        """
+        users = User.objects.filter(role='patient').select_related('patient_profile')
+
+        # Apply search filtering on the User queryset based on related PatientProfile fields as well as User fields
+        search_query = request.query_params.get('search', '').strip()
+        if search_query:
+            terms = [term for term in search_query.split() if term]
+            for term in terms:
+                users = users.filter(
+                    Q(username__icontains=term)
+                    | Q(first_name__istartswith=term)
+                    | Q(last_name__istartswith=term)
+                    | Q(patient_profile__medical_record_number__icontains=term)
+                )
+
+        # Build response data combining User and PatientProfile info for each matched patient user
+        data = []
+        for user in users:
+            profile = getattr(user, 'patient_profile', None)
+
+            first_name = (user.first_name or '').strip()
+            last_name = (user.last_name or '').strip()
+            patient_name = f"{first_name} {last_name}".strip() or user.username
+
+            data.append({
+                'id': profile.id if profile else user.id,
+                'user': user.id,
+                'patient_name': patient_name,
+                'patient_username': user.username,
+                'first_name': user.first_name,
+                'last_name': user.last_name,
+                'medical_record_number': profile.medical_record_number if profile else None,
+                'age': profile.age if profile else None,
+                'gender': profile.gender if profile else None,
+                'has_profile': profile is not None,
+            })
+
+        return Response(data)
