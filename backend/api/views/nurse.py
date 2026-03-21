@@ -263,7 +263,7 @@ class DailyQueueEntryViewSet(viewsets.ModelViewSet):
             'assigned_doctor',
             'assigned_by',
             'triage_nurse',
-            'created_by'
+            'created_by',
         ).prefetch_related(
             'tags'
         ).annotate(

@@ -68,6 +68,11 @@ class NurseTodoTaskSerializer(serializers.ModelSerializer):
     # Grabs the nurse's username through the foreign key relationship, 
     # for displaying purpose in frontend.
     nurse_username = serializers.ReadOnlyField(source='nurse.username')
+
+    # Explicitly optional to not trigger type-coercion validation error
+    patient_name = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    patient_room = serializers.IntegerField(required=False, allow_null=True)
+    note = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     
     class Meta:
         model = NurseTodoTask
@@ -192,7 +197,8 @@ class DailyQueueEntryCreateSerializer(serializers.ModelSerializer):
             'chief_complaint',
             'priority',
             'status',
-            'assigned_doctor'
+            'assigned_doctor',
+            'estimated_wait_time'
         ]
         read_only_fields = ['id', 'visit_date', 'check_in_time', 'status', 'assigned_doctor']
     
@@ -209,7 +215,6 @@ class DailyQueueEntryCreateSerializer(serializers.ModelSerializer):
             assigned_doctor=None,
             **validated_data
         )
-        
         return queue_entry
 
 
@@ -265,7 +270,7 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
         Calculate current wait time in minutes.
         Returns None if service has started.
         """
-        wait_time = obj.wait_time
+        wait_time = obj.wait_time       
         return round(wait_time) if wait_time else None
 
     def get_patient_name(self, obj):
