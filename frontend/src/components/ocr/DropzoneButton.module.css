@@ -26,3 +26,64 @@
   color: var(--mantine-color-dimmed);
   margin-top: var(--mantine-spacing-xs);
 }
+
+.darkSelectInput,
+.darkSelectDropdown,
+.darkSelectOption {
+  color: inherit;
+}
+
+:global([data-mantine-color-scheme='dark']) .darkSelectInput {
+  color: var(--mantine-color-white);
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkSelectDropdown {
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkSelectOption {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkSelectOption:hover,
+:global([data-mantine-color-scheme='dark']) .darkSelectOption[data-combobox-selected],
+:global([data-mantine-color-scheme='dark']) .darkSelectOption[data-combobox-active] {
+  background-color: var(--mantine-color-gray-7);
+}
+
+.darkModalContent,
+.darkModalHeader,
+.darkModalTitle,
+.darkModalBody {
+  color: inherit;
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalContent {
+  background-color: var(--mantine-color-gray-9);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalHeader {
+  background-color: var(--mantine-color-gray-9);
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalTitle {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(label),
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(.mantine-Text-root),
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(.mantine-InputWrapper-label) {
+  color: var(--mantine-color-white);
+}
+
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(.mantine-Textarea-input),
+:global([data-mantine-color-scheme='dark']) .darkModalBody :global(.mantine-Input-input) {
+  color: var(--mantine-color-white);
+  background-color: var(--mantine-color-gray-8);
+  border-color: var(--mantine-color-gray-6);
+}

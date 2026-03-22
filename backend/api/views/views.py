@@ -2,7 +2,6 @@ from django.contrib.auth import get_user_model
 from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.exceptions import NotFound
@@ -11,6 +10,8 @@ from ..serializers import (
     PatientDirectoryEntrySerializer,
     PatientLookupSerializer,
 )
+from .permissions import IsNurse
+from ..serializers.OCRdocs import ScannedDocumentSerializer
 from ..serializers.serializers import CustomTokenObtainPairSerializer, RegisterSerializer
 from ..services.upload_service import handle_file_upload
 from ..services.voice_service import transcribe_audio
@@ -19,14 +20,24 @@ from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 User = get_user_model()
 
 
-@api_view(['GET'])
+@api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def get_current_user(request):
     user = request.user
+    if request.method == 'PATCH':
+        allowed_fields = {'first_name', 'last_name', 'email'}
+        data = {k: v for k, v in request.data.items() if k in allowed_fields}
+        if 'email' in data:
+            if User.objects.exclude(pk=user.pk).filter(email=data['email']).exists():
+                return Response({'email': 'This email is already in use.'}, status=status.HTTP_400_BAD_REQUEST)
+        for field, value in data.items():
+            setattr(user, field, value)
+        user.save(update_fields=list(data.keys()))
     return Response(
         {
             'user_id': user.id,
@@ -78,13 +89,13 @@ def get_patient_id(request):
 
 
 class PatientDirectoryEntryListCreateView(generics.ListCreateAPIView):
-    queryset = PatientDirectoryEntry.objects.select_related('patient').all()
+    queryset = PatientDirectoryEntry.objects.select_related('patient', 'patient__patient_profile').all()
     serializer_class = PatientDirectoryEntrySerializer
     permission_classes = (AllowAny,)
 
 
 class PatientDirectoryEntryRetrieveUpdateView(generics.RetrieveUpdateAPIView):
-    queryset = PatientDirectoryEntry.objects.select_related('patient').all()
+    queryset = PatientDirectoryEntry.objects.select_related('patient', 'patient__patient_profile').all()
     serializer_class = PatientDirectoryEntrySerializer
     permission_classes = (AllowAny,)
 
@@ -120,6 +131,33 @@ def upload_file(request):
         'text': text,
     }, status=201)
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated, IsNurse]) 
+def upload_ocr(request):
+    type_map = {
+        "Government ID": "id",
+        "Medical History": "medical_history",
+        "Prescription": "prescription"
+    }
+    
+    raw_type = request.data.get('document_type')
+    db_type = type_map.get(raw_type, 'other') 
+
+    data = {
+        'patient': request.data.get('patient_id'),
+        'document_type': db_type, 
+        'ocr_data': request.data.get('ocr_results'),
+    }
+
+    serializer = ScannedDocumentSerializer(data=data)
+    
+    if serializer.is_valid():
+        serializer.save(captured_by=request.user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+    
+    print(serializer.errors) 
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 @api_view(['POST', 'OPTIONS'])
 @permission_classes([AllowAny])
 def transcribe(request):
@@ -147,6 +185,9 @@ def transcribe(request):
     except Exception as e:
         logger.error(f"Transcription error: {str(e)}", exc_info=True)
         return Response({'error': str(e)}, status=400)
+
+
+
 class PasswordResetConfirmView(APIView):
     def post(self, request, uidb64, token):
         try:

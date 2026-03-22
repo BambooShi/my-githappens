@@ -41,7 +41,7 @@ export function StatusPill({ status = 'success' }) {
  */
 export function AppointmentCard({ appointment }) {
   const navigate = useNavigate();
-  const { patient, initials, color, name, waitTime, status, urgent } = appointment;
+  const { id, patient, initials, color, name, waitTime, status, urgent } = appointment;
 
   console.log("Rendering AppointmentCard - Props:", { appointment }); // Debugging
   
@@ -59,6 +59,15 @@ export function AppointmentCard({ appointment }) {
   const getPatientProfile = (appointmentId) => {
     navigate(`/patient/profile/${appointmentId}`);
   }
+
+  const startSession = () => {
+    navigate(`/doctor/sessions/${id}`, {
+      state: {
+        patientUserId: patient,
+        patientName: name,
+      },
+    });
+  };
   
   return (
     <Card shadow="sm" padding="lg" radius="md" withBorder>
@@ -83,6 +92,7 @@ export function AppointmentCard({ appointment }) {
           size="md"
           variant="filled"
           className={styles.startSessionButton}
+          onClick={startSession}
         >
           Start Session
         </Button>
