@@ -177,7 +177,7 @@ describe('PatientDashboard', () => {
       expect(screen.getByDisplayValue(/first visit note/i)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('2026-03-21'));
+    fireEvent.click(screen.getByText(/dr\. jones/i));
 
     await waitFor(() => {
       expect(screen.getByDisplayValue(/second visit note/i)).toBeInTheDocument();
