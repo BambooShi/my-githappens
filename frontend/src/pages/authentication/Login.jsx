@@ -30,8 +30,6 @@ const Login = () => {
 
                 console.log("Login - User Data:", userData); // Debugging
 
-                // Set your React State
-                setRole(userData.role); 
                 Cookies.set('userRole', userData.role, { sameSite: 'Lax' });
                 Cookies.set('accessToken', data.access, { 
                     expires: 1, // 1 day expiration
