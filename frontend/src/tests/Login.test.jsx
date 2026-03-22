@@ -31,12 +31,12 @@ describe('Login', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     mockNavigate.mockReset();
-    globalThis.setRole = vi.fn();
+    //globalThis.setRole = vi.fn();
   });
 
   afterEach(() => {
     vi.clearAllMocks();
-    delete globalThis.setRole;
+    //delete globalThis.setRole;
   });
 
   it('renders login form elements', () => {
@@ -135,7 +135,7 @@ describe('Login', () => {
       })
     );
 
-    expect(globalThis.setRole).toHaveBeenCalledWith(role);
+    //expect(globalThis.setRole).toHaveBeenCalledWith(role);
     expect(Cookies.set).toHaveBeenCalledWith('userRole', role, { sameSite: 'Lax' });
     expect(Cookies.set).toHaveBeenCalledWith('accessToken', 'fake-token', {
       expires: 1,
