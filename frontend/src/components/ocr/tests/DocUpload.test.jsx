@@ -10,7 +10,7 @@ import { MantineProvider } from "@mantine/core";
 import DocUpload from "../DocUpload";
 import * as api from "../../../services/api";
 
-vi.mock("../../services/api", () => ({
+vi.mock("../../../services/api", () => ({
   fetchPatients: vi.fn(),
   uploadFile: vi.fn(),
   uploadOcr: vi.fn(),
