@@ -7,7 +7,7 @@ import os
 import tempfile
 from unittest.mock import Mock, patch
 from django.test import TestCase
-
+import logging
 from api.services import voice_service
 
 
@@ -20,6 +20,12 @@ class VoiceServiceTranscribeAudioTest(TestCase):
         self.mock_audio_file.name = 'test_audio.wav'
         self.mock_audio_file.size = 1024
         self.mock_audio_file.chunks.return_value = [b'audio_chunk_1', b'audio_chunk_2']
+
+        # Suppress logger output (error tracebacks, warnings) during error-path tests
+        logging.disable(logging.CRITICAL)
+
+    def tearDown(self):
+        logging.disable(logging.NOTSET)
 
     # ── Dependency Management ──────────────────────────────────────────────────
 
