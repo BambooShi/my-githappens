@@ -29,7 +29,7 @@ import StatusPill from '../../../components/nurse/StatusPill.jsx';
 import TodoItem from '../../../components/nurse/TodoItem/TodoItem.jsx';
 import { ValidatedTextInput } from '../../../components/common/ValidatedTextInput.jsx';
 import styles from './Dashboard.module.css';
-import { DropzoneButton } from '../../../components/ocr/DocUpload.jsx'
+import DocUpload from '../../../components/ocr/DocUpload.jsx'
 import { getNurseTodos, createTodo, toggleTodoComplete, deleteTodo } from '../../../services';
 import { getQueue } from '../../../services/queueService.js';
 
@@ -240,7 +240,7 @@ export default function NurseDashboard() {
           className={styles.digitizationDropzone}
         >
           <Stack align="center" gap="sm">
-            <DropzoneButton/>
+            <DocUpload/>
           </Stack>
         </Box>
       </Paper>
