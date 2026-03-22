@@ -171,11 +171,11 @@ describe('TopBar – showSearch prop', () => {
 });
 
 describe('TopBar – brand click', () => {
-    it('navigates to "/" when the logo is clicked', async () => {
+    it('navigates to role home when the logo is clicked', async () => {
         const user = userEvent.setup();
         renderTopBar();
 
         await user.click(screen.getByText(/OneClick-Med/i));
-        expect(mockNavigate).toHaveBeenCalledWith('/');
+        expect(mockNavigate).toHaveBeenCalledWith('/nurse');
     });
 });
