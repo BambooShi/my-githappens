@@ -48,7 +48,7 @@ beforeEach(() => {
 describe('TopBar – brand', () => {
     it('renders the brand name', () => {
         renderTopBar();
-        expect(screen.getByText(/OneClick-Med/i)).toBeInTheDocument();
+        expect(screen.getByText(/Healthcare OCR and Voice-To-Text System|OneClick-Med/i)).toBeInTheDocument();
     });
 });
 

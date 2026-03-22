@@ -15,6 +15,11 @@ from .views import (
     PatientLookupByUsernameView,
 )
 from .patient import PatientProfileViewSet
+from .session import (
+    DoctorSessionRecordDetailView,
+    DoctorSessionRecordFinalizeView,
+    DoctorArchivedSessionListView,
+)
 from .staff import DoctorProfileViewSet, NurseProfileViewSet
 
 __all__ = [
@@ -30,4 +35,7 @@ __all__ = [
     'DoctorAvailabilityViewSet',
     'DoctorProfileViewSet',
     'NurseProfileViewSet',
+    'DoctorSessionRecordDetailView',
+    'DoctorSessionRecordFinalizeView',
+    'DoctorArchivedSessionListView',
 ]

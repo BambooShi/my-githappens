@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Table,
   Group,
@@ -9,34 +10,14 @@ import {
   TextInput,
   Paper,
   Divider,
-  Switch,
-  Modal,
-  Stack,
-  Select,
-  ActionIcon,
-  Alert,
 } from '@mantine/core';
-import { IconEye, IconPlus, IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
-import StatusPill from '../../../components/nurse/StatusPill.jsx';
+import { IconPlus } from '@tabler/icons-react';
 import {
-  getPatientDirectoryEntries,
-  createPatientDirectoryEntry,
-  updatePatientDirectoryEntry,
-  lookupPatientByUsername,
-  transcribeAudio,
+  getPatientProfiles,
 } from '../../../services/api.js';
 import styles from './Patients.module.css';
 
 const COLORS = ['blue', 'violet', 'red'];
-const DEFAULT_FORM = {
-  username: '',
-  firstName: '',
-  lastName: '',
-  complaint: '',
-  admittedAt: '',
-  status: 'pending',
-  urgent: false,
-};
 
 function getInitials(name) {
   return name
@@ -48,67 +29,62 @@ function getInitials(name) {
     .toUpperCase();
 }
 
-function formatTime(admittedAt) {
-  if (!admittedAt) return '—';
-  const date = new Date(admittedAt);
+function formatDate(dob) {
+  if (!dob) return '—';
+  const date = new Date(dob);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function formatDateTimeLocal(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
+  return date.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 function mapEntryToRow(entry) {
   const color = COLORS[entry.id % COLORS.length];
-  const fullName = `${entry.first_name || ''} ${entry.last_name || ''}`.trim();
+  const name = entry.patient_name || 'Unknown Patient';
   return {
     id: entry.id,
-    username: entry.username,
-    name: fullName || 'Unknown Patient',
-    initials: getInitials(fullName || 'Unknown Patient'),
+    userId: entry.user ?? null,
+    username: entry.patient_username || '',
+    name,
+    initials: getInitials(name),
     color,
-    complaint: entry.complaint,
-    time: formatTime(entry.admitted_at),
-    status: entry.status === 'pending' ? 'transcribing' : entry.status,
-    disabledAction: entry.status === 'pending' || entry.status === 'transcribing',
-    urgent: entry.urgent,
+    dateOfBirth: entry.date_of_birth || null,
+    gender: entry.gender || '',
+    heightCm: entry.height_cm ?? null,
+    weightKg: entry.weight_kg ?? null,
   };
 }
 
 export default function NursePatients() {
+  const navigate = useNavigate();
   const [rowsData, setRowsData] = React.useState([]);
   const [search, setSearch] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [loading, setLoading] = React.useState(false);
-  const [addModalOpen, setAddModalOpen] = React.useState(false);
-  const [submitting, setSubmitting] = React.useState(false);
-  const [lookupLoading, setLookupLoading] = React.useState(false);
-  const [formError, setFormError] = React.useState('');
-  const [formValues, setFormValues] = React.useState(DEFAULT_FORM);
-  
-  // Voice recording state for Complaint
-  const [isMicRecording, setIsMicRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const mediaRecorderRef = useRef(null);
-  const audioChunksRef = useRef([]);
-  const streamRef = useRef(null);
-  
   const pageSize = 7;
-  const autofilledPatientName = `${formValues.firstName} ${formValues.lastName}`.trim();
+
+  const navigatePatientRegistration = () => {
+    navigate('/register');
+  };
+
+  const navigatePatientProfile = (patient) => {
+    const targetId = patient.userId ?? patient.id;
+    if (!targetId) {
+      return;
+    }
+    navigate(`/patient/profile/${targetId}`, {
+      state: {
+        selectedPatientUserId: targetId,
+        selectedPatientName: patient.name,
+      },
+    });
+  };
 
   async function loadDirectoryEntries() {
     try {
       setLoading(true);
-      const response = await getPatientDirectoryEntries();
+      const response = await getPatientProfiles();
       setRowsData(response.data.map(mapEntryToRow));
     } catch (error) {
-      console.error('Failed to load patient directory entries:', error);
+      console.error('Failed to load patient profiles:', error);
     } finally {
       setLoading(false);
     }
@@ -118,87 +94,6 @@ export default function NursePatients() {
     loadDirectoryEntries();
   }, []);
 
-  // Cleanup recording streams when modal closes
-  useEffect(() => {
-    return () => {
-      cleanupRecording();
-    };
-  }, []);
-
-  // ===== Voice Recording Handlers =====
-
-  const cleanupRecording = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    mediaRecorderRef.current = null;
-    audioChunksRef.current = [];
-    setIsMicRecording(false);
-  };
-
-  const startRecording = async () => {
-    if (isMicRecording || isTranscribing) return;
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      audioChunksRef.current = [];
-
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          audioChunksRef.current.push(event.data);
-        }
-      };
-
-      mediaRecorder.onstop = async () => {
-        try {
-          setIsMicRecording(false);
-          setIsTranscribing(true);
-
-          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-          const formData = new FormData();
-          formData.append('audio', audioBlob, 'complaint.webm');
-
-          const response = await transcribeAudio(formData);
-          const transcript = response?.data?.text?.trim();
-
-          if (transcript) {
-            setFormValues((prev) => ({
-              ...prev,
-              complaint: prev.complaint 
-                ? `${prev.complaint}\n${transcript}`
-                : transcript,
-            }));
-          }
-        } catch (error) {
-          setFormError(
-            error?.response?.data?.error ||
-            'Failed to transcribe complaint. Please try again.'
-          );
-        } finally {
-          setIsTranscribing(false);
-          cleanupRecording();
-        }
-      };
-
-      mediaRecorder.start();
-      setIsMicRecording(true);
-    } catch (error) {
-      setFormError('Unable to access microphone. Please allow microphone permissions and try again.');
-      cleanupRecording();
-    }
-  };
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && isMicRecording) {
-      mediaRecorderRef.current.stop();
-    }
-  };
-
   // filter by search
   const sorted = useMemo(() => {
     return rowsData.filter((p) => p.name.toLowerCase().includes(search.toLowerCase()));
@@ -207,115 +102,13 @@ export default function NursePatients() {
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const pagedRows = sorted.slice((page - 1) * pageSize, page * pageSize);
 
-  async function toggleUrgency(id) {
-    const current = rowsData.find((row) => row.id === id);
-    if (!current) return;
-
-    const nextUrgent = !current.urgent;
-    setRowsData((prev) => prev.map((row) => (row.id === id ? { ...row, urgent: nextUrgent } : row)));
-
-    try {
-      await updatePatientDirectoryEntry(id, { urgent: nextUrgent });
-    } catch (error) {
-      setRowsData((prev) => prev.map((row) => (row.id === id ? { ...row, urgent: current.urgent } : row)));
-      console.error('Failed to update urgency:', error);
-    }
-  }
-
-  function handleOpenAddModal() {
-    setFormValues({
-      ...DEFAULT_FORM,
-      admittedAt: formatDateTimeLocal(new Date()),
-    });
-    setFormError('');
-    setAddModalOpen(true);
-  }
-
-  function handleCloseAddModal() {
-    if (submitting) return;
-    if (isMicRecording) {
-      stopRecording();
-    }
-    cleanupRecording();
-    setAddModalOpen(false);
-  }
-
-  async function handleUsernameBlur() {
-    const username = formValues.username.trim();
-    if (!username) return;
-
-    try {
-      setLookupLoading(true);
-      setFormError('');
-      const response = await lookupPatientByUsername(username);
-      setFormValues((prev) => ({
-        ...prev,
-        username: response.data.username || prev.username,
-        firstName: response.data.first_name || '',
-        lastName: response.data.last_name || '',
-      }));
-    } catch (error) {
-      setFormValues((prev) => ({
-        ...prev,
-        firstName: '',
-        lastName: '',
-      }));
-      setFormError('Patient username not found.');
-      console.error('Failed username lookup:', error);
-    } finally {
-      setLookupLoading(false);
-    }
-  }
-
-  async function handleSubmitAddPatient(event) {
-    event.preventDefault();
-    setFormError('');
-
-    if (!formValues.username.trim()) {
-      setFormError('Username is required.');
-      return;
-    }
-
-    if (!formValues.complaint.trim()) {
-      setFormError('Complaint is required.');
-      return;
-    }
-
-    if (!formValues.admittedAt) {
-      setFormError('Admittance time is required.');
-      return;
-    }
-
-    const admittedDate = new Date(formValues.admittedAt);
-    if (Number.isNaN(admittedDate.getTime())) {
-      setFormError('Admittance time is invalid.');
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      const response = await createPatientDirectoryEntry({
-        patient_username: formValues.username.trim(),
-        complaint: formValues.complaint.trim(),
-        admitted_at: admittedDate.toISOString(),
-        status: formValues.status,
-        urgent: formValues.urgent,
-      });
-
-      setRowsData((prev) => [mapEntryToRow(response.data), ...prev]);
-      setAddModalOpen(false);
-      setFormValues(DEFAULT_FORM);
-    } catch (error) {
-      setFormError('Failed to create patient. Make sure the username exists for a patient user.');
-      console.error('Failed to create patient directory entry:', error);
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   function PatientDirectoryRow({ patient }) {
     return (
-      <Table.Tr className={`${styles.tableBodyRow} ${patient.urgent ? styles.urgentRow : ''}`}>
+      <Table.Tr
+        className={styles.tableBodyRow}
+        style={{ cursor: 'pointer' }}
+        onClick={() => navigatePatientProfile(patient)}
+      >
         <Table.Td>
           <Group gap="sm" wrap="nowrap">
             <Box
@@ -333,47 +126,24 @@ export default function NursePatients() {
           </Group>
         </Table.Td>
 
-        <Table.Td className={styles.typeCol}>
-          <Text c="dimmed" size="sm">
-            {patient.complaint}
-          </Text>
-        </Table.Td>
-
-        <Table.Td className={styles.timeCol}>
-          <Text c="dimmed" size="sm">
-            {patient.time}
-          </Text>
+        <Table.Td>
+          <Text size="sm">{patient.username}</Text>
         </Table.Td>
 
         <Table.Td>
-          <StatusPill status={patient.status} />
+          <Text size="sm">{formatDate(patient.dateOfBirth)}</Text>
         </Table.Td>
 
         <Table.Td>
-          <Switch
-            size="sm"
-            checked={patient.urgent}
-            onChange={() => toggleUrgency(patient.id)}
-            label={patient.urgent ? 'Urgent' : 'Normal'}
-          />
+          <Text size="sm" tt="capitalize">{patient.gender || '—'}</Text>
         </Table.Td>
 
         <Table.Td>
-          <Group>
-            {patient.disabledAction ? (
-              <Button variant="subtle" color="gray" size="xs" disabled>
-                Pending
-              </Button>
-            ) : patient.status === 'review' ? (
-              <Button color="blue" size="xs">
-                Verify
-              </Button>
-            ) : (
-              <Button variant="subtle" size="xs" leftSection={<IconEye size={16} />}>
-                View
-              </Button>
-            )}
-          </Group>
+          <Text size="sm">{patient.heightCm != null ? `${patient.heightCm} cm` : '—'}</Text>
+        </Table.Td>
+
+        <Table.Td>
+          <Text size="sm">{patient.weightKg != null ? `${patient.weightKg} kg` : '—'}</Text>
         </Table.Td>
       </Table.Tr>
     );
@@ -385,127 +155,16 @@ export default function NursePatients() {
 
   return (
     <Box>
-      <Modal
-        opened={addModalOpen}
-        onClose={handleCloseAddModal}
-        title="Patient Intake Form"
-        className={styles.patientForm}
-        centered
+      <Button
+        variant="light"
+        color="blue"
+        leftSection={<IconPlus size={16} />}
+        onClick={navigatePatientRegistration}
+        mb="sm"
       >
-        <form onSubmit={handleSubmitAddPatient}>
-          <Stack gap="sm">
-            <TextInput
-              label="Username"
-              placeholder="Enter existing patient username"
-              required
-              value={formValues.username}
-              onChange={(e) => {
-                const username = e.currentTarget.value;
-                setFormValues((prev) => ({
-                  ...prev,
-                  username,
-                  firstName: '',
-                  lastName: '',
-                }));
-              }}
-              onBlur={handleUsernameBlur}
-              rightSection={lookupLoading ? <Text size="xs">...</Text> : null}
-            />
-
-            <Box>
-              <Text size="sm" fw={500} mb={4}>
-                Patient Name
-              </Text>
-              <Text size="sm" c={autofilledPatientName ? undefined : 'dimmed'}>
-                {lookupLoading
-                  ? 'Looking up patient...'
-                  : autofilledPatientName || (formValues.username.trim() ? 'Unknown Patient' : 'Enter Username')}
-              </Text>
-            </Box>
-
-            <Box>
-              <Group gap="xs" align="center" mb={4}>
-                <Text size="sm" fw={600}>Complaint</Text>
-                <Text size="sm" fw={700} c="red">*</Text>
-                <ActionIcon
-                  size="sm"
-                  variant="light"
-                  color={isMicRecording ? 'red' : 'blue'}
-                  onClick={isMicRecording ? stopRecording : startRecording}
-                  disabled={isTranscribing || submitting}
-                  aria-label={isMicRecording ? 'Stop recording' : 'Start voice scribe'}
-                >
-                  {isMicRecording ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
-                </ActionIcon>
-              </Group>
-              <TextInput
-                placeholder="Enter complaint"
-                value={formValues.complaint}
-                onChange={(e) => {
-                  const complaint = e.currentTarget.value;
-                  setFormValues((prev) => ({ ...prev, complaint }));
-                }}
-              />
-              {(isMicRecording || isTranscribing) && (
-                <Text size="xs" c="dimmed" mt={4}>
-                  Use microphone for auto-fill, then edit if needed.
-                </Text>
-              )}
-            </Box>
-
-            <TextInput
-              label="Admittance Time"
-              type="datetime-local"
-              required
-              value={formValues.admittedAt}
-              onChange={(e) => {
-                const admittedAt = e.currentTarget.value;
-                setFormValues((prev) => ({ ...prev, admittedAt }));
-              }}
-            />
-
-            <Select
-              label="Status"
-              value={formValues.status}
-              onChange={(value) => setFormValues((prev) => ({ ...prev, status: value || 'pending' }))}
-              data={[
-                { value: 'pending', label: 'Pending' },
-                { value: 'transcribing', label: 'Transcribing' },
-                { value: 'review', label: 'Review' },
-                { value: 'success', label: 'Success' },
-              ]}
-            />
-
-            <Switch
-              label="Mark as urgent"
-              checked={formValues.urgent}
-              onChange={(e) => {
-                const urgent = e.currentTarget.checked;
-                setFormValues((prev) => ({ ...prev, urgent }));
-              }}
-            />
-
-            {formError && (
-              <Text size="sm" c="red">
-                {formError}
-              </Text>
-            )}
-
-            <Group justify="flex-end" mt="xs">
-              <Button variant="default" onClick={handleCloseAddModal} disabled={submitting}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={submitting}>
-                Add Patient
-              </Button>
-            </Group>
-          </Stack>
-        </form>
-      </Modal>
-
-      <Button mb="sm" color="blue" leftSection={<IconPlus size={16} />} onClick={handleOpenAddModal}>
-        Add Patient
+        Register New Patient
       </Button>
+
       <Paper withBorder radius="md">
         <Group justify="space-between" px="md" py="sm" sx={{ alignItems: 'center' }}>
           <Title order={3} style={{ flex: '0 0 auto' }}>Patient Directory</Title>
@@ -523,34 +182,34 @@ export default function NursePatients() {
           <Table verticalSpacing="sm" striped>
             <Table.Thead>
               <Table.Tr className={styles.tableHeaderRow}>
-                <Table.Th className={styles.centerCol}>
+                <Table.Th>
                   <Text size="xs" c="dimmed" fw={800} tt="uppercase">
                     Patient Name
                   </Text>
                 </Table.Th>
-                <Table.Th className={`${styles.typeCol} ${styles.centerCol}`}>
+                <Table.Th>
                   <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                    Complaint
+                    Username
                   </Text>
                 </Table.Th>
-                <Table.Th className={`${styles.timeCol} ${styles.centerCol}`}>
+                <Table.Th>
                   <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                    Time
+                    Date of Birth
                   </Text>
                 </Table.Th>
-                <Table.Th className={styles.centerCol}>
+                <Table.Th>
                   <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                    Status
+                    Gender
                   </Text>
                 </Table.Th>
-                <Table.Th className={styles.centerCol}>
+                <Table.Th>
                   <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                    Urgency
+                    Height
                   </Text>
                 </Table.Th>
-                <Table.Th className={styles.centerCol}>
+                <Table.Th>
                   <Text size="xs" c="dimmed" fw={800} tt="uppercase">
-                    Action
+                    Weight
                   </Text>
                 </Table.Th>
               </Table.Tr>
