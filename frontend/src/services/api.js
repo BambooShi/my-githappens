@@ -23,41 +23,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Interceptor to handle token refresh on 401 responses -- prolong access token is user is active
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    // If error is 401 and we haven't tried refreshing yet
-    if (error.response.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      const refreshToken = Cookies.get('refreshToken');
-
-      if (refreshToken) {
-        try {
-          const res = await axios.post(`${import.meta.env.VITE_API_URL}/token/refresh/`, {
-            refresh: refreshToken,
-          });
-
-          const newAccessToken = res.data.access;
-          Cookies.set('accessToken', newAccessToken);
-          
-          // Update the failed request with the new token and retry
-          originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
-          return api(originalRequest);
-        } catch (refreshError) {
-          // Refresh token expired (after 10 hours), force logout
-          Cookies.remove('accessToken');
-          Cookies.remove('refreshToken');
-          window.location.href = '/login';
-        }
-      }
-    }
-    return Promise.reject(error);
-  }
-);
-
 /**
  * Health check endpoint to verify backend connectivity
  * @returns {Promise} Axios response promise

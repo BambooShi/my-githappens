@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { use } from 'react';
 import Cookies from 'js-cookie';
 import {
   Group,
@@ -89,7 +89,6 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
   };
 
     return (
-    <>
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
         {/* Left: Logo and brand name */}
         <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }}>
@@ -226,32 +225,5 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
             )}
         </Group>
     </Group>
-
-        {/* Logout Confirmation Modal */}
-        <Modal
-          opened={logoutModalOpen}
-          onClose={() => setLogoutModalOpen(false)}
-          title="Confirm Logout"
-          centered
-          classNames={{
-            content: styles.darkModalContent,
-            header: styles.darkModalHeader,
-            title: styles.darkModalTitle,
-            body: styles.darkModalBody,
-          }}
-        >
-          <Text size="sm" mb="lg">
-            Are you sure you want to log out? You'll need to log in again to access your dashboard.
-          </Text>
-          <Group justify="flex-end" gap="sm">
-            <Button variant="subtle" onClick={() => setLogoutModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button color="red" onClick={confirmLogout}>
-              Logout
-            </Button>
-          </Group>
-        </Modal>
-    </>
-    );
+  );
 }
