@@ -1,0 +1,125 @@
+ ✓ src/tests/Home.test.jsx (2 tests) 102ms
+ ✓ src/services/__tests__/patientService.test.js (8 tests) 9ms
+ ✓ src/services/__tests__/nurseService.test.js (7 tests) 6ms
+ ✓ src/layouts/__tests__/RoleLayouts.test.jsx (4 tests) 102ms
+ ✓ src/tests/App.test.jsx (3 tests) 133ms
+ ✓ src/services/__tests__/doctorService.test.js (6 tests) 5ms
+ ✓ src/utils/__tests__/statusConfig.test.js (4 tests) 5ms
+
+ Test Files  51 passed (51)
+      Tests  269 passed (269)
+   Start at  19:50:20
+   Duration  39.39s (transform 2.93s, setup 20.89s, import 176.96s, tests 75.36s
+, environment 264.30s)                                                          
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   71.28 |    56.21 |   69.96 |   72.43 |                   
+ src               |   96.29 |     87.5 |     100 |   96.15 |                   
+  App.jsx          |   96.15 |     87.5 |     100 |      96 | 82                
+  main.jsx         |     100 |      100 |     100 |     100 |                   
+ ...ponents/common |   83.97 |       75 |   69.69 |   84.31 |                   
+  ...ctedRoute.jsx |     100 |      100 |     100 |     100 |                   
+  ...TextInput.jsx |     100 |       75 |     100 |     100 | 32-33             
+  VoiceScribe.jsx  |   81.88 |    73.33 |   65.51 |   82.35 | ...59-261,280-330 
+ ...ponents/doctor |      88 |    57.14 |     100 |    91.3 |                   
+  ...oardCards.jsx |      88 |    57.14 |     100 |    91.3 | 53-54             
+ ...ponents/layout |     100 |      100 |     100 |     100 |                   
+  ...Container.jsx |     100 |      100 |     100 |     100 |                   
+  PageHeader.jsx   |     100 |      100 |     100 |     100 |                   
+ ...out/LeftNavBar |     100 |     87.5 |     100 |     100 |                   
+  LeftNavBar.jsx   |     100 |     87.5 |     100 |     100 | 47                
+ .../layout/TopBar |   70.96 |    68.18 |   54.54 |   73.33 |                   
+  TopBar.jsx       |   70.96 |    68.18 |   54.54 |   73.33 | ...-84,88,233-247 
+ ...mponents/nurse |   42.85 |    58.06 |      40 |      45 |                   
+  StatusPill.jsx   |   42.85 |    58.06 |      40 |      45 | ...31-158,194-196 
+ ...nurse/TodoItem |     100 |      100 |     100 |     100 |                   
+  TodoItem.jsx     |     100 |      100 |     100 |     100 |                   
+ ...components/ocr |   66.66 |    78.78 |   64.51 |   67.32 |                   
+  ...ExitModal.jsx |   71.42 |      100 |      50 |   71.42 | 14-29             
+  DocUpload.jsx    |   59.01 |       50 |      75 |   58.33 | ...6,61-71,78-105 
+  FileUploader.jsx |   72.72 |      100 |   57.14 |      70 | 62-135            
+  OcrFields.jsx    |      90 |    79.31 |   71.42 |     100 | 43,52,65-73,93,98 
+  ...rmSection.jsx |      50 |    78.94 |   66.66 |      60 | 43-44             
+  ReviewModal.jsx  |   66.66 |      100 |      50 |   66.66 | 15                
+ ...onents/patient |     100 |      100 |     100 |     100 |                   
+  ...mentCards.jsx |     100 |      100 |     100 |     100 |                   
+  ...mentCards.jsx |     100 |      100 |     100 |     100 |                   
+ src/hooks         |   96.77 |    94.73 |     100 |   96.77 |                   
+  ...erIdentity.js |   96.77 |    94.73 |     100 |   96.77 | 49                
+ ...s/DoctorLayout |      45 |    35.29 |     100 |   53.84 |                   
+  DoctorLayout.jsx |      45 |    35.29 |     100 |   53.84 | 38-43             
+ ...ts/NurseLayout |   61.11 |       50 |     100 |   83.33 |                   
+  NurseLayout.jsx  |   61.11 |       50 |     100 |   83.33 | 46-47             
+ .../PatientLayout |   71.42 |       60 |     100 |      90 |                   
+  ...entLayout.jsx |   71.42 |       60 |     100 |      90 | 36                
+ .../SettingLayout |   83.33 |       75 |     100 |   88.88 |                   
+  ...ingLayout.jsx |   83.33 |       75 |     100 |   88.88 | 34                
+ src/pages         |   80.76 |       40 |     100 |   80.76 |                   
+  Home.jsx         |   80.76 |       40 |     100 |   80.76 | 23,38-41          
+ ...authentication |    97.7 |     92.3 |   95.23 |   97.61 |                   
+  ...tPassword.jsx |     100 |    83.33 |     100 |     100 | 23                
+  Login.jsx        |   96.15 |      100 |     100 |   95.83 | 49                
+  Register.jsx     |   96.15 |      100 |      90 |      96 | 85                
+  ...rdConfirm.jsx |     100 |    83.33 |     100 |     100 | 40                
+ src/pages/doctor  |     100 |      100 |     100 |     100 |                   
+  VoiceScribe.jsx  |     100 |      100 |     100 |     100 |                   
+ ...doctor/Archive |   94.44 |    63.63 |     100 |   97.14 |                   
+  Archive.jsx      |   94.44 |    63.63 |     100 |   97.14 | 34                
+ ...ArchiveSession |   93.33 |       58 |      75 |   93.33 |                   
+  ...veSession.jsx |   93.33 |       58 |      75 |   93.33 | 92,240            
+ ...r/Availability |   90.16 |    73.84 |     100 |   98.21 |                   
+  ...ilability.jsx |   90.16 |    73.84 |     100 |   98.21 | 86                
+ ...tor/DailyQueue |   52.65 |    46.05 |   51.66 |   53.33 |                   
+  DailyQueue.jsx   |   34.78 |     35.1 |   31.57 |   35.87 | ...51-554,597,642 
+  QueueSection.jsx |     100 |    83.33 |     100 |     100 | 61                
+  ...e.adapters.js |   92.85 |    64.28 |     100 |   91.66 | 24                
+  useQueueState.js |    85.1 |    58.33 |   76.92 |   86.36 | 39,118-122        
+ ...ctor/Dashboard |   84.21 |    64.28 |     100 |   83.78 |                   
+  Dashboard.jsx    |   84.21 |    64.28 |     100 |   83.78 | 65-70,103-106     
+ ...octor/Patients |   84.09 |    55.26 |   81.25 |    87.5 |                   
+  Patients.jsx     |   84.09 |    55.26 |   81.25 |    87.5 | 58,79,143-202     
+ ...doctor/Profile |   96.22 |    72.72 |     100 |   95.83 |                   
+  ...orProfile.jsx |   96.22 |    72.72 |     100 |   95.83 | 59,137            
+ ...doctor/Session |   55.55 |    46.77 |   49.39 |   55.74 |                   
+  Session.jsx      |   55.55 |    46.77 |   49.39 |   55.74 | ...97-805,852-859 
+ src/pages/nurse   |     100 |      100 |     100 |     100 |                   
+  VoiceScribe.jsx  |     100 |      100 |     100 |     100 |                   
+ ...rse/DailyQueue |   48.31 |     39.1 |   48.91 |   48.38 |                   
+  DailyQueue.jsx   |   37.97 |    31.16 |   34.28 |   38.62 | ...,981-1127,1274 
+  QueueSection.jsx |     100 |    83.33 |     100 |     100 | 61                
+  ...e.adapters.js |   92.85 |    71.42 |     100 |   91.66 | 24                
+  useQueueState.js |   89.36 |    66.66 |    92.3 |   88.63 | 118-122           
+ ...urse/Dashboard |   82.65 |    51.16 |   82.05 |   82.35 |                   
+  Dashboard.jsx    |   82.65 |    51.16 |   82.05 |   82.35 | ...46,459,482-487 
+ ...nurse/Patients |   86.95 |    55.55 |   88.23 |   90.47 |                   
+  Patients.jsx     |   86.95 |    55.55 |   88.23 |   90.47 | 71,87,230-233     
+ .../nurse/Profile |   96.22 |    72.72 |     100 |   95.83 |                   
+  NurseProfile.jsx |   96.22 |    72.72 |     100 |   95.83 | 57,134            
+ ...ient/Dashboard |   62.36 |    47.97 |   58.82 |   64.73 |                   
+  Dashboard.jsx    |   62.36 |    47.97 |   58.82 |   64.73 | ...99-300,316,524 
+ ...atient/Profile |   69.86 |    70.66 |   61.53 |   71.85 |                   
+  ...ntProfile.jsx |   69.86 |    70.66 |   61.53 |   71.85 | ...59-262,356-444 
+ .../Accessibility |   94.44 |       50 |   83.33 |   94.44 |                   
+  ...ySettings.jsx |   94.44 |       50 |   83.33 |   94.44 | 78                
+ ...es/setting/OCR |   85.71 |       50 |   66.66 |   85.71 |                   
+  OCRSettings.jsx  |   85.71 |       50 |   66.66 |   85.71 | 46                
+ .../setting/Voice |   83.33 |        0 |   66.66 |   83.33 |                   
+  ...oSettings.jsx |   83.33 |        0 |   66.66 |   83.33 | 46                
+ src/services      |   93.75 |    65.21 |   96.15 |   93.12 |                   
+  api.js           |   92.64 |    70.58 |      95 |   91.93 | 28,51-57          
+  authService.js   |       0 |        0 |       0 |       0 |                   
+  doctorService.js |     100 |      100 |     100 |     100 |                   
+  index.js         |       0 |        0 |       0 |       0 |                   
+  nurseService.js  |     100 |      100 |     100 |     100 |                   
+  ...entService.js |     100 |       50 |     100 |     100 | 16                
+  queueService.js  |   85.71 |        0 |   91.66 |   85.71 | 16-20             
+ src/tests         |       0 |        0 |       0 |       0 |                   
+  setupTests.js    |       0 |        0 |       0 |       0 |                   
+ src/theme         |       0 |        0 |       0 |       0 |                   
+  colors.js        |       0 |        0 |       0 |       0 |                   
+  mantine-theme.js |       0 |        0 |       0 |       0 |                   
+ src/utils         |     100 |    63.15 |     100 |     100 |                   
+  statusConfig.js  |     100 |    63.15 |     100 |     100 | ...92,202,214-254 
+-------------------|---------|----------|---------|---------|-------------------
