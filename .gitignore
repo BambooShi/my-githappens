@@ -26,8 +26,8 @@ node_modules/
 dist/
 dist-ssr/
 
-# Migrations
-migrations/
+# Migrations -- actually probs don't need to ignore these
+# migrations/
 
 
 # ========================

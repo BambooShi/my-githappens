@@ -90,21 +90,12 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
 
     const fetchInitialData = async () => {
             try {
-                const token = Cookies.get('accessToken');
-                if (!token) {
-                    setError("Session expired. Please log in again.");
-                    setLoading(false);
-                    return;
-                }
-
                 // If user is a patient, load their own profile automatically
                 if (userRole === 'patient') {
-                    const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
+                    const userRes = await getUserLoginStatus();
                     const myId = userRes.data.user_id;
                     setUserId(myId);
-                    await fetchProfile(myId, token);
+                    await fetchProfile(myId);
                 } else if (userRole === 'nurse') {
                     // If nurse navigates from patient directory, auto-open selected profile.
                     if (doc_patient_id) {
@@ -135,11 +126,9 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
         fetchInitialData();
     }, [resolvedPatientId]);
 
-    const fetchProfile = async (id, token, shouldResetEditMode = true) => {
+    const fetchProfile = async (id, shouldResetEditMode = true) => {
         try {
-            const profileRes = await axios.get(`${import.meta.env.VITE_API_URL}/patients/${id}/`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const profileRes = await getPatientProfile(id);
             setPatient(profileRes.data);
             setIsCreateMode(false);
 
@@ -151,9 +140,7 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
             }
             if (err.response && err.response.status === 404 && userRole === 'patient') {
                 // new patient profile -- read from user object
-                const userRes = await axios.get(`${import.meta.env.VITE_API_URL}/me/`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+                const userRes = await getUserLoginStatus();
 
                 // Reset form for creation but keep names if available
                 setPatient({ ...INITIALPATIENT, first_name: userRes.data.first_name, last_name: userRes.data.last_name, medical_record_number: '' });
@@ -234,16 +221,10 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
         try {
             if (isCreateMode) {
                 // Both Nurse and Patient use POST to create, sending the target userId
-                await axios.post(`${import.meta.env.VITE_API_URL}/patients/`, 
-                    { ...patient, user: userId }, 
-                    { headers: { Authorization: `Bearer ${token}` } }
-                );
+                await createPatient({ ...patient, user: userId });
                 setIsCreateMode(false);
             } else {
-                await axios.put(`${import.meta.env.VITE_API_URL}/patients/${userId}/`, 
-                    patient, 
-                    { headers: { Authorization: `Bearer ${token}` } }
-                );
+                await updatePatient(userId, patient);
                 setIsEditing(false);
             }
             notifications.show({
