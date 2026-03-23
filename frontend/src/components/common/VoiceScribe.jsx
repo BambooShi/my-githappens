@@ -6,25 +6,29 @@ import {
   useMantineTheme,
   Container,
   Stack,
-  Textarea,
   Box,
   ThemeIcon,
   Alert,
   Paper,
-  Grid,
   Badge,
   Avatar,
   Modal,
+  Textarea,
+  Progress,
 } from "@mantine/core";
 import { IconMicrophone, IconCheck, IconArrowRight } from "@tabler/icons-react";
 import styles from "./VoiceScribe.module.css";
 import { transcribeAudio } from "../../services/api";
+import { api } from "../../services/api";
 
 export function VoiceScribe() {
   const theme = useMantineTheme();
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const streamRef = useRef(null);
+  const debounceTimerRef = useRef(null);
+  const recordingStartTimeRef = useRef(null);
+  const progressIntervalRef = useRef(null);
 
   // Mock patient data - in real implementation, this would come from props or API
   const [selectedPatient] = useState({
@@ -41,6 +45,10 @@ export function VoiceScribe() {
   const [hasPermission, setHasPermission] = useState(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [showRecordingConfirm, setShowRecordingConfirm] = useState(false);
+  
+  // Progress tracking state
+  const [transcriptionProgress, setTranscriptionProgress] = useState(0);
+  const [estimatedTranscriptionTime, setEstimatedTranscriptionTime] = useState(0);
 
   // Check microphone permission on component mount
   useEffect(() => {
@@ -58,6 +66,51 @@ export function VoiceScribe() {
 
     checkMicrophonePermission();
   }, []);
+
+  // Cleanup debounce timer and progress interval on component unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+    };
+  }, []);
+
+  // Animate progress bar during transcription
+  useEffect(() => {
+    if (!loading || estimatedTranscriptionTime === 0) return;
+
+    // Clear any existing interval
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+    }
+
+    // Estimate 90ms per percentage point to reach 90% at estimated time
+    const intervalTime = (estimatedTranscriptionTime * 1000) / 90; // milliseconds
+    const increment = 1; // percentage points per interval
+
+    progressIntervalRef.current = setInterval(() => {
+      setTranscriptionProgress((prev) => {
+        // Stop at 90%, will jump to 100% when loading completes
+        if (prev >= 90) {
+          if (progressIntervalRef.current) {
+            clearInterval(progressIntervalRef.current);
+          }
+          return 90;
+        }
+        return prev + increment;
+      });
+    }, intervalTime);
+
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+    };
+  }, [loading, estimatedTranscriptionTime]);
 
   const requestMicrophoneAccess = async () => {
     try {
@@ -84,9 +137,10 @@ export function VoiceScribe() {
     await startRecordingInternal();
   };
 
-  const startRecordingInternal = async () => {
+  const startRecordingInternal = async (continueMode = false) => {
     try {
       setError(null);
+      recordingStartTimeRef.current = Date.now(); // Track recording start time
       let stream = streamRef.current;
 
       // Request microphone access if not already granted
@@ -95,7 +149,10 @@ export function VoiceScribe() {
         streamRef.current = stream;
       }
 
-      audioChunksRef.current = [];
+      // Only clear audio chunks if not in continue mode
+      if (!continueMode) {
+        audioChunksRef.current = [];
+      }
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
@@ -104,7 +161,7 @@ export function VoiceScribe() {
       };
 
       mediaRecorder.onstop = async () => {
-        await handleRecordingComplete();
+        await handleRecordingComplete(continueMode);
       };
 
       mediaRecorder.start();
@@ -117,11 +174,17 @@ export function VoiceScribe() {
     }
   };
 
-  const confirmStartRecording = async () => {
+  const confirmStartNewRecording = async () => {
     setShowRecordingConfirm(false);
     setTranscribedText("");
     audioChunksRef.current = [];
     await startRecordingInternal();
+  };
+
+  const confirmContinueRecording = async () => {
+    setShowRecordingConfirm(false);
+    // Don't clear audioChunksRef - we'll append to it
+    await startRecordingInternal(true); // true means "continue" mode
   };
 
   const stopRecording = () => {
@@ -131,8 +194,16 @@ export function VoiceScribe() {
     }
   };
 
-  const handleRecordingComplete = async () => {
+  const handleRecordingComplete = async (continueMode = false) => {
     try {
+      // Calculate recording duration and set estimated transcription time
+      const recordingDuration = recordingStartTimeRef.current ? (Date.now() - recordingStartTimeRef.current) / 1000 : 10; // in seconds
+      // Whisper "medium" processes roughly 1 second of audio in 0.5 seconds on CPU
+      // Use conservative estimate: multiply by 0.5x (60 seconds of audio = 30 seconds of processing)
+      const estimatedTime = Math.max(recordingDuration * 0.5, 5); // minimum 5 seconds
+      setEstimatedTranscriptionTime(estimatedTime);
+      setTranscriptionProgress(0);
+      
       setLoading(true);
       setError(null);
 
@@ -154,7 +225,18 @@ export function VoiceScribe() {
       formData.append("audio", audioBlob, "recording.wav");
 
       const response = await transcribeAudio(formData);
-      setTranscribedText(response.data.text);
+      const newText = response.data.text;
+
+      // Handle text combination based on mode
+      let combinedText;
+      if (continueMode && transcribedText.trim()) {
+        // Append new transcription to existing with a space
+        combinedText = transcribedText.trim() + " " + newText.trim();
+      } else {
+        combinedText = newText;
+      }
+      
+      setTranscribedText(combinedText);
 
       // Clear audio chunks after successful transcription
       audioChunksRef.current = [];
@@ -166,6 +248,8 @@ export function VoiceScribe() {
       );
     } finally {
       setLoading(false);
+      setTranscriptionProgress(100); // Complete the progress bar
+      setTimeout(() => setTranscriptionProgress(0), 500); // Reset after brief delay
     }
   };
 
@@ -196,6 +280,12 @@ export function VoiceScribe() {
           onClose={() => setShowDiscardConfirm(false)}
           title="Discard Transcription?"
           centered
+          classNames={{
+            content: styles.darkModalContent,
+            header: styles.darkModalHeader,
+            title: styles.darkModalTitle,
+            body: styles.darkModalBody,
+          }}
         >
           <Stack gap="lg">
             <Text>
@@ -223,10 +313,16 @@ export function VoiceScribe() {
           onClose={() => setShowRecordingConfirm(false)}
           title="Start New Recording?"
           centered
+          classNames={{
+            content: styles.darkModalContent,
+            header: styles.darkModalHeader,
+            title: styles.darkModalTitle,
+            body: styles.darkModalBody,
+          }}
         >
           <Stack gap="lg">
             <Text>
-              You have existing transcribed text. Starting a new recording will overwrite it. Do you want to continue?
+              You have existing transcribed text. What would you like to do?
             </Text>
             <Group justify="flex-end" gap="md">
               <Button
@@ -236,8 +332,14 @@ export function VoiceScribe() {
                 Cancel
               </Button>
               <Button
+                color="grape"
+                onClick={confirmContinueRecording}
+              >
+                Continue Recording
+              </Button>
+              <Button
                 color="blue"
-                onClick={confirmStartRecording}
+                onClick={confirmStartNewRecording}
               >
                 Start New Recording
               </Button>
@@ -307,7 +409,7 @@ export function VoiceScribe() {
               </Text>
             </Group>
             <Badge variant="light" color={isRecording ? "red" : "gray"}>
-              {isRecording ? "RECORDING..." : "LIVE TRANSCRIPTION"}
+              {isRecording ? "RECORDING..." : "TRANSCRIPTION"}
             </Badge>
           </Group>
 
@@ -344,9 +446,23 @@ export function VoiceScribe() {
             </Text>
 
             {loading && (
-              <Text c="dimmed" size="sm" ta="center">
-                Transcribing audio...
-              </Text>
+              <Box>
+                <Box className={styles.transcribingContainer}>
+                  <Text className={styles.transcribingText}>
+                    Transcribing
+                  </Text>
+                  <span className={styles.pulseDot}>.</span>
+                  <span className={styles.pulseDot}>.</span>
+                  <span className={styles.pulseDot}>.</span>
+                </Box>
+                <Progress
+                  value={transcriptionProgress}
+                  style={{ marginTop: "12px" }}
+                  striped
+                  animated
+                  color="blue"
+                />
+              </Box>
             )}
 
             {!transcribedText && !isRecording && !loading && (
@@ -360,40 +476,38 @@ export function VoiceScribe() {
               <Text size="sm" fw={500} mb="xs">
                 Transcribed Text
               </Text>
-              <Box className={styles.textareaContainer} style={{ flex: 1 }}>
-                <Textarea
-                  value={transcribedText || ""}
-                  onChange={(e) => setTranscribedText(e.currentTarget.value)}
-                  placeholder="Transcribed text will appear here as you record..."
-                  className={styles.transcriptionTextarea}
-                  autoFocus={false}
-                  styles={{
-                    root: {
-                      height: "100%",
-                      display: "flex",
-                      flexDirection: "column",
-                    },
-                    wrapper: {
-                      height: "100%",
-                      flex: 1,
-                      display: "flex",
-                      flexDirection: "column",
-                    },
-                    input: {
-                      fontSize: "14px",
-                      lineHeight: 1.6,
-                      fontFamily: "inherit",
-                      height: "100%",
-                      minHeight: "300px",
-                      flex: 1,
-                      resize: "none",
-                      overflow: "auto",
-                    },
-                  }}
-                />
-              </Box>
 
-              {/* Action Buttons */}
+              <Textarea
+                value={transcribedText || ""}
+                onChange={(e) => setTranscribedText(e.currentTarget.value)}
+                placeholder="Your transcribed text will appear here..."
+                className={styles.transcriptionTextarea}
+                styles={{
+                  root: {
+                    height: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    flex: 1,
+                  },
+                  wrapper: {
+                    height: "100%",
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                  },
+                  input: {
+                    fontSize: "14px",
+                    lineHeight: 1.6,
+                    fontFamily: "inherit",
+                    height: "100%",
+                    minHeight: "300px",
+                    flex: 1,
+                    resize: "none",
+                    overflow: "auto",
+                  },
+                }}
+              />
+
               {transcribedText && (
                 <Group justify="flex-end" gap="md" mt="md">
                   <Button

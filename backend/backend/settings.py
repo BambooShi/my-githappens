@@ -121,7 +121,10 @@ AUTH_PASSWORD_VALIDATORS = [
 # Simple JWT Configuration
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30), # for testing, set to 1 day. In production, consider shorter lifetimes and refresh tokens.
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=10),
+    'ROTATE_REFRESH_TOKENS': True, # Gives a new refresh token each time
+    'BLACKLIST_AFTER_ROTATION': True, # Security best practice
+    'UPDATE_LAST_LOGIN': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
     'AUTH_COOKIE': 'accessToken',  # Name of the cookie
     'AUTH_COOKIE_HTTP_ONLY': True,  # Prevents JS from reading it
@@ -151,3 +154,6 @@ CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:
 # Email backend for development (prints emails to console)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 CORS_ALLOW_CREDENTIALS = True
+
+# Use file pattern that matches tests in api/tests/ and avoids api/tests.py name collision.
+TEST_DISCOVER_PATTERN = 'test_*.py'

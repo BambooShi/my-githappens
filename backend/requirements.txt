@@ -12,6 +12,7 @@ click==8.3.1
 cloudpathlib==0.23.0
 colorama==0.4.6
 confection==0.1.5
+coverage==7.3.1
 ctranslate2==4.7.1
 cymem==2.0.13
 Cython==3.1.8
@@ -39,6 +40,7 @@ joblib==1.5.3
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
 langcodes==3.5.1
+language-tool-python==2.8.1
 lazy-loader==0.5
 loguru==0.7.3
 markdown-it-py==4.0.0

@@ -1,303 +1,143 @@
-import { useRef, useState } from "react";
-import {
-  IconCloudUpload,
-  IconDownload,
-  IconX,
-  IconCheck,
-  IconAlertCircle,
-  IconFileText,
-  IconId,
-  IconHeartbeat,
-  IconPill,
-} from "@tabler/icons-react";
-import {
-  Button,
-  Group,
-  Text,
-  useMantineTheme,
-  Modal,
-  Textarea,
-  Loader,
-  Alert,
-  Select,
-} from "@mantine/core";
-import { Dropzone, MIME_TYPES } from "@mantine/dropzone";
+import { useRef, useState, useEffect } from "react";
+import { uploadFile, uploadOcr, fetchPatients } from "../../services/api";
 
-import classes from "./DropzoneButton.module.css";
-import { uploadFile, uploadOcr } from "../../services/api";
+import FileUploader from "./FileUploader";
+import ReviewModal from "./ReviewModal";
 
-export function DropzoneButton() {
-  const theme = useMantineTheme();
+export default function DocUpload() {
   const openRef = useRef();
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editableText, setEditableText] = useState("");
+  const [editableText, setEditableText] = useState({});
   const [loading, setLoading] = useState(false);
+  const [loadingConfirm, setLoadingConfirm] = useState(false);
+
   const [showSuccess, setShowSuccess] = useState(false);
   const [showReject, setShowReject] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
   const [fileType, setFileType] = useState("");
   const [patientId, setpatientId] = useState("");
+  const [patients, setPatients] = useState([]);
+
+  const [touchedFields, setTouchedFields] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
+
+  useEffect(() => {
+    const getPatients = async () => {
+      setLoading(true);
+      try {
+        const data = await fetchPatients("");
+        setPatients(Array.isArray(data) ? data : []);
+      } catch (error) {
+        setPatients([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    getPatients();
+  }, []);
+
+  useEffect(() => {
+    if (showReject) {
+      const timer = setTimeout(() => {
+        setShowReject(false);
+      }, 2500); 
+
+      return () => clearTimeout(timer);
+    }
+  }, [showReject, setShowReject]);
 
   const handleUpload = async (files) => {
     try {
-      if (fileType == "") {
+      if (!fileType) {
         setShowReject(true);
         setErrorMessage("File Type has not been selected yet");
-        setTimeout(() => {
-          setShowReject(false);
-          setErrorMessage("");
-        }, 2500);
         return;
       }
 
       setLoading(true);
-      const response = await uploadFile(files[0], fileType);
-      //console.log("Upload success: ", response.data);
 
-      // Open modal
+      const response = await uploadFile(files[0], fileType);
+
+      setSubmitted(false);
+      setTouchedFields({});
       setEditableText(response.data.text);
+
       setModalOpen(true);
     } catch (error) {
-      console.log("Upload failed: ", error);
+      console.log("Upload failed", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleConfirm = () => {
-    setShowSuccess(true);
-    setTimeout(() => setShowSuccess(false), 2000);
-    setModalOpen(false);
-  };
+  const handleConfirm = async () => {
+    setSubmitted(true);
 
-  const handleReject = (files) => {
-    const file = files[0];
-    const error = file.errors[0];
-
-    let message = "Invalid file.";
-    if (error.code === "file-too-large") {
-      message = "File is too large. Please keep it under 30MB.";
-    } else if (error.code === "file-invalid-type") {
-      message = "Invalid file type. Please upload a PDF, PNG, or JPEG.";
+    if (!patientId) {
+      setErrorMessage("Please select a patient before confirming.");
+      setShowReject(true);
+      return;
     }
 
-    setErrorMessage(message);
-    setShowReject(true);
+    setLoadingConfirm(true);
 
-    setTimeout(() => {
-      setShowReject(false);
-      setErrorMessage("");
-    }, 2500);
+    try {
+      const payload = {
+        patient_id: parseInt(patientId, 10),
+        document_type: fileType,
+        ocr_results: editableText,
+      };
+
+      await uploadOcr(payload);
+
+      setShowSuccess(true);
+      setModalOpen(false);
+      setpatientId(null);
+      setEditableText({});
+    } catch (error) {
+      setErrorMessage("Failed to save to database.");
+      setShowReject(true);
+    } finally {
+      setLoadingConfirm(false);
+    }
   };
 
   return (
-    <div className={classes.wrapper}>
-      <Select
-        label="Document type"
-        placeholder="Choose a document type"
-        data={["Government ID", "Medical History", "Prescription"]}
-        radius="md"
-        size="md"
-        value={fileType}
-        onChange={setFileType}
-      />
-      {showReject && (
-        <Alert
-          icon={<IconAlertCircle size={16} />}
-          title="Upload Rejected"
-          color="red"
-          mb="md"
-          withCloseButton
-          onClose={() => setShowReject(false)}
-        >
-          {errorMessage}
-        </Alert>
-      )}
-      {showSuccess && (
-        <Alert
-          icon={<IconCheck size={16} />}
-          title="Success"
-          color="green"
-          mb="md"
-          withCloseButton
-          onClose={() => setShowSuccess(false)}
-        >
-          Successfully added note to {patientId || "the patient"}
-        </Alert>
-      )}
-      <Dropzone
+    <>
+      <FileUploader
         openRef={openRef}
-        onDrop={handleUpload}
-        onReject={(files) => handleReject(files)}
-        className={classes.dropzone}
-        radius="md"
-        accept={[MIME_TYPES.pdf, MIME_TYPES.png, MIME_TYPES.jpeg]}
-        maxSize={30 * 1024 ** 2}
-        aria-label="Drop files here"
-      >
-        <div style={{ pointerEvents: "none" }}>
-          {loading ? (
-            <Group justify="center" py="xl">
-              <Loader size="lg" />
-            </Group>
-          ) : (
-            <>
-              <Group justify="center">
-                <Dropzone.Accept>
-                  <IconDownload
-                    size={50}
-                    color={theme.colors.blue[6]}
-                    stroke={1.5}
-                  />
-                </Dropzone.Accept>
+        handleUpload={handleUpload}
+        loading={loading}
+        fileType={fileType}
+        setFileType={setFileType}
+        showReject={showReject}
+        setShowReject={setShowReject}
+        errorMessage={errorMessage}
+        showSuccess={showSuccess}
+        setShowSuccess={setShowSuccess}
+        patientId={patientId}
+      />
 
-                <Dropzone.Reject>
-                  <IconX size={50} color={theme.colors.red[6]} stroke={1.5} />
-                </Dropzone.Reject>
-
-                <Dropzone.Idle>
-                  <IconCloudUpload
-                    size={50}
-                    stroke={1.5}
-                    className={classes.icon}
-                  />
-                </Dropzone.Idle>
-              </Group>
-
-              <Text ta="center" fw={700} fz="lg" mt="xl">
-                <Dropzone.Accept>Drop files here</Dropzone.Accept>
-                <Dropzone.Reject>
-                  Pdf or image file less than 30mb
-                </Dropzone.Reject>
-                <Dropzone.Idle>Upload & Scan Handwritten Forms</Dropzone.Idle>
-              </Text>
-
-              <Text className={classes.description}>
-                Drag & drop files here to upload. We can accept{" "}
-                <i>.pdf, .png, .jpeg</i> files under 30mb.
-              </Text>
-            </>
-          )}
-        </div>
-      </Dropzone>
-      <Button
-        className={classes.control}
-        size="md"
-        radius="xl"
-        color={theme.colors.blue[6]}
-        onClick={() => openRef.current?.()}
-      >
-        Select files
-      </Button>
-      <Modal
-        opened={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title="Review OCR Text"
-        size="xl"
-        styles={{
-          content: {
-            maxWidth: "900px",
-            height: "80vh",
-            display: "flex",
-            flexDirection: "column",
-          },
-          body: {
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            padding: "24px",
-            paddingBottom: "40px",
-            overflow: "hidden",
-          },
-        }}
-      >
-        <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            marginBottom: "24px",
-            overflowY: "auto", 
-            paddingRight: "8px",
-          }}
-        >
-          {Object.keys(editableText).map((key) => (
-            <div key={key} style={{ marginBottom: "20px" }}>
-              <label
-                style={{
-                  fontWeight: "bold",
-                  marginBottom: "4px",
-                  display: "block",
-                }}
-              >
-                {key.replaceAll("_", " ").toUpperCase()}
-              </label>
-
-              <Textarea
-                value={
-                  typeof editableText[key] === "object"
-                    ? JSON.stringify(editableText[key], null, 2)
-                    : editableText[key]
-                }
-                onChange={(e) => {
-                  let newValue = e.currentTarget.value;
-                  try {
-                    if (typeof editableText[key] === "object") {
-                      newValue = JSON.parse(newValue);
-                    }
-                  } catch {}
-
-                  setEditableText((prev) => ({
-                    ...prev,
-                    [key]: newValue,
-                  }));
-                }}
-                autosize
-                minRows={1}
-                maxRows={10}
-                styles={{
-                  root: { display: "flex", flexDirection: "column" },
-                  wrapper: {},
-                  input: {
-                    fontSize: "16px",
-                    lineHeight: 1.5,
-                    resize: "none",
-                  },
-                }}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div style={{ paddingTop: "20px", paddingBottom: "20px" }}>
-          <Select
-            label="Select Patient to save to"
-            placeholder="Search patient by name/id"
-            data={["name1", "name2", "name3"]}
-            radius="md"
-            size="md"
-            value={patientId}
-            onChange={setpatientId}
-            style={{ marginBottom: "24px" }}
-          />
-
-          <Button
-            className={classes.control}
-            fullWidth
-            size="lg"
-            radius="xl"
-            color={theme.colors.blue[6]}
-            onClick={handleConfirm}
-            style={{
-              flexShrink: 0,
-              marginBottom: "25px",
-            }}
-          >
-            Confirm
-          </Button>
-        </div>
-      </Modal>
-    </div>
+      <ReviewModal
+        modalOpen={modalOpen}
+        setModalOpen={setModalOpen}
+        editableText={editableText}
+        setEditableText={setEditableText}
+        touchedFields={touchedFields}
+        setTouchedFields={setTouchedFields}
+        submitted={submitted}
+        patients={patients}
+        patientId={patientId}
+        setpatientId={setpatientId}
+        handleConfirm={handleConfirm}
+        loadingConfirm={loadingConfirm}
+        confirmCloseOpen={confirmCloseOpen}
+        setConfirmCloseOpen={setConfirmCloseOpen}
+      />
+    </>
   );
 }

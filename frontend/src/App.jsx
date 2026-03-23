@@ -12,21 +12,37 @@ import { Notifications } from '@mantine/notifications';
 import TopBar from './components/layout/TopBar/TopBar.jsx'
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 import { Home } from './pages/Home'
+// Patient pages
 import PatientDashboard from './pages/patient/Dashboard/Dashboard.jsx'
 import PatientProfile from './pages/patient/Profile/PatientProfile.jsx';
 import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
+// Nurse pages
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
+import DoctorDailyQueue from './pages/doctor/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import NursePatients from './pages/nurse/Patients/Patients.jsx';
+import NurseVoiceScribePage from './pages/nurse/VoiceScribe.jsx';
+// Doctor pages
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
 import DoctorLayout from './layouts/DoctorLayout/DoctorLayout.jsx';
 import VoiceScribePage from './pages/doctor/VoiceScribe.jsx';
 import DoctorPatients from './pages/doctor/Patients/Patients.jsx';
+import DoctorSession from './pages/doctor/Session/Session.jsx';
+import DoctorArchive from './pages/doctor/Archive/Archive.jsx';
+import DoctorArchiveSession from './pages/doctor/ArchiveSession/ArchiveSession.jsx';
+import DoctorAvailability from './pages/doctor/Availability/DoctorAvailability.jsx';
+// Authentication pages
 import Login from './pages/authentication/Login.jsx';
 import Register from './pages/authentication/Register.jsx';
 import ForgotPassword from './pages/authentication/ForgotPassword.jsx';
 import ResetPasswordConfirm from './pages/authentication/ResetPasswordConfirm.jsx';
+import SettingLayout from './layouts/SettingLayout/SettingLayout.jsx';
+import NurseProfile from './pages/nurse/Profile/NurseProfile.jsx';
+import DoctorProfile from './pages/doctor/Profile/DoctorProfile.jsx';
+import AccessibilitySettings from './pages/setting/Accessibility/AccessibilitySettings.jsx';
+import OCRSettings from './pages/setting/OCR/OCRSettings.jsx';
+import VoiceAudioSettings from './pages/setting/Voice/VoiceAudioSettings.jsx';
 
 function App() {
   const [role, setRole] = useState(null); 
@@ -89,11 +105,23 @@ function App() {
                 {/* <TopBar user={user} loggedIn={loginstatus}></TopBar> */}
 
                 <Routes>
+                    {/* Authentication routes */}
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
                     <Route path="/forgotpassword" element={<ForgotPassword />} />
                     <Route path="/reset-password/:uid/:token" element={<ResetPasswordConfirm />} />
+
+                    {/* Settings routes (accessible by all authenticated users) */}
+                    <Route element={<ProtectedRoute allowedRoles={['nurse', 'patient', 'doctor']} />}>
+                      <Route path="/setting" element={<SettingLayout />}>
+                        {/* Default redirect: /setting -> /setting/accessibility */}
+                        <Route index element={<Navigate to="accessibility" replace />} />
+                        <Route path="accessibility" element={<AccessibilitySettings />} />
+                        <Route path="ocr" element={<OCRSettings />} />
+                        <Route path="voice" element={<VoiceAudioSettings />} />
+                      </Route>
+                    </Route>
 
                     {/*  Only be accessible by Nurse role  */}
                     <Route element={<ProtectedRoute allowedRoles={['nurse']} />}>
@@ -103,6 +131,8 @@ function App() {
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
                         <Route path="patients" element={<NursePatients />} />
+                        <Route path="scribe-hub" element={<NurseVoiceScribePage />} />
+                        <Route path="profile" element={<NurseProfile />} />
                       </Route>
                     </Route>
         
@@ -124,8 +154,14 @@ function App() {
                       <Route path="/doctor" element={<DoctorLayout />}>
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<DoctorDashboard />} />
+                        <Route path="availability" element={<DoctorAvailability />} />
                         <Route path="patients" element={<DoctorPatients />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
+                        <Route path="daily-queue" element={<DoctorDailyQueue />} />
+                        <Route path="sessions/:queueEntryId" element={<DoctorSession />} />
+                        <Route path="archive" element={<DoctorArchive />} />
+                        <Route path="archive-session/:queueEntryId" element={<DoctorArchiveSession />} />
+                        <Route path="profile" element={<DoctorProfile />} />
                       </Route>
                     </Route>
                 </Routes>
