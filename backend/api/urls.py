@@ -19,6 +19,7 @@ from .views import (
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
+    PatientArchivedSessionListView,
 )
 from .views.views import get_current_user, upload_file, get_patient_id, transcribe, upload_ocr
 
@@ -68,6 +69,11 @@ urlpatterns = [
         'doctor-patient-sessions/',
         DoctorArchivedSessionListView.as_view(),
         name='doctor_archived_sessions_list',
+    ),
+    path(
+        'patient-doctor-sessions/',
+        PatientArchivedSessionListView.as_view(),
+        name='patient_archived_sessions_list',
     ),
     
     # ViewSet routes (queue, patients, nurse tasks)
