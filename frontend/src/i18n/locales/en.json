@@ -1,0 +1,15 @@
+{
+	"settings.accessibility.fontSize.title": "Font Size",
+	"settings.accessibility.fontSize.desc": "Increase or decrease text size across the app.",
+	"settings.accessibility.fontSize.current": "Current size: {size}px",
+	"settings.accessibility.highContrast.title": "High Contrast Mode",
+	"settings.accessibility.highContrast.desc": "Boost visual contrast for readability.",
+	"settings.accessibility.highContrast.toggle": "Enable high contrast",
+	"settings.accessibility.language.title": "Language",
+	"settings.accessibility.language.desc": "Choose UI language.",
+	"settings.accessibility.language.subtitle": "Coming soon: language support is currently a demo and only works in Settings.",
+	"settings.accessibility.language.label": "App Language",
+	"language.english": "English",
+	"language.french": "French",
+	"language.hausa": "Hausa"
+}

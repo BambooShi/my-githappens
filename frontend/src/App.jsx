@@ -48,6 +48,29 @@ function App() {
   const [role, setRole] = useState(null); 
   const [loading, setLoading] = useState(true);
 
+  const getSettingStorageKey = (key) => {
+    const settingsUserKey = Cookies.get('settingsUserKey') || 'anon';
+    return `settings:${settingsUserKey}:${key}`;
+  };
+
+  const applyPersistedAccessibilityStyles = () => {
+    const root = document.documentElement;
+
+    const savedFontSize = Number(localStorage.getItem(getSettingStorageKey('fontSize')));
+    if (!Number.isNaN(savedFontSize) && savedFontSize >= 14 && savedFontSize <= 22) {
+      root.style.fontSize = `${savedFontSize}px`;
+    } else {
+      root.style.fontSize = '';
+    }
+
+    const savedHighContrast = localStorage.getItem(getSettingStorageKey('highContrast'));
+    root.style.filter = savedHighContrast === 'true' ? 'contrast(1.2)' : '';
+  };
+
+  useEffect(() => {
+    applyPersistedAccessibilityStyles();
+  }, []);
+
   useEffect(() => {
     const checkAuth = async () => {
       const token = Cookies.get('accessToken');
@@ -72,10 +95,13 @@ function App() {
           setRole(data.role); 
           // Keep cookie in sync with backend
           Cookies.set('userRole', data.role, { sameSite: 'Lax' });
+          Cookies.set('settingsUserKey', data.username || `${data.role || 'user'}-user`, { sameSite: 'Lax' });
+          applyPersistedAccessibilityStyles();
         } else {
           // Token might be invalid/expired
           Cookies.remove('accessToken');
           Cookies.remove('userRole');
+          Cookies.remove('settingsUserKey');
           setRole(null);
         }
       } catch (e) {

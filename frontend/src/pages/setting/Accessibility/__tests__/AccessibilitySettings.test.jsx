@@ -4,14 +4,17 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { MantineProvider } from '@mantine/core';
 
 import AccessibilitySettings from '../AccessibilitySettings';
+import { LanguageProvider } from '../../../../i18n';
 
 // ── Helper ────────────────────────────────────────────────────────────────────
 
 function renderPage() {
     return render(
-        <MantineProvider>
-            <AccessibilitySettings />
-        </MantineProvider>
+        <LanguageProvider>
+            <MantineProvider>
+                <AccessibilitySettings />
+            </MantineProvider>
+        </LanguageProvider>
     );
 }
 

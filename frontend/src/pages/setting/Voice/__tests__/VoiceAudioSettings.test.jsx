@@ -23,7 +23,7 @@ beforeEach(() => {
 describe('VoiceAudioSettings – rendering', () => {
     it('renders without crashing', () => {
         renderPage();
-        expect(screen.getByText('Speech Rate')).toBeInTheDocument();
+        expect(screen.getByText('Transcription Mode')).toBeInTheDocument();
     });
 
     it('renders the Language section', () => {
@@ -36,20 +36,20 @@ describe('VoiceAudioSettings – rendering', () => {
         expect(screen.getByText('Voice-to-Text Language')).toBeInTheDocument();
     });
 
-    it('shows the initial speech rate as 1.0x', () => {
+    it('renders background noise filtering section', () => {
         renderPage();
-        expect(screen.getByText('Current rate: 1.0x')).toBeInTheDocument();
-    });
-
-    it('renders the descriptive text for speech rate', () => {
-        renderPage();
-        expect(
-            screen.getByText('Control how fast extracted text is read aloud.')
-        ).toBeInTheDocument();
+        expect(screen.getByText('Background Noise Filtering')).toBeInTheDocument();
     });
 
     it('renders the descriptive text for language', () => {
         renderPage();
-        expect(screen.getByText('Choose voice-to-text language.')).toBeInTheDocument();
+        expect(screen.getByText('Voice-to-text is currently configured for English audio input.')).toBeInTheDocument();
+    });
+
+    it('shows mode options', () => {
+        renderPage();
+        expect(screen.getByRole('radio', { name: /fast/i })).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: /balanced/i })).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: /accurate/i })).toBeInTheDocument();
     });
 });

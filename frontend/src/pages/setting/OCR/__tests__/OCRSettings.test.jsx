@@ -24,12 +24,7 @@ beforeEach(() => {
 describe('OCRSettings – rendering', () => {
     it('renders without crashing', () => {
         renderPage();
-        expect(screen.getByText('Image Quality')).toBeInTheDocument();
-    });
-
-    it('renders the Overlay Extracted Text section', () => {
-        renderPage();
-        expect(screen.getByText('Overlay Extracted Text')).toBeInTheDocument();
+        expect(screen.getByText('Low-Light Enhancement')).toBeInTheDocument();
     });
 
     it('renders the Language section', () => {
@@ -38,50 +33,18 @@ describe('OCRSettings – rendering', () => {
     });
 });
 
-describe('OCRSettings – image quality control', () => {
-    it('defaults to "High" quality', () => {
+describe('OCRSettings – toggles', () => {
+    it('starts with low-light enhancement on', () => {
         renderPage();
-        // SegmentedControl renders buttons; the active one should be "High"
-        const highBtn = screen.getByRole('radio', { name: /high/i });
-        expect(highBtn).toBeChecked();
+        expect(screen.getByRole('switch', { name: 'Enhanced contrast enabled' })).toBeChecked();
     });
 
-    it('switches to "Low" when that option is clicked', async () => {
+    it('updates low-light label when disabled', async () => {
         const user = userEvent.setup();
         renderPage();
 
-        await user.click(screen.getByRole('radio', { name: /low/i }));
-        expect(screen.getByRole('radio', { name: /low/i })).toBeChecked();
-    });
-});
-
-describe('OCRSettings – overlay switch', () => {
-    it('starts with overlay toggle off', () => {
-        renderPage();
-        const switchEl = screen.getByRole('switch');
-        expect(switchEl).not.toBeChecked();
-    });
-
-    it('turns on overlay when switch is clicked', async () => {
-        const user = userEvent.setup();
-        renderPage();
-
-        const switchEl = screen.getByRole('switch');
-        await user.click(switchEl);
-        expect(switchEl).toBeChecked();
-    });
-
-    it('label changes to "Overlay on image" when enabled', async () => {
-        const user = userEvent.setup();
-        renderPage();
-
-        await user.click(screen.getByRole('switch'));
-        expect(screen.getByText('Overlay on image')).toBeInTheDocument();
-    });
-
-    it('label shows "Show in separate box" when disabled', () => {
-        renderPage();
-        expect(screen.getByText('Show in separate box')).toBeInTheDocument();
+        await user.click(screen.getByRole('switch', { name: 'Enhanced contrast enabled' }));
+        expect(screen.getByText('Standard processing')).toBeInTheDocument();
     });
 });
 

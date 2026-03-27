@@ -19,6 +19,7 @@ from .views import (
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
+    UserSettingsView,
 )
 from .views.views import get_current_user, upload_file, get_patient_id, transcribe, upload_ocr
 
@@ -52,6 +53,7 @@ urlpatterns = [
     
     # User check
     path('me/', get_current_user, name='get_current_user'),
+    path('settings/', UserSettingsView.as_view(), name='user_settings'),
 
     # Doctor session records (consultation + diagnosis)
     path(

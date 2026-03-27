@@ -73,6 +73,9 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
     function handleLogout() {
         Cookies.remove('accessToken');
         Cookies.remove('userRole');
+        Cookies.remove('settingsUserKey');
+        document.documentElement.style.fontSize = '';
+        document.documentElement.style.filter = '';
         navigate('/');
     }
 
@@ -80,6 +83,9 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
     // Clear cookies and navigate on confirmed logout
     Cookies.remove('accessToken');
     Cookies.remove('userRole');
+        Cookies.remove('settingsUserKey');
+        document.documentElement.style.fontSize = '';
+        document.documentElement.style.filter = '';
     setLogoutModalOpen(false);
     navigate('/');
   };

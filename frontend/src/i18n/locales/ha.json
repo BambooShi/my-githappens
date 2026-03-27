@@ -1,0 +1,15 @@
+{
+	"settings.accessibility.fontSize.title": "Girman Rubutu",
+	"settings.accessibility.fontSize.desc": "Kara ko rage girman rubutu a duk fadin manhajar.",
+	"settings.accessibility.fontSize.current": "Girman yanzu: {size}px",
+	"settings.accessibility.highContrast.title": "Yanayin Babban Bambanci",
+	"settings.accessibility.highContrast.desc": "Kara bambancin gani domin saukin karantawa.",
+	"settings.accessibility.highContrast.toggle": "Kunna babban bambanci",
+	"settings.accessibility.language.title": "Harshe",
+	"settings.accessibility.language.desc": "Zabi harshen amfani da manhaja.",
+	"settings.accessibility.language.subtitle": "Nan tafe: tallafin harshe yanzu demo ne kuma yana aiki ne kawai a Saituna.",
+	"settings.accessibility.language.label": "Harshen manhaja",
+	"language.english": "Turanci",
+	"language.french": "Faransanci",
+	"language.hausa": "Hausa"
+}
