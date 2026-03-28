@@ -417,7 +417,7 @@ export default function DoctorSession() {
           ...initialDiagnoseForm,
           ...(prev ?? {}),
           ...diagnosis,
-          prescriptions: (prev ?? {}).prescriptions ?? [],
+          prescriptions: response.data?.prescriptions ?? (prev ?? {}).prescriptions ?? [],
         }));
 
         setIsSessionFinalized(Boolean(response.data?.isFinalized));
@@ -452,6 +452,7 @@ export default function DoctorSession() {
       differentialDiagnosis: diagnoseForm.differentialDiagnosis,
       clinicalImpression: diagnoseForm.clinicalImpression,
     },
+    prescriptions: diagnoseForm.prescriptions,
   });
 
   const saveSessionRecord = async () => {
