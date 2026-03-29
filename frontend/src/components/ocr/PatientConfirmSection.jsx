@@ -12,12 +12,12 @@ export default function PatientConfirmSection({
 }) {
   const theme = useMantineTheme();
   return (
-    <div style={{ paddingTop: "20px", paddingBottom: "20px" }}>
+    <div style={{ paddingTop: "10px", paddingBottom: "10px" }}>
       <Select
         label={
-          <Group gap={5} mb={4}>
+          <Group gap={4} mb={2}>
             <Text
-              size="sm"
+              size="xs"
               fw={700}
               c={submitted && !patientId ? "red.7" : "inherit"}
             >
