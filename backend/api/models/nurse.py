@@ -5,6 +5,7 @@ Nurse-specific features like notes and annotations.
 
 from django.db import models
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from .patient import DailyQueueEntry
 
 class NurseTodoTask(models.Model):
@@ -47,32 +48,87 @@ class NurseNote(models.Model):
         related_name='nurse_notes'
     )
     
-    note = models.TextField()
+    # Triage narrative fields — primary Whisper and MedSpaCy targets
+    chief_complaint = models.TextField(
+        blank=True,
+        help_text="Primary reason the patient is seeking care (e.g., 'Sharp chest pain for 2 hours')"
+    )
+    hpi = models.TextField(
+        blank=True,
+        help_text="History of Present Illness: how/when symptoms started, progression, severity"
+    )
+    allergies = models.CharField(
+        max_length=500,
+        default='NKDA',
+        help_text="Known drug/food allergies. 'NKDA' = No Known Drug Allergies"
+    )
+    current_medications = models.TextField(
+        blank=True,
+        help_text="Active medications — OCR/MedSpaCy scan target (nurse can scan pill bottles)"
+    )
+    additional_notes = models.TextField(
+        blank=True,
+        help_text="Any other clinical observations not captured by the structured fields above"
+    )
+
+    # Note type for easy extension in future
     note_type = models.CharField(max_length=20, choices=[
-        ('triage', 'Triage Note'),
-        ('observation', 'Observation'),
-        ('medication', 'Medication Note'),
-        ('vital_signs', 'Vital Signs'),
-        ('general', 'General Note'),
-    ], default='general')
+        ('triage', 'Initial Triage'),
+        ('follow_up', 'Follow-up Observation'),
+        ('medication', 'Medication Administered'),
+        ('discharge', 'Discharge Instructions'),
+    ], default='triage')
+
+    # Structured vitals
+    temperature = models.DecimalField(max_digits=4, decimal_places=1, null=True, blank=True)
+    heart_rate = models.PositiveIntegerField(null=True, blank=True)
+    respiratory_rate = models.PositiveIntegerField(null=True, blank=True)
+    systolic_bp = models.PositiveIntegerField(null=True, blank=True)
+    diastolic_bp = models.PositiveIntegerField(null=True, blank=True)
+    spo2 = models.PositiveIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100)],
+        null=True,
+        blank=True,
+        help_text="Oxygen Saturation %"
+    )
     
-    # Who wrote it
+    # ESI Scale: 1-5
+    acuity_level = models.PositiveSmallIntegerField(
+        choices=[
+            (1, 'Critical'),
+            (2, '2 - Emergent'),
+            (3, '3 - Urgent'),
+            (4, '4 - Less Urgent'),
+            (5, '5 - Non-Urgent'),
+        ],
+        null=True, 
+        blank=True
+    )
+
+    # Workflow
+    is_finalized = models.BooleanField(default=False)
+    finalized_at = models.DateTimeField(null=True, blank=True)
+
+    # Metadata
     nurse = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='nurse_notes',
         limit_choices_to={'role': 'nurse'}
     )
-    
-    # When
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['queue_entry', '-created_at']),
         ]
-    
+
     def __str__(self):
-        return f"Note by {self.nurse.get_full_name()} @ {self.created_at}"
+        return f"{self.get_note_type_display()} by {self.nurse.username} - {self.created_at.strftime('%H:%M')}"
+
+    @property
+    def is_emergency(self):
+        """Helper to quickly highlight dangerous entries in the UI"""
+        return self.acuity_level in [1, 2] or (self.spo2 and self.spo2 < 90)
