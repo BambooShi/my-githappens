@@ -131,6 +131,9 @@ function App() {
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
                         <Route path="patients" element={<NursePatients />} />
+                        <Route path="register" element={<Register />} />
+                        <Route path="patient-profile/:doc_patient_id" element={<PatientProfile />} />
+                        <Route path="patient-profile" element={<PatientProfile />} />
                         <Route path="scribe-hub" element={<NurseVoiceScribePage />} />
                         <Route path="profile" element={<NurseProfile />} />
                       </Route>
@@ -156,6 +159,9 @@ function App() {
                         <Route path="dashboard" element={<DoctorDashboard />} />
                         <Route path="availability" element={<DoctorAvailability />} />
                         <Route path="patients" element={<DoctorPatients />} />
+                        <Route path="register" element={<Register />} />
+                        <Route path="patient-profile/:doc_patient_id" element={<PatientProfile />} />
+                        <Route path="patient-profile" element={<PatientProfile />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
                         <Route path="daily-queue" element={<DoctorDailyQueue />} />
                         <Route path="sessions/:queueEntryId" element={<DoctorSession />} />

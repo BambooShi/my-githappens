@@ -19,6 +19,21 @@ export default function Register() {
 
     const navigate = useNavigate();
 
+    const getPostRegistrationRoute = () => {
+        const isNurseFlow = window.location.pathname.startsWith('/nurse/');
+        const isDoctorFlow = window.location.pathname.startsWith('/doctor/');
+
+        if (isNurseFlow || userRole === 'nurse') {
+            return '/nurse/patients';
+        }
+
+        if (isDoctorFlow || userRole === 'doctor') {
+            return '/doctor/patients';
+        }
+
+        return '/';
+    };
+
     // Configuration for the role cards
     const roles = [
         { 
@@ -56,8 +71,7 @@ export default function Register() {
                     message: 'Please log in.'
                 });
 
-                if (userRole === 'nurse') navigate('/patient/profile'); // If a nurse registers, take them to patient profile to start registering patients right away
-                else navigate('/');
+                navigate(getPostRegistrationRoute());
             } else {
                 const errorData = await response.json();
                 alert(`Registration failed: ${JSON.stringify(errorData)}`);

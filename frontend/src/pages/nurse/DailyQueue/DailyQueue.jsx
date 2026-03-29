@@ -950,7 +950,7 @@ export default function DailyQueue() {
 
   // ==== Function to navigate to patient registration page ==================================
   const navigatePatientRegistration = () => {
-    navigate('/register');
+    navigate('/nurse/register');
   }
 
   return (
