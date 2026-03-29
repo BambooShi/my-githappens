@@ -66,9 +66,13 @@ export default function Register() {
             });
 
             if (response.ok) {
+                const isNurseFlow = window.location.pathname.startsWith('/nurse/');
+                const isNurseUser = userRole === 'nurse';
                 notifications.show({
-                    title: 'Registration successful!',
-                    message: 'Please log in.'
+                    title: 'Registration Successful!',
+                    message: (isNurseFlow || isNurseUser)
+                        ? 'Patient registered successfully.'
+                        : 'Please log in.'
                 });
 
                 navigate(getPostRegistrationRoute());
