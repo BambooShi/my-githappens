@@ -175,7 +175,7 @@ describe('TopBar – brand click', () => {
         const user = userEvent.setup();
         renderTopBar();
 
-        await user.click(screen.getByText(/Healthcare OCR and Voice-To-Text System/i));
+        await user.click(screen.getByRole('button', { name: /go to home/i }));
         expect(mockNavigate).toHaveBeenCalledWith('/nurse');
     });
 });

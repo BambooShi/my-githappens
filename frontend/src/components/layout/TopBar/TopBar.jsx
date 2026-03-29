@@ -92,7 +92,7 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
     <>
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
         {/* Left: Logo and brand name */}
-        <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }}>
+        <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }} aria-label="Go to home" role="button">
             <ThemeIcon variant="light" color="blue" radius="md" size="lg">
             <IconMedicalCross size={20} />
             </ThemeIcon>
