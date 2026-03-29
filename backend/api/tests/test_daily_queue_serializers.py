@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
-from api.models import DailyQueueEntry, DoctorAvailability
+from api.models import DailyQueueEntry, DoctorAvailability, NurseNote
 from api.serializers.nurse import (
     DailyQueueEntryAssignSerializer,
     DailyQueueEntryCreateSerializer,
@@ -107,3 +107,71 @@ class DailyQueueSerializerTests(TestCase):
         )
         self.assertFalse(ser.is_valid())
         self.assertIn('assigned_doctor', ser.errors)
+
+    def test_list_serializer_triage_notes_prefers_additional_notes(self):
+        entry = DailyQueueEntry.objects.create(
+            patient=self.patient,
+            chief_complaint='Headache',
+            priority='medium',
+            status='in_triage',
+            created_by=self.nurse,
+        )
+        NurseNote.objects.create(
+            queue_entry=entry,
+            nurse=self.nurse,
+            note_type='triage',
+            chief_complaint='Mild headache',
+            hpi='Started in the morning',
+            additional_notes='Patient reports photophobia',
+        )
+
+        data = DailyQueueEntryListSerializer(entry).data
+        self.assertEqual(data['triage_notes'], 'Patient reports photophobia')
+
+    def test_list_serializer_triage_notes_falls_back_to_hpi_then_chief_complaint(self):
+        second_patient = User.objects.create_user(
+            username='patient_ser_q_2',
+            email='patientserq2@test.com',
+            password='pass1234',
+            role='patient',
+            first_name='Pat',
+            last_name='Two',
+        )
+
+        entry_hpi = DailyQueueEntry.objects.create(
+            patient=self.patient,
+            chief_complaint='Headache',
+            priority='medium',
+            status='in_triage',
+            created_by=self.nurse,
+        )
+        NurseNote.objects.create(
+            queue_entry=entry_hpi,
+            nurse=self.nurse,
+            note_type='triage',
+            chief_complaint='Mild headache',
+            hpi='Symptoms worsening over 6 hours',
+            additional_notes='',
+        )
+
+        entry_chief = DailyQueueEntry.objects.create(
+            patient=second_patient,
+            chief_complaint='Dizziness',
+            priority='medium',
+            status='in_triage',
+            created_by=self.nurse,
+        )
+        NurseNote.objects.create(
+            queue_entry=entry_chief,
+            nurse=self.nurse,
+            note_type='triage',
+            chief_complaint='Intermittent dizziness',
+            hpi='',
+            additional_notes='',
+        )
+
+        data_hpi = DailyQueueEntryListSerializer(entry_hpi).data
+        data_chief = DailyQueueEntryListSerializer(entry_chief).data
+
+        self.assertEqual(data_hpi['triage_notes'], 'Symptoms worsening over 6 hours')
+        self.assertEqual(data_chief['triage_notes'], 'Intermittent dizziness')

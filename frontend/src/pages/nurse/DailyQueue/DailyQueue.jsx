@@ -69,6 +69,10 @@ const extractList = (payload) => {
   return [];
 };
 
+const isDoctorAssignmentLocked = (status) => (
+  status === 'checked_in' || status === 'in_triage'
+);
+
 const getDoctorOptionMeta = (doctor) => {
   const status = doctor?.status || 'available';
   const used = Number(doctor?.current_patients ?? 0);
@@ -135,10 +139,10 @@ export default function DailyQueue() {
   // Use custom hook for all state management
   const state = useQueueState();
   const location = useLocation();  // reads state passed via navigation, e.g. { state: { focusQueueEntryId: 123 } }
+  const navigate = useNavigate();
   const pendingFocusQueueIdRef = useRef(
     location?.state?.focusQueueEntryId ? Number(location.state.focusQueueEntryId) : null
   );  // use ref helps store the pending focus queue ID without causing re-renders when it changes
-
   // Voice recording state for Chief Complaint
   const [isMicRecordingChief, setIsMicRecordingChief] = useState(false);
   const [isTranscribingChief, setIsTranscribingChief] = useState(false);
@@ -625,6 +629,16 @@ export default function DailyQueue() {
     }
   };
 
+  const navigateToTriage = (patient) => {
+    navigate(`/nurse/triage/${patient.id}`, {
+      state: {
+        queueEntryId: patient.id,
+        patientUserId: patient.patientUserId,
+        patientName: patient.name,
+      },
+    });
+  };
+
   // ===== Initialization of queue =====================================================
 
   useEffect(() => {
@@ -650,6 +664,7 @@ export default function DailyQueue() {
 
   function PatientCard({ patient }) {
     const assignedDoctor = state.doctors.find((doctor) => doctor.value === patient.assignedDoctor);
+    const isAssignmentLocked = isDoctorAssignmentLocked(patient.status);
 
     return (
       <Paper
@@ -824,6 +839,7 @@ export default function DailyQueue() {
                           aria-label="Remove doctor assignment"
                           title="Remove assignment"
                           loading={state.isBusy(`assign-${patient.id}`)}
+                          disabled={isAssignmentLocked}
                         >
                           <IconX size={14} />
                         </ActionIcon>
@@ -839,7 +855,7 @@ export default function DailyQueue() {
                     searchable
                     size="sm"
                     radius="md"
-                    disabled={state.isBusy(`assign-${patient.id}`)}
+                    disabled={state.isBusy(`assign-${patient.id}`) || isAssignmentLocked}
                     renderOption={({ option }) => (
                       <Group justify="space-between" wrap="nowrap" w="100%">
                         <Group gap="xs" wrap="nowrap">
@@ -880,24 +896,22 @@ export default function DailyQueue() {
                     <Button
                       size="xs"
                       color="blue"
-                      leftSection={<IconCheck size={14} />}
-                      onClick={() => handleStatusChange(patient.id, 'pending_assignment')}
+                      leftSection={<IconEdit size={14} />}
+                      onClick={() => navigateToTriage(patient)}
                       fullWidth
-                      loading={state.isBusy(`status-${patient.id}`)}
                     >
-                      Ready for Assignment
+                      Start Triage
                     </Button>
                   )}
                   {patient.status === 'in_triage' && (
                     <Button
                       size="xs"
                       color="blue"
-                      leftSection={<IconCheck size={14} />}
-                      onClick={() => handleStatusChange(patient.id, 'pending_assignment')}
+                      leftSection={<IconEdit size={14} />}
+                      onClick={() => navigateToTriage(patient)}
                       fullWidth
-                      loading={state.isBusy(`status-${patient.id}`)}
                     >
-                      Complete Triage
+                      Continue Triage
                     </Button>
                   )}
                   {patient.status === 'in_service' && (
@@ -945,8 +959,6 @@ export default function DailyQueue() {
       </Paper>
     );
   }
-
-  const navigate = useNavigate();
 
   // ==== Function to navigate to patient registration page ==================================
   const navigatePatientRegistration = () => {
@@ -1055,7 +1067,7 @@ export default function DailyQueue() {
               <Stack gap="md">
                 <Box>
                   <Group gap="xs" align="center" mb={4}>
-                    <Text size="sm" fw={600}>Chief Complaint / Reason for Visit</Text>
+                    <Text size="sm" fw={600}>Reason for Visit</Text>
                     <Text size="sm" fw={700} c="red">*</Text>
                     <ActionIcon
                       size="sm"
