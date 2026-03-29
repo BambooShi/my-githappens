@@ -1,4 +1,5 @@
 [![Open in Codespaces](https://classroom.github.com/assets/launch-codespace-2972f46106e565e64193e422d61a12cf1da4916b45550586e14ef0a7c637dd04.svg)](https://classroom.github.com/open-in-codespaces?assignment_repo_id=22258569)
+[![CI](https://github.com/UTSC-CSCC01-Software-Engineering-I/term-group-project-c01w26-project-githappens/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/UTSC-CSCC01-Software-Engineering-I/term-group-project-c01w26-project-githappens/actions/workflows/ci.yml)
 
 # Healthcare OCR and Voice-To-Text System
 
@@ -256,6 +257,44 @@ Each teammate currently requires a local PostgreSQL database for development.
 <br> 
 
 ## Contribution Guidelines
+
+## CI Pipeline (GitHub Actions)
+
+This project now includes a CI workflow at `.github/workflows/ci.yml`.
+
+### What CI Runs
+- **Frontend job**
+  - Installs dependencies in `frontend/`
+  - Runs `npm run test:coverage`
+  - Uploads `frontend/coverage` as an artifact
+
+- **Backend job**
+  - Starts a PostgreSQL service container
+  - Installs dependencies in `backend/`
+  - Runs Django tests with coverage:
+    - `python -m coverage run manage.py test`
+    - `python -m coverage report`
+    - `python -m coverage xml -o coverage.xml`
+  - Uploads `backend/coverage.xml` as an artifact
+
+### Triggers
+- On every push to any branch
+- On every pull request
+
+### Where to View Results
+1. Open your GitHub repository.
+2. Go to **Actions**.
+3. Select the latest **CI** run.
+4. Open each job (`Frontend Tests`, `Backend Tests`) for logs and artifacts.
+
+### Branch Protection (Recommended)
+To require CI before merge:
+1. Open GitHub **Settings** → **Branches**.
+2. Create (or edit) a branch protection rule for `main`.
+3. Enable **Require a pull request before merging**.
+4. Enable **Require status checks to pass before merging**.
+5. Select CI checks from this workflow (`Frontend Tests` and `Backend Tests`, or `CI / Frontend Tests` and `CI / Backend Tests` depending on GitHub display).
+6. Save the rule.
 
 ### Ticketing Tools
 - Use **Jira** for issue tracking
