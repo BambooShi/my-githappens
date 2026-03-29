@@ -68,7 +68,7 @@ export default function PatientDashboard() {
   
   // Get detailed doctor notes from fetched history details
   const selectedDetailedVisit = detailedHistoryVisits.find(
-    (visit) => visit.sessionId === selectedVisitId
+    (visit) => visit.queueEntryId === selectedVisitId
   ) || null;
 
   const formatStatus = (status) => {
@@ -354,36 +354,6 @@ export default function PatientDashboard() {
   };
 
   // ===== Data (demo, replace with API data later) =====================================
-
-  const recentRows = [
-    {
-      initials: 'JM',
-      color: 'blue',
-      name: 'James Miller',
-      type: 'Handwritten Intake',
-      time: '10:24 AM',
-      status: 'success', // success | review | transcribing
-      disabledAction: false,
-    },
-    {
-      initials: 'SA',
-      color: 'violet',
-      name: 'Sarah Alvardo',
-      type: 'Voice Note',
-      time: '10:15 AM',
-      status: 'transcribing',
-      disabledAction: true,
-    },
-    {
-      initials: 'RH',
-      color: 'red',
-      name: 'Robert Hughes',
-      type: 'Consent Form',
-      time: '09:42 AM',
-      status: 'review',
-      disabledAction: false,
-    },
-  ];
 
   const essentialDocs = [
     {
