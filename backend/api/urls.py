@@ -19,6 +19,7 @@ from .views import (
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
+    UserSettingsView,
     NurseTriageNoteDetailView,
     NurseTriageNoteFinalizeView,
 )
@@ -56,6 +57,7 @@ urlpatterns = [
     
     # User check
     path('me/', get_current_user, name='get_current_user'),
+    path('settings/', UserSettingsView.as_view(), name='user_settings'),
 
     # Nurse triage notes
     path(
