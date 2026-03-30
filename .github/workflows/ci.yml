@@ -90,9 +90,9 @@ jobs:
 
       - name: Run backend tests with coverage
         run: |
-          python -m coverage run --rcfile=.coveragec manage.py test
-          python -m coverage report --rcfile=.coveragec
-          python -m coverage xml --rcfile=.coveragec -o coverage.xml
+          python -m coverage run manage.py test
+          python -m coverage report 
+          python -m coverage xml -o coverage.xml
 
       - name: Upload backend coverage artifact
         uses: actions/upload-artifact@v4
