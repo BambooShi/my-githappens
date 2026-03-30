@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Card, SegmentedControl, Select, Slider, Stack, Text, Title } from '@mantine/core';
+import { Alert, Card, SegmentedControl, Select, Slider, Stack, Text, Title } from '@mantine/core';
 import Cookies from 'js-cookie';
-import { IconAlertCircle } from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
-import { getUserSettings, updateUserSettings } from '../../../services/settingService';
+import { IconClock } from '@tabler/icons-react';
 import styles from './VoiceAudioSettings.module.css';
 
 const VOICE_LANGUAGES = [
@@ -17,7 +15,6 @@ export default function VoiceAudioSettings() {
 	};
 	const settingsUserKey = Cookies.get('settingsUserKey') || 'anon';
 	const getSettingStorageKey = (key) => `settings:${settingsUserKey}:${key}`;
-	const hasToken = Boolean(Cookies.get('accessToken'));
 
 	// Lazy initialize state from localStorage to avoid reset on refresh
 	const [noiseFiltering, setNoiseFiltering] = useState(() => {
@@ -30,73 +27,23 @@ export default function VoiceAudioSettings() {
 		return ['fast', 'balanced', 'accurate'].includes(saved) ? saved : 'balanced';
 	});
 	
-	const [hydrated, setHydrated] = useState(false);
-
-	useEffect(() => {
-		// If no stored values in localStorage, they were initialized to defaults above
-		// This effect just handles backend sync when authenticated
-
-		if (!hasToken) {
-			setHydrated(true);
-			return;
-		}
-
-		setHydrated(true); // Mark as hydrated right away since we loaded from localStorage
-
-		let isMounted = true;
-		(async () => {
-			try {
-				const { data } = await getUserSettings();
-				if (!isMounted) return;
-
-				setNoiseFiltering(data.noise_filtering);
-				setTranscriptionMode(data.transcription_mode);
-			} catch (error) {
-				notifications.show({
-					title: 'Error Loading Voice Settings',
-					message: error?.response?.data?.detail ||
-							error?.response?.data?.error ||
-							error?.message || 'Failed to load voice settings. Please refresh.',
-					color: 'red',
-					icon: <IconAlertCircle size={16} />,
-				});
-			}
-		})();
-
-		return () => {
-			isMounted = false;
-		};
-	}, [hasToken]);
-
 	useEffect(() => {
 		localStorage.setItem(getSettingStorageKey(SETTING_LOCAL_KEYS.noiseFiltering), String(noiseFiltering));
 		localStorage.setItem(getSettingStorageKey(SETTING_LOCAL_KEYS.transcriptionMode), transcriptionMode);
 	}, [noiseFiltering, transcriptionMode]);
 
-	useEffect(() => {
-		if (!hydrated || !hasToken) return;
-
-		const timeoutId = setTimeout(() => {
-			updateUserSettings({
-				noise_filtering: noiseFiltering,
-				transcription_mode: transcriptionMode,
-			}).catch((error) => {
-				notifications.show({
-					title: 'Error Syncing Voice Settings',
-					message: error?.response?.data?.detail ||
-							error?.response?.data?.error ||
-							error?.message || 'Failed to sync voice settings. Please refresh.',
-					color: 'red',
-					icon: <IconAlertCircle size={16} />,
-				});
-			});
-		}, 300);
-
-		return () => clearTimeout(timeoutId);
-	}, [noiseFiltering, transcriptionMode, hydrated, hasToken]);
-
 	return (
 		<Stack gap="md" className={styles.wrapper}>
+			<Alert
+				icon={<IconClock size={16} />}
+				title="Coming Soon"
+				color="orange"
+				radius="md"
+			>
+				Voice transcription integration is coming soon. These settings will be
+				applied to voice processing in a future release and are not yet active.
+			</Alert>
+
 			{/* Background noise filtering */}
 			<Card withBorder radius="md" p="lg">
 				<Stack gap="xs">
@@ -109,6 +56,7 @@ export default function VoiceAudioSettings() {
 						max={100}
 						step={10}
 						label={(value) => `${value}%`}
+						disabled
 					/>
 					<Text size="sm">Current sensitivity: {noiseFiltering}%</Text>
 				</Stack>
@@ -150,6 +98,7 @@ export default function VoiceAudioSettings() {
 							{ label: 'Balanced', value: 'balanced' },
 							{ label: 'Accurate', value: 'accurate' },
 						]}
+						disabled
 					/>
 				</Stack>
 			</Card>

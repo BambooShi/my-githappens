@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Select, Stack, Switch, Text, Title } from '@mantine/core';
+import { Alert, Card, Select, Stack, Switch, Text, Title } from '@mantine/core';
 import Cookies from 'js-cookie';
-import { IconAlertCircle } from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
-import { getUserSettings, updateUserSettings } from '../../../services/settingService';
+import { IconClock } from '@tabler/icons-react';
 import styles from './OCRSettings.module.css';
 
 const OCR_LANGUAGES = [
@@ -16,7 +14,6 @@ export default function OCRSettings() {
 	};
 	const settingsUserKey = Cookies.get('settingsUserKey') || 'anon';
 	const getSettingStorageKey = (key) => `settings:${settingsUserKey}:${key}`;
-	const hasToken = Boolean(Cookies.get('accessToken'));
 
 	// Lazy initialize state from localStorage to avoid reset on refresh
 	const [lowLightEnhancement, setLowLightEnhancement] = useState(() => {
@@ -24,71 +21,23 @@ export default function OCRSettings() {
 		return saved !== null ? saved === 'true' : true;
 	});
 	
-	const [hydrated, setHydrated] = useState(false);
-
-	useEffect(() => {
-		// If no stored values in localStorage, they were initialized to defaults above
-		// This effect just handles backend sync when authenticated
-
-		if (!hasToken) {
-			setHydrated(true);
-			return;
-		}
-
-		setHydrated(true); // Mark as hydrated right away since we loaded from localStorage
-
-		let isMounted = true;
-		(async () => {
-			try {
-				const { data } = await getUserSettings();
-				if (!isMounted) return;
-				setLowLightEnhancement(data.low_light_mode);
-			} catch (error) {
-			    notifications.show({
-					title: 'Error Loading OCR Settings',
-					message: error?.response?.data?.detail ||
-							error?.response?.data?.error ||
-							error?.message || 'Failed to load ocr-related settings. Please refresh.',
-					color: 'red',
-					icon: <IconAlertCircle size={16} />,
-				});	
-			}
-		})();
-
-		return () => {
-			isMounted = false;
-		};
-	}, [hasToken]);
-
 	// Persist low-light mode to localStorage when change occur
 	useEffect(() => {
 		localStorage.setItem(getSettingStorageKey(SETTING_LOCAL_KEYS.lowLightMode), String(lowLightEnhancement));
 	}, [lowLightEnhancement]);
 
-	// Sync with backend when changes occur
-	useEffect(() => {
-		if (!hydrated || !hasToken) return;
-
-		const timeoutId = setTimeout(() => {
-			updateUserSettings({
-				low_light_mode: lowLightEnhancement,
-			}).catch((error) => {
-			    notifications.show({
-					title: 'Error Syncing OCR Settings',
-					message: error?.response?.data?.detail ||
-							error?.response?.data?.error ||
-							error?.message || 'Failed to sync ocr-related settings. Please refresh.',
-					color: 'red',
-					icon: <IconAlertCircle size={16} />,
-				});
-			});
-		}, 300);
-
-		return () => clearTimeout(timeoutId);
-	}, [lowLightEnhancement, hydrated, hasToken]);
-
 	return (
 		<Stack gap="md" className={styles.wrapper}>
+			<Alert
+				icon={<IconClock size={16} />}
+				title="Coming Soon"
+				color="orange"
+				radius="md"
+			>
+				OCR integration is coming soon. These settings will be applied to OCR
+				processing in a future release and are not yet active.
+			</Alert>
+
 			{/* Language settings — Display only, not persisted */}
             <Card withBorder radius="md" p="lg">
                 <Stack gap="sm">
@@ -121,6 +70,7 @@ export default function OCRSettings() {
 						checked={lowLightEnhancement}
 						onChange={(event) => setLowLightEnhancement(event.currentTarget.checked)}
 						label={lowLightEnhancement ? 'Enhanced contrast enabled' : 'Standard processing'}
+						disabled
 					/>
 				</Stack>
 			</Card>
