@@ -5,7 +5,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.exceptions import NotFound
-from ..models import PatientDirectoryEntry
+from ..models import PatientDirectoryEntry, ScannedDocument
 from ..serializers import (
     PatientDirectoryEntrySerializer,
     PatientLookupSerializer,
@@ -157,6 +157,23 @@ def upload_ocr(request):
     
     print(serializer.errors) 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsNurse])
+def get_scanned_documents(request):
+    """
+    Returns a list of all scanned OCR documents.
+    Uses select_related to join Patient and User tables for the names.
+    """
+    # to get_patient_name 
+    documents = ScannedDocument.objects.select_related(
+        'patient__user', 
+        'captured_by'
+    ).all().order_by('-created_at') 
+
+    serializer = ScannedDocumentSerializer(documents, many=True)
+    return Response(serializer.data)
+
 
 @api_view(['POST', 'OPTIONS'])
 @permission_classes([AllowAny])

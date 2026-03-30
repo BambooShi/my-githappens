@@ -107,7 +107,7 @@ describe('Patient pages', () => {
       await screen.findByText('Jane Doe');
       fireEvent.click(screen.getByRole('button', { name: /register new patient/i }));
 
-      expect(mockNavigate).toHaveBeenCalledWith('/register');
+      expect(mockNavigate).toHaveBeenCalledWith('/nurse/register');
     });
 
     it('navigates to patient profile when a patient row is clicked', async () => {
@@ -115,7 +115,7 @@ describe('Patient pages', () => {
 
       fireEvent.click(await screen.findByText('Jane Doe'));
 
-      expect(mockNavigate).toHaveBeenCalledWith('/patient/profile/101', {
+      expect(mockNavigate).toHaveBeenCalledWith('/nurse/patient-profile/101', {
         state: {
           selectedPatientUserId: 101,
           selectedPatientName: 'Jane Doe',
@@ -145,7 +145,7 @@ describe('Patient pages', () => {
 
       fireEvent.click(await screen.findByText('John Smith'));
 
-      expect(mockNavigate).toHaveBeenCalledWith('/patient/profile/102', {
+      expect(mockNavigate).toHaveBeenCalledWith('/doctor/patient-profile/102', {
         state: {
           selectedPatientUserId: 102,
           selectedPatientName: 'John Smith',

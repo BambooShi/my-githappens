@@ -8,12 +8,8 @@ import {
   Group,
   Button,
   Stack,
-  Table,
-  Divider,
   Box,
-  ThemeIcon,
   SimpleGrid,
-  Checkbox,
   Loader,
   Tabs,
   Card,
@@ -24,11 +20,6 @@ import {
   Badge,
 } from '@mantine/core';
 import { IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
-
-// components
-import { PastAppointmentCard } from '../../../components/patient/AppointmentCards';
-import { DocumentCard } from '../../../components/patient/DocumentCards';
 import { getUserLoginStatus, getPatientProfileByUserId, transcribeAudio } from '../../../services/api';
 import { checkInPatient, getQueue } from '../../../services/queueService';
 import { getPatientHistory } from '../../../services/patientService';
@@ -36,7 +27,6 @@ import { getPatientHistory } from '../../../services/patientService';
 import styles from './Dashboard.module.css';
 
 export default function PatientDashboard() {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
 
   const [isStatusLoading, setIsStatusLoading] = useState(true);
@@ -323,58 +313,6 @@ export default function PatientDashboard() {
     }
   };
 
-  // ===== Data (demo, replace with API data later) =====================================
-
-  const recentRows = [
-    {
-      initials: 'JM',
-      color: 'blue',
-      name: 'James Miller',
-      type: 'Handwritten Intake',
-      time: '10:24 AM',
-      status: 'success', // success | review | transcribing
-      disabledAction: false,
-    },
-    {
-      initials: 'SA',
-      color: 'violet',
-      name: 'Sarah Alvardo',
-      type: 'Voice Note',
-      time: '10:15 AM',
-      status: 'transcribing',
-      disabledAction: true,
-    },
-    {
-      initials: 'RH',
-      color: 'red',
-      name: 'Robert Hughes',
-      type: 'Consent Form',
-      time: '09:42 AM',
-      status: 'review',
-      disabledAction: false,
-    },
-  ];
-
-  const essentialDocs = [
-    {
-      title: 'Health Card',
-      lines: ['Status: Verified', 'Last updated: Mar 1, 2026'],
-      actionText: 'View Document',
-    },
-    {
-      title: 'Insurance Information',
-      lines: ['Provider: GreenShield', 'Plan: Standard Care'],
-      actionText: 'Update Details',
-    },
-  ];
-
-  const pastAppointments = historyVisits.slice(0, 3).map((visit) => ({
-    title: visit.chief_complaint || 'Visit',
-    date: formatVisitDate(visit.visit_date),
-    doctor: visit.assigned_doctor_name || 'Not assigned',
-    room: visit.room_number || 'N/A',
-  }));
-
   // ===== Layout composition ======================================================
 
   return (
@@ -502,35 +440,6 @@ export default function PatientDashboard() {
                   )}
                 </Card>
               </SimpleGrid>
-            </Paper>
-
-            {/* Documents & Past Appointments Section */}
-            <Paper p="md" withBorder radius="md">
-              <Grid>
-                <Grid.Col span={6}>
-                  <Title order={2}>Essential Documents</Title>
-                  <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
-                    View All
-                  </Button>
-                  <Stack gap="md">
-                    {essentialDocs.map((doc, i) => (
-                      <DocumentCard key={i} doc={doc} />
-                    ))}
-                  </Stack>
-                </Grid.Col>
-
-                <Grid.Col span={6}>
-                  <Title order={2}>Past Appointments</Title>
-                  <Button onClick={() => setActiveTab('history')} variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
-                    View All
-                  </Button>
-                  <Stack gap="md">
-                    {pastAppointments.map((appt, i) => (
-                      <PastAppointmentCard key={i} appointment={appt} />
-                    ))}
-                  </Stack>
-                </Grid.Col>
-              </Grid>
             </Paper>
           </Tabs.Panel>
 

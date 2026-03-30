@@ -57,7 +57,7 @@ export function AppointmentCard({ appointment }) {
   const statusColor = getStatusColor(statusKeyword);
 
   const getPatientProfile = (appointmentId) => {
-    navigate(`/patient/profile/${appointmentId}`);
+    navigate(`/doctor/patient-profile/${appointmentId}`);
   }
 
   const startSession = () => {

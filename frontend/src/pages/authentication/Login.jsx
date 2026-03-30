@@ -32,6 +32,7 @@ const Login = () => {
 
                 console.log("Login - User Data:", userData); // Debugging
 
+                Cookies.set('settingsUserKey', userData.username || `${userData.role || 'user'}-user`, { sameSite: 'Lax' });
                 Cookies.set('accessToken', data.access, { 
                     expires: 1, // 1 day expiration
                     secure: true, // Only send over HTTPS

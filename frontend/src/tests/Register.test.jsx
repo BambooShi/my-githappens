@@ -110,7 +110,7 @@ describe('Register', () => {
     });
 
     expect(notifications.show).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Registration successful!' })
+      expect.objectContaining({ title: 'Registration Successful!' })
     );
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
@@ -137,7 +137,7 @@ describe('Register', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('nurse-triggered registration forces patient role and redirects to patient profile', async () => {
+  it('nurse-triggered registration forces patient role and redirects to nurse patients', async () => {
     mockUseAuth.mockReturnValue({ role: 'nurse', loading: false, refreshUser: vi.fn() });
     globalThis.fetch.mockResolvedValue({ ok: true });
 
@@ -157,7 +157,7 @@ describe('Register', () => {
     const sentBody = JSON.parse(options.body);
 
     expect(sentBody.role).toBe('patient');
-    expect(mockNavigate).toHaveBeenCalledWith('/patient/profile');
+    expect(mockNavigate).toHaveBeenCalledWith('/nurse/patients');
   });
 
   it('updates selected role when a role card is clicked', async () => {

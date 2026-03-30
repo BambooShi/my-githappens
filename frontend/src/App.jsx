@@ -1,6 +1,8 @@
 import './App.css';
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
+import { useEffect, useState } from 'react';
+import Cookies from 'js-cookie';
 
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
@@ -15,9 +17,11 @@ import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 // Nurse pages
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
+import NurseTriage from './pages/nurse/Triage/NurseTriage.jsx';
 import DoctorDailyQueue from './pages/doctor/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import NursePatients from './pages/nurse/Patients/Patients.jsx';
+import PatientRecords from './pages/nurse/PatientRecords/PatientRecords.jsx';
 import NurseVoiceScribePage from './pages/nurse/VoiceScribe.jsx';
 // Doctor pages
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
@@ -42,6 +46,66 @@ import VoiceAudioSettings from './pages/setting/Voice/VoiceAudioSettings.jsx';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 
 function App() {
+  const [loading, setLoading] = useState(true);
+
+  const getSettingStorageKey = (key) => {
+    const settingsUserKey = Cookies.get('settingsUserKey') || 'anon';
+    return `settings:${settingsUserKey}:${key}`;
+  };
+
+  const applyPersistedAccessibilityStyles = () => {
+    const root = document.documentElement;
+
+    const savedFontSize = Number(localStorage.getItem(getSettingStorageKey('fontSize')));
+    if (!Number.isNaN(savedFontSize) && savedFontSize >= 14 && savedFontSize <= 22) {
+      root.style.fontSize = `${savedFontSize}px`;
+    } else {
+      root.style.fontSize = '';
+    }
+
+    const savedHighContrast = localStorage.getItem(getSettingStorageKey('highContrast'));
+    root.style.filter = savedHighContrast === 'true' ? 'contrast(1.2)' : '';
+  };
+
+  useEffect(() => {
+    applyPersistedAccessibilityStyles();
+  }, []);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      const token = Cookies.get('accessToken');
+
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const res = await fetch(`${import.meta.env.VITE_API_URL}/me/`, { 
+          headers: { Authorization: `Bearer ${token}` } 
+        });
+        
+        if (res.ok) {
+          const data = await res.json();
+          // Keep cookie in sync with backend
+          Cookies.set('settingsUserKey', data.username || `${data.role || 'user'}-user`, { sameSite: 'Lax' });
+          applyPersistedAccessibilityStyles();
+        } else {
+          // Token might be invalid/expired
+          Cookies.remove('accessToken');
+          Cookies.remove('settingsUserKey');
+        }
+      } catch (e) {
+        console.error("Auth check failed", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    checkAuth();
+  }, []);
+
+  if (loading) return null;
+
   return (
     <MantineProvider 
         withGlobalStyles 
@@ -84,8 +148,13 @@ function App() {
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
+                        <Route path="triage/:queueEntryId" element={<NurseTriage />} />
                         <Route path="patients" element={<NursePatients />} />
+                        <Route path="register" element={<Register />} />
+                        <Route path="patient-profile/:doc_patient_id" element={<PatientProfile />} />
+                        <Route path="patient-profile" element={<PatientProfile />} />
                         <Route path="scribe-hub" element={<NurseVoiceScribePage />} />
+                        <Route path="patient-records" element={<PatientRecords />}/>
                         <Route path="profile" element={<NurseProfile />} />
                       </Route>
                     </Route>
@@ -110,6 +179,9 @@ function App() {
                         <Route path="dashboard" element={<DoctorDashboard />} />
                         <Route path="availability" element={<DoctorAvailability />} />
                         <Route path="patients" element={<DoctorPatients />} />
+                        <Route path="register" element={<Register />} />
+                        <Route path="patient-profile/:doc_patient_id" element={<PatientProfile />} />
+                        <Route path="patient-profile" element={<PatientProfile />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
                         <Route path="daily-queue" element={<DoctorDailyQueue />} />
                         <Route path="sessions/:queueEntryId" element={<DoctorSession />} />

@@ -31,14 +31,6 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-vi.mock('../../../../components/patient/AppointmentCards', () => ({
-  PastAppointmentCard: ({ appointment }) => <div>{appointment.title}</div>,
-}));
-
-vi.mock('../../../../components/patient/DocumentCards', () => ({
-  DocumentCard: ({ doc }) => <div>{doc.title}</div>,
-}));
-
 vi.mock('../../../../services/api', () => ({
   getUserLoginStatus: mockGetUserLoginStatus,
   getPatientProfileByUserId: mockGetPatientProfileByUserId,

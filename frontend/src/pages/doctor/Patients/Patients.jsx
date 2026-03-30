@@ -79,7 +79,7 @@ export default function Patients() {
       return;
     }
 
-    navigate(`/patient/profile/${targetId}`, {
+    navigate(`/doctor/patient-profile/${targetId}`, {
       state: {
         selectedPatientUserId: targetId,
         selectedPatientName: patient.name,

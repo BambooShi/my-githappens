@@ -1,0 +1,15 @@
+{
+	"settings.accessibility.fontSize.title": "Taille de police",
+	"settings.accessibility.fontSize.desc": "Augmenter ou diminuer la taille du texte dans l'application.",
+	"settings.accessibility.fontSize.current": "Taille actuelle : {size}px",
+	"settings.accessibility.highContrast.title": "Mode contraste eleve",
+	"settings.accessibility.highContrast.desc": "Ameliore le contraste visuel pour la lisibilite.",
+	"settings.accessibility.highContrast.toggle": "Activer le contraste eleve",
+	"settings.accessibility.language.title": "Langue",
+	"settings.accessibility.language.desc": "Choisissez la langue de l'interface.",
+	"settings.accessibility.language.subtitle": "Bientot disponible : la prise en charge des langues est actuellement une demo et fonctionne seulement dans les Parametres.",
+	"settings.accessibility.language.label": "Langue de l'application",
+	"language.english": "Anglais",
+	"language.french": "Francais",
+	"language.hausa": "Hausa"
+}
