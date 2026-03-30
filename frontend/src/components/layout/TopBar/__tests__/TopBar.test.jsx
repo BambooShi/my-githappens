@@ -158,15 +158,12 @@ describe('TopBar – showBackButton prop', () => {
     });
 });
 
-describe('TopBar – showSearch prop', () => {
-    it('does NOT render search input by default', () => {
+describe('TopBar – removed controls', () => {
+    it('does not render notifications, activity history, or search input', () => {
         renderTopBar();
+        expect(screen.queryByRole('button', { name: /notifications/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /activity history/i })).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: /search/i })).not.toBeInTheDocument();
-    });
-
-    it('renders search input when showSearch is true', () => {
-        renderTopBar({ showSearch: true });
-        expect(screen.getByRole('textbox', { name: /search/i })).toBeInTheDocument();
     });
 });
 
