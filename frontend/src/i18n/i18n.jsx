@@ -45,6 +45,20 @@ export function LanguageProvider({ children }) {
         document.documentElement.lang = locale;
     }, [locale]);
 
+    useEffect(() => {
+        const handleLocaleUpdated = (event) => {
+            const nextLocale = event?.detail?.locale;
+            if (nextLocale && SUPPORTED_LOCALES.includes(nextLocale)) {
+                setLocaleState(nextLocale);
+            }
+        };
+
+        window.addEventListener('app-locale-updated', handleLocaleUpdated);
+        return () => {
+            window.removeEventListener('app-locale-updated', handleLocaleUpdated);
+        };
+    }, []);
+
     const setLocale = (nextLocale) => {
         if (SUPPORTED_LOCALES.includes(nextLocale)) {
             setLocaleState(nextLocale);
