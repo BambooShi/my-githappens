@@ -1117,39 +1117,6 @@ export default function DailyQueue() {
                     }}
                   />
                 </Box>
-
-                <Box>
-                  <Group gap="xs" align="center" mb={4}>
-                    <Text size="sm" fw={600}>Initial Triage Notes (Optional)</Text>
-                    <ActionIcon
-                      size="sm"
-                      variant="light"
-                      color={isMicRecordingTriage ? 'red' : 'blue'}
-                      onClick={isMicRecordingTriage ? stopTriageRecording : startTriageRecording}
-                      disabled={isTranscribingTriage || state.isBusy('checkIn')}
-                      aria-label={isMicRecordingTriage ? 'Stop recording' : 'Start voice scribe'}
-                    >
-                      {isMicRecordingTriage ? <IconPlayerStop size={14} /> : <IconMicrophone size={14} />}
-                    </ActionIcon>
-                  </Group>
-                  <Textarea
-                    placeholder="e.g., Vitals, initial observations, etc."
-                    value={state.checkInForm.triageNotes}
-                    onChange={(event) =>
-                      state.setCheckInForm({
-                        ...state.checkInForm,
-                        triageNotes: event.currentTarget.value,
-                      })
-                    }
-                    minRows={2}
-                    size="sm"
-                  />
-                  {(isMicRecordingTriage || isTranscribingTriage) && (
-                    <Text size="xs" c="dimmed" mt={4}>
-                      Use microphone for auto-fill, then edit if needed.
-                    </Text>
-                  )}
-                </Box>
               </Stack>
 
               {/* Action Buttons */}
