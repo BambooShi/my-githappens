@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import Cookies from 'js-cookie';
 import { searchPatients } from '../../../services/patientService.js';
 import { 
     Stack, Title, Text, TextInput, Textarea, 
@@ -9,6 +8,7 @@ import {
 import { notifications } from '@mantine/notifications';
 
 import styles from './PatientProfile.module.css';
+import { useAuth } from '../../../contexts/AuthContext.jsx';
 
 const INITIALPATIENT = {
     date_of_birth: '',
@@ -49,7 +49,7 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
     const [searchingPatient, setSearchingPatient] = useState(false);
     
     const [userId, setUserId] = useState(null);
-    const userRole = Cookies.get('userRole'); // Get user role from cookies
+    const { role: userRole } = useAuth();
     
     // UI State
     const [loading, setLoading] = useState(true);

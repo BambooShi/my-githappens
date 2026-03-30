@@ -20,6 +20,7 @@ import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross,
 import styles from './TopBar.module.css';
 import { useNavigate } from 'react-router-dom';
 import { notifications } from '@mantine/notifications';
+import { useAuth } from '../../../contexts/AuthContext.jsx';
 
 /**
  * TopBar
@@ -39,7 +40,7 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
   const toggleScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
 
     const navigate = useNavigate();
-    const userRole = Cookies.get('userRole'); // Get user role from cookie
+    const { role: userRole } = useAuth();
     const [isShiftOnline, setIsShiftOnline] = useState(true);
     const [menuOpened, setMenuOpened] = useState(false);
 
@@ -72,14 +73,12 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
 
     function handleLogout() {
         Cookies.remove('accessToken');
-        Cookies.remove('userRole');
         navigate('/');
     }
 
   const confirmLogout = () => {
     // Clear cookies and navigate on confirmed logout
     Cookies.remove('accessToken');
-    Cookies.remove('userRole');
     setLogoutModalOpen(false);
     navigate('/');
   };
