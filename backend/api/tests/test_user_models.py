@@ -415,31 +415,31 @@ class NurseNoteModelTests(TestCase):
         """Test creating a nurse note."""
         note = NurseNote.objects.create(
             queue_entry=self.queue_entry,
-            note='Patient appears stable',
-            note_type='observation',
+            additional_notes='Patient appears stable',
+            note_type='follow_up',
             nurse=self.nurse_user
         )
         self.assertEqual(note.queue_entry, self.queue_entry)
-        self.assertEqual(note.note, 'Patient appears stable')
-        self.assertEqual(note.note_type, 'observation')
+        self.assertEqual(note.additional_notes, 'Patient appears stable')
+        self.assertEqual(note.note_type, 'follow_up')
     
     def test_nurse_note_default_type(self):
-        """Test that default note type is 'general'."""
+        """Test that default note type is 'triage'."""
         note = NurseNote.objects.create(
             queue_entry=self.queue_entry,
-            note='Test note',
+            additional_notes='Test note',
             nurse=self.nurse_user
         )
-        self.assertEqual(note.note_type, 'general')
+        self.assertEqual(note.note_type, 'triage')
     
     def test_nurse_note_types(self):
         """Test various nurse note types."""
-        note_types = ['triage', 'observation', 'medication', 'vital_signs', 'general']
+        note_types = ['triage', 'follow_up', 'medication', 'discharge']
         
         for note_type in note_types:
             note = NurseNote.objects.create(
                 queue_entry=self.queue_entry,
-                note=f'Test {note_type} note',
+                additional_notes=f'Test {note_type} note',
                 note_type=note_type,
                 nurse=self.nurse_user
             )
