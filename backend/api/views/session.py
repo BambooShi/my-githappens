@@ -117,6 +117,64 @@ class DoctorArchivedSessionListView(APIView):
             })
 
         return paginator.get_paginated_response(results)
+    
+class PatientArchivedSessionListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if request.user.role != 'patient':
+            return Response({'detail': 'Only patients can access this endpoint.'}, status=status.HTTP_403_FORBIDDEN)
+
+        queryset = (
+            DoctorSessionRecord.objects
+            .filter(
+                patient=request.user,
+                is_finalized=True,
+                queue_entry__status='completed',
+            )
+            .select_related('queue_entry', 'doctor')
+            .prefetch_related('queue_entry__tags')
+            .order_by('-queue_entry__service_ended_at', '-created_at')
+        )
+
+        paginator = DoctorArchivedSessionPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+
+        results = []
+        for record in page:
+            doctor_name = (
+                f"{record.doctor.first_name} {record.doctor.last_name}".strip()
+                or record.doctor.username
+            )
+            tags = [
+                {
+                    'id': tag.id,
+                    'label': tag.label,
+                    'description': tag.description,
+                    'color': tag.color,
+                }
+                for tag in record.queue_entry.tags.filter(is_active=True)
+            ]
+
+            results.append({
+                'sessionId': record.id,
+                'queueEntryId': record.queue_entry_id,
+                'doctorUserId': record.doctor_id,
+                'doctorName': doctor_name,
+                'checkInTime': record.queue_entry.check_in_time,
+                'dischargeDate': record.queue_entry.service_ended_at or record.finalized_at,
+                'reasonForVisit': record.queue_entry.chief_complaint,
+                'tags': tags,
+                'diagnosis': {
+                    'primaryDiagnosis': record.primary_diagnosis,
+                    'differentialDiagnosis': record.differential_diagnosis,
+                    'clinicalImpression': record.clinical_impression,
+                },
+                # Prescription persistence is not implemented yet.
+                'prescriptionSummary': 'Prescription data not yet archived.',
+            })
+
+        return paginator.get_paginated_response(results)
 
 
 class DoctorSessionRecordDetailView(APIView):

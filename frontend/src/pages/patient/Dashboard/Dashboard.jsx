@@ -20,7 +20,7 @@ import {
   Badge,
 } from '@mantine/core';
 import { IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
-import { getUserLoginStatus, getPatientProfileByUserId, transcribeAudio } from '../../../services/api';
+import { getUserLoginStatus, getPatientProfileByUserId, transcribeAudio, getPatientArchivedSessions } from '../../../services/api';
 import { checkInPatient, getQueue } from '../../../services/queueService';
 import { getPatientHistory } from '../../../services/patientService';
 
@@ -46,6 +46,7 @@ export default function PatientDashboard() {
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState('');
   const [selectedVisitId, setSelectedVisitId] = useState(null);
+  const [detailedHistoryVisits, setDetailedHistoryVisits] = useState([]);
 
   const reasonMediaRecorderRef = useRef(null);
   const reasonAudioChunksRef = useRef([]);
@@ -54,6 +55,11 @@ export default function PatientDashboard() {
   const ACTIVE_STATUSES = ['checked_in', 'in_triage', 'pending_assignment', 'assigned', 'in_service', 'awaiting_labs', 'ready_discharge'];
 
   const selectedVisit = historyVisits.find((visit) => visit.id === selectedVisitId) || null;
+  
+  // Get detailed doctor notes from fetched history details
+  const selectedDetailedVisit = detailedHistoryVisits.find(
+    (visit) => visit.queueEntryId === selectedVisitId
+  ) || null;
 
   const formatStatus = (status) => {
     if (!status) return 'Not Checked In';
@@ -164,6 +170,28 @@ export default function PatientDashboard() {
     }
   };
 
+  const fetchPatientHistoryDetails = async () => {
+    try {
+      setIsHistoryLoading(true);
+      setHistoryError('');
+
+      const detailedResponse = await getPatientArchivedSessions();
+      const detailedHistoryList = Array.isArray(detailedResponse?.data.results)
+        ? detailedResponse.data.results
+        : [];
+
+      setDetailedHistoryVisits(detailedHistoryList);
+      
+    } catch (e) {
+      setHistoryError(
+        e?.response?.data?.detail ||
+        'Unable to load your visit history right now. Please try again.'
+      );
+    } finally {
+      setIsHistoryLoading(false);
+    }
+  }
+
   const formatVisitDate = (visitDate) => {
     if (!visitDate) return 'Unknown date';
     const parsed = new Date(`${visitDate}T00:00:00`);
@@ -181,6 +209,7 @@ export default function PatientDashboard() {
   useEffect(() => {
     refreshCheckInState(true);
     fetchPatientHistory();
+    fetchPatientHistoryDetails();
 
     const intervalId = setInterval(() => {
       refreshCheckInState(false);
@@ -513,7 +542,10 @@ export default function PatientDashboard() {
                             : 'Doctor: Not assigned'}
                         </Text>
                         <Textarea
-                          value={selectedVisit.doctor_summary_notes || 'No doctor summary available for this visit.'}
+                          value={
+                            selectedDetailedVisit?.diagnosis?.primaryDiagnosis ||
+                            'No doctor summary available for this visit.'
+                          }
                           readOnly
                           autosize
                           minRows={8}

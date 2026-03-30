@@ -146,3 +146,10 @@ export const getDoctorArchivedSessions = (page = 1, pageSize = 10) =>
     },
   })
 
+export const getPatientArchivedSessions = (page = 1, pageSize = 10) =>
+  api.get('/patient-doctor-sessions/', {
+    params: {
+      page,
+      page_size: pageSize,
+    },
+  })
