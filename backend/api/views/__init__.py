@@ -19,6 +19,7 @@ from .session import (
     DoctorSessionRecordDetailView,
     DoctorSessionRecordFinalizeView,
     DoctorArchivedSessionListView,
+    PatientArchivedSessionListView,
 )
 from .staff import DoctorProfileViewSet, NurseProfileViewSet
 
@@ -38,4 +39,5 @@ __all__ = [
     'DoctorSessionRecordDetailView',
     'DoctorSessionRecordFinalizeView',
     'DoctorArchivedSessionListView',
+    'PatientArchivedSessionListView',
 ]
