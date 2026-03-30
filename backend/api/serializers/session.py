@@ -5,7 +5,7 @@ Stores and returns per-visit consultation + diagnosis data.
 
 from rest_framework import serializers
 
-from ..models import DoctorSessionRecord
+from ..models import DoctorSessionRecord, ScannedDocument
 
 
 class DoctorSessionRecordSerializer(serializers.ModelSerializer):
@@ -82,6 +82,19 @@ class DoctorSessionRecordSerializer(serializers.ModelSerializer):
                 'differentialDiagnosis': instance.differential_diagnosis,
                 'clinicalImpression': instance.clinical_impression,
             },
+            'prescriptions': [
+                {
+                    'id': doc.id,
+                    'medicationName': doc.ocr_data.get('medication', ''),
+                    'dosage': doc.ocr_data.get('dosage', ''),
+                    'rxNumber': doc.ocr_data.get('rx number', ''),
+                    'instructions': doc.ocr_data.get('instructions', ''),
+                }
+                for doc in ScannedDocument.objects.filter(
+                    session_record=instance,
+                    document_type='prescription',
+                ).order_by('created_at')
+            ],
             'isFinalized': instance.is_finalized,
             'finalizedAt': instance.finalized_at,
             'createdAt': instance.created_at,

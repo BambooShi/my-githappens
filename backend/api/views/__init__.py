@@ -20,6 +20,10 @@ from .session import (
     DoctorSessionRecordFinalizeView,
     DoctorArchivedSessionListView,
 )
+from .triage import (
+    NurseTriageNoteDetailView,
+    NurseTriageNoteFinalizeView,
+)
 from .staff import DoctorProfileViewSet, NurseProfileViewSet
 from .setting import UserSettingsView
 
@@ -40,4 +44,6 @@ __all__ = [
     'DoctorSessionRecordFinalizeView',
     'DoctorArchivedSessionListView',
     'UserSettingsView',
+    'NurseTriageNoteDetailView',
+    'NurseTriageNoteFinalizeView',
 ]

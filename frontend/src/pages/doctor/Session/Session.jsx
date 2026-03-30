@@ -23,6 +23,7 @@ import {
   transcribeAudio,
   upsertDoctorSessionRecord,
 } from '../../../services/api.js';
+import { getTriageNote } from '../../../services/nurseService.js';
 import PatientProfilePage from '../../patient/Profile/PatientProfile.jsx';
 
 export default function DoctorSession() {
@@ -70,6 +71,9 @@ export default function DoctorSession() {
   const [isSessionFinalized, setIsSessionFinalized] = useState(false);
   const [sessionError, setSessionError] = useState('');
   const [sessionStatusMessage, setSessionStatusMessage] = useState('');
+  const [nurseTriageNote, setNurseTriageNote] = useState(null);
+  const [isTriageNoteLoading, setIsTriageNoteLoading] = useState(false);
+  const [triageNoteError, setTriageNoteError] = useState('');
   const [activeVoiceTarget, setActiveVoiceTarget] = useState('');
   const [isVoiceRecording, setIsVoiceRecording] = useState(false);
   const [isVoiceTranscribing, setIsVoiceTranscribing] = useState(false);
@@ -417,7 +421,7 @@ export default function DoctorSession() {
           ...initialDiagnoseForm,
           ...(prev ?? {}),
           ...diagnosis,
-          prescriptions: (prev ?? {}).prescriptions ?? [],
+          prescriptions: response.data?.prescriptions ?? (prev ?? {}).prescriptions ?? [],
         }));
 
         setIsSessionFinalized(Boolean(response.data?.isFinalized));
@@ -440,6 +444,46 @@ export default function DoctorSession() {
   }, [queueEntryId]);
 
   useEffect(() => {
+    let isMounted = true;
+
+    const loadNurseTriageNote = async () => {
+      if (!queueEntryId) {
+        return;
+      }
+
+      setIsTriageNoteLoading(true);
+      setTriageNoteError('');
+
+      try {
+        const response = await getTriageNote(queueEntryId);
+        if (!isMounted) {
+          return;
+        }
+        setNurseTriageNote(response.data ?? null);
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+        if (error?.response?.status === 404) {
+          setNurseTriageNote(null);
+          return;
+        }
+        setTriageNoteError('Failed to load nurse triage note.');
+      } finally {
+        if (isMounted) {
+          setIsTriageNoteLoading(false);
+        }
+      }
+    };
+
+    loadNurseTriageNote();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [queueEntryId]);
+
+  useEffect(() => {
     return () => {
       cleanupVoiceRecording();
     };
@@ -452,6 +496,7 @@ export default function DoctorSession() {
       differentialDiagnosis: diagnoseForm.differentialDiagnosis,
       clinicalImpression: diagnoseForm.clinicalImpression,
     },
+    prescriptions: diagnoseForm.prescriptions,
   });
 
   const saveSessionRecord = async () => {
@@ -525,9 +570,10 @@ export default function DoctorSession() {
       <Tabs defaultValue="profile" variant="outline" radius="md">
         <Tabs.List>
           <Tabs.Tab value="profile">1. Profile</Tabs.Tab>
-          <Tabs.Tab value="consultation">2. Consultation</Tabs.Tab>
-          <Tabs.Tab value="diagnose">3. Diagnose &amp; Prescribe</Tabs.Tab>
-          <Tabs.Tab value="finish">4. Finish Session</Tabs.Tab>
+          <Tabs.Tab value="triage">2. Nurse Triage</Tabs.Tab>
+          <Tabs.Tab value="consultation">3. Consultation</Tabs.Tab>
+          <Tabs.Tab value="diagnose">4. Diagnose &amp; Prescribe</Tabs.Tab>
+          <Tabs.Tab value="finish">5. Finish Session</Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="profile" pt="md">
@@ -538,6 +584,100 @@ export default function DoctorSession() {
               Unable to load the patient profile because no patient ID was provided from the queue entry.
             </Text>
           )}
+        </Tabs.Panel>
+
+        <Tabs.Panel value="triage" pt="md">
+          <Stack gap="md">
+            <Text size="sm" c="dimmed">
+              Read-only nurse triage information captured before doctor assignment.
+            </Text>
+
+            {isTriageNoteLoading ? (
+              <Text size="sm" c="dimmed">Loading nurse triage note...</Text>
+            ) : null}
+
+            {triageNoteError ? (
+              <Text c="red" size="sm">{triageNoteError}</Text>
+            ) : null}
+
+            {!isTriageNoteLoading && !triageNoteError && !nurseTriageNote ? (
+              <Text size="sm" c="dimmed">No nurse triage note available for this queue entry yet.</Text>
+            ) : null}
+
+            {!isTriageNoteLoading && !triageNoteError && nurseTriageNote ? (
+              <>
+                <Paper withBorder radius="md" p="md">
+                  <Stack gap="sm">
+                    <Title order={4}>Triage Notes</Title>
+                    <Divider />
+                    <Box>
+                      <Text size="sm" c="dimmed">Chief Complaint</Text>
+                      <Text style={{ whiteSpace: 'pre-wrap' }}>{nurseTriageNote?.triage?.chiefComplaint || '—'}</Text>
+                    </Box>
+                    <Box>
+                      <Text size="sm" c="dimmed">History of Present Illness</Text>
+                      <Text style={{ whiteSpace: 'pre-wrap' }}>{nurseTriageNote?.triage?.hpi || '—'}</Text>
+                    </Box>
+                    <Box>
+                      <Text size="sm" c="dimmed">Allergies</Text>
+                      <Text style={{ whiteSpace: 'pre-wrap' }}>{nurseTriageNote?.triage?.allergies || '—'}</Text>
+                    </Box>
+                    <Box>
+                      <Text size="sm" c="dimmed">Current Medications</Text>
+                      <Text style={{ whiteSpace: 'pre-wrap' }}>{nurseTriageNote?.triage?.currentMedications || '—'}</Text>
+                    </Box>
+                    <Box>
+                      <Text size="sm" c="dimmed">Additional Notes</Text>
+                      <Text style={{ whiteSpace: 'pre-wrap' }}>{nurseTriageNote?.triage?.additionalNotes || '—'}</Text>
+                    </Box>
+                  </Stack>
+                </Paper>
+
+                <Paper withBorder radius="md" p="md">
+                  <Stack gap="sm">
+                    <Title order={4}>Initial Vitals and Acuity</Title>
+                    <Divider />
+                    <Group grow>
+                      <Box>
+                        <Text size="sm" c="dimmed">Temperature</Text>
+                        <Text>{nurseTriageNote?.vitals?.temperature ?? '—'}</Text>
+                      </Box>
+                      <Box>
+                        <Text size="sm" c="dimmed">Heart Rate</Text>
+                        <Text>{nurseTriageNote?.vitals?.heartRate ?? '—'}</Text>
+                      </Box>
+                    </Group>
+                    <Group grow>
+                      <Box>
+                        <Text size="sm" c="dimmed">Respiratory Rate</Text>
+                        <Text>{nurseTriageNote?.vitals?.respiratoryRate ?? '—'}</Text>
+                      </Box>
+                      <Box>
+                        <Text size="sm" c="dimmed">SpO2</Text>
+                        <Text>{nurseTriageNote?.vitals?.spo2 ?? '—'}</Text>
+                      </Box>
+                    </Group>
+                    <Group grow>
+                      <Box>
+                        <Text size="sm" c="dimmed">Blood Pressure (Systolic)</Text>
+                        <Text>{nurseTriageNote?.vitals?.systolicBp ?? '—'}</Text>
+                      </Box>
+                      <Box>
+                        <Text size="sm" c="dimmed">Blood Pressure (Diastolic)</Text>
+                        <Text>{nurseTriageNote?.vitals?.diastolicBp ?? '—'}</Text>
+                      </Box>
+                    </Group>
+                    <Group grow>
+                      <Box>
+                        <Text size="sm" c="dimmed">ESI Acuity</Text>
+                        <Text>{nurseTriageNote?.acuityLevel ?? '—'}</Text>
+                      </Box>
+                    </Group>
+                  </Stack>
+                </Paper>
+              </>
+            ) : null}
+          </Stack>
         </Tabs.Panel>
 
         <Tabs.Panel value="consultation" pt="md">

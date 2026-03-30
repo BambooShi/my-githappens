@@ -2,14 +2,14 @@ from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.db.models import F
+from django.db.models import F, Prefetch
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..models import DailyQueueEntry, DoctorSessionRecord, DoctorAvailability
+from ..models import DailyQueueEntry, DoctorSessionRecord, DoctorAvailability, ScannedDocument
 from ..serializers import DoctorSessionRecordSerializer
 
 
@@ -22,6 +22,20 @@ def _to_number_or_none(value, as_decimal=False):
         return int(value)
     except (ValueError, TypeError, InvalidOperation):
         return None
+
+
+def _build_prescription_summary(prescriptions):
+    entries = []
+    for prescription in prescriptions:
+        medication = (prescription.ocr_data or {}).get('medication', '').strip()
+        dosage = (prescription.ocr_data or {}).get('dosage', '').strip()
+
+        parts = [part for part in [dosage, medication] if part]
+        summary = ' '.join(parts)
+        if summary:
+            entries.append(summary)
+
+    return '; '.join(entries) if entries else 'No prescriptions recorded.'
 
 
 class DoctorArchivedSessionPagination(PageNumberPagination):
@@ -45,7 +59,13 @@ class DoctorArchivedSessionListView(APIView):
                 queue_entry__status='completed',
             )
             .select_related('queue_entry', 'patient')
-            .prefetch_related('queue_entry__tags')
+            .prefetch_related(
+                'queue_entry__tags',
+                Prefetch(
+                    'prescriptions',
+                    queryset=ScannedDocument.objects.filter(document_type='prescription').order_by('created_at'),
+                ),
+            )
             .order_by('-queue_entry__service_ended_at', '-created_at')
         )
 
@@ -58,6 +78,7 @@ class DoctorArchivedSessionListView(APIView):
                 f"{record.patient.first_name} {record.patient.last_name}".strip()
                 or record.patient.username
             )
+            prescriptions = list(record.prescriptions.all())
             tags = [
                 {
                     'id': tag.id,
@@ -82,8 +103,17 @@ class DoctorArchivedSessionListView(APIView):
                     'differentialDiagnosis': record.differential_diagnosis,
                     'clinicalImpression': record.clinical_impression,
                 },
-                # Prescription persistence is not implemented yet.
-                'prescriptionSummary': 'Prescription data not yet archived.',
+                'prescriptionSummary': _build_prescription_summary(prescriptions),
+                'prescriptions': [
+                    {
+                        'id': prescription.id,
+                        'medicationName': (prescription.ocr_data or {}).get('medication', ''),
+                        'dosage': (prescription.ocr_data or {}).get('dosage', ''),
+                        'rxNumber': (prescription.ocr_data or {}).get('rx number', ''),
+                        'instructions': (prescription.ocr_data or {}).get('instructions', ''),
+                    }
+                    for prescription in prescriptions
+                ],
             })
 
         return paginator.get_paginated_response(results)
@@ -174,6 +204,42 @@ class DoctorSessionRecordDetailView(APIView):
         record.clinical_impression = diagnosis.get('clinicalImpression', '') or ''
 
         record.save()
+
+        # Sync prescriptions: delete existing, then recreate from request data.
+        prescriptions_data = request.data.get('prescriptions', []) or []
+        ScannedDocument.objects.filter(
+            session_record=record,
+            document_type='prescription',
+        ).delete()
+
+        try:
+            patient_profile = record.patient.patient_profile
+        except Exception:
+            patient_profile = None
+
+        if patient_profile is not None:
+            doctor = request.user
+            doctor_name = f"{doctor.first_name} {doctor.last_name}".strip() or doctor.username
+            patient_name = (
+                f"{patient_profile.first_name} {patient_profile.last_name}".strip()
+                or record.patient.username
+            )
+            for rx in prescriptions_data:
+                ScannedDocument.objects.create(
+                    patient=patient_profile,
+                    document_type='prescription',
+                    session_record=record,
+                    captured_by=doctor,
+                    ocr_data={
+                        'medication': rx.get('medicationName', '') or '',
+                        'dosage': rx.get('dosage', '') or '',
+                        'rx number': rx.get('rxNumber', '') or '',
+                        'instructions': rx.get('instructions', '') or '',
+                        'doctor name': doctor_name,
+                        'patient name': patient_name,
+                        'uncategorized': '',
+                    },
+                )
 
         serializer = DoctorSessionRecordSerializer(record)
         return Response(serializer.data)

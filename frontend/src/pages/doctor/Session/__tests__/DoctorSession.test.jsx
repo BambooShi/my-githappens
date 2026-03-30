@@ -11,12 +11,14 @@ const {
   mockUpsertDoctorSessionRecord,
   mockFinalizeDoctorSessionRecord,
   mockTranscribeAudio,
+  mockGetTriageNote,
 } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockGetDoctorSessionRecord: vi.fn(),
   mockUpsertDoctorSessionRecord: vi.fn(),
   mockFinalizeDoctorSessionRecord: vi.fn(),
   mockTranscribeAudio: vi.fn(),
+  mockGetTriageNote: vi.fn(),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -32,6 +34,10 @@ vi.mock('../../../../services/api.js', () => ({
   upsertDoctorSessionRecord: mockUpsertDoctorSessionRecord,
   finalizeDoctorSessionRecord: mockFinalizeDoctorSessionRecord,
   transcribeAudio: mockTranscribeAudio,
+}));
+
+vi.mock('../../../../services/nurseService.js', () => ({
+  getTriageNote: mockGetTriageNote,
 }));
 
 vi.mock('../../../patient/Profile/PatientProfile.jsx', () => ({
@@ -100,6 +106,27 @@ describe('DoctorSession', () => {
     });
     mockUpsertDoctorSessionRecord.mockResolvedValue({ data: { isFinalized: false } });
     mockFinalizeDoctorSessionRecord.mockResolvedValue({ data: { isFinalized: true } });
+    mockGetTriageNote.mockResolvedValue({
+      data: {
+        triage: {
+          chiefComplaint: 'Chest pain',
+          hpi: 'Started 2 hours ago',
+          allergies: 'NKDA',
+          currentMedications: '',
+          additionalNotes: '',
+        },
+        vitals: {
+          temperature: 37.1,
+          heartRate: 92,
+          respiratoryRate: 20,
+          systolicBp: 130,
+          diastolicBp: 84,
+          spo2: 97,
+        },
+        acuityLevel: 2,
+        isFinalized: true,
+      },
+    });
   });
 
   it('renders session header and profile tab content', async () => {
@@ -119,7 +146,7 @@ describe('DoctorSession', () => {
       expect(mockGetDoctorSessionRecord).toHaveBeenCalledWith('5');
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /4\. finish session/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /5\. finish session/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /save session/i }));
     await waitFor(() => {
@@ -155,7 +182,7 @@ describe('DoctorSession', () => {
       expect(mockGetDoctorSessionRecord).toHaveBeenCalledWith('5');
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /4\. finish session/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /5\. finish session/i }));
     fireEvent.click(screen.getByRole('button', { name: /save session/i }));
 
     await waitFor(() => {
@@ -170,7 +197,7 @@ describe('DoctorSession', () => {
       expect(mockGetDoctorSessionRecord).toHaveBeenCalledWith('5');
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /3\. diagnose/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /4\. diagnose/i }));
     fireEvent.click(screen.getByRole('button', { name: /\+ add prescription/i }));
 
     expect(screen.getAllByText(/prescription 1/i).length).toBeGreaterThan(0);
@@ -186,7 +213,7 @@ describe('DoctorSession', () => {
       expect(mockGetDoctorSessionRecord).toHaveBeenCalledWith('5');
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /2\. consultation/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /3\. consultation/i }));
     fireEvent.click(screen.getByRole('button', { name: /start voice scribe for general/i }));
 
     await waitFor(() => {
@@ -201,7 +228,7 @@ describe('DoctorSession', () => {
       expect(mockGetDoctorSessionRecord).toHaveBeenCalledWith('5');
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /2\. consultation/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /3\. consultation/i }));
 
     fireEvent.change(screen.getByPlaceholderText(/alert, oriented, no acute distress/i), {
       target: { value: 'General exam normal' },
@@ -210,7 +237,7 @@ describe('DoctorSession', () => {
       target: { value: 'Follow-up in one week' },
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /3\. diagnose/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /4\. diagnose/i }));
     fireEvent.change(screen.getByPlaceholderText(/acute viral upper respiratory infection/i), {
       target: { value: 'Acute viral syndrome' },
     });
@@ -222,7 +249,7 @@ describe('DoctorSession', () => {
       target: { value: '200 mg BID' },
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /4\. finish session/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /5\. finish session/i }));
 
     expect(screen.getAllByText(/general exam normal/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/follow-up in one week/i).length).toBeGreaterThan(0);
@@ -254,11 +281,26 @@ describe('DoctorSession', () => {
       expect(mockGetDoctorSessionRecord).toHaveBeenCalledWith('5');
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: /2\. consultation/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /3\. consultation/i }));
 
     const systolicInput = screen.getByLabelText(/blood pressure \(systolic\)/i);
     fireEvent.keyDown(systolicInput, { key: 'a' });
 
     expect(screen.getByText(/entry must be numeric\./i)).toBeInTheDocument();
+  });
+
+  it('renders nurse triage tab in read-only mode with loaded data', async () => {
+    renderSession();
+
+    await waitFor(() => {
+      expect(mockGetTriageNote).toHaveBeenCalledWith('5');
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /2\. nurse triage/i }));
+
+    expect(screen.getByText(/read-only nurse triage information/i)).toBeInTheDocument();
+    expect(screen.getByText(/chest pain/i)).toBeInTheDocument();
+    expect(screen.getByText(/started 2 hours ago/i)).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
   });
 });

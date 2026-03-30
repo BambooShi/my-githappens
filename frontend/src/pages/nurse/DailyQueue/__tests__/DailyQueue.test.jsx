@@ -151,6 +151,26 @@ describe('DailyQueue', () => {
     });
   });
 
+  it('disables doctor assignment selector for checked-in patients', async () => {
+    getQueue.mockResolvedValueOnce({ data: [{ ...queueEntry, status: 'checked_in' }] });
+    getAllDoctorAvailability.mockResolvedValueOnce({ data: [] });
+
+    renderPage();
+
+    const selectInput = await screen.findByPlaceholderText('Search & Select Doctor...');
+    expect(selectInput).toBeDisabled();
+  });
+
+  it('disables doctor assignment selector for in-triage patients', async () => {
+    getQueue.mockResolvedValueOnce({ data: [{ ...queueEntry, status: 'in_triage' }] });
+    getAllDoctorAvailability.mockResolvedValueOnce({ data: [] });
+
+    renderPage();
+
+    const selectInput = await screen.findByPlaceholderText('Search & Select Doctor...');
+    expect(selectInput).toBeDisabled();
+  });
+
   it('shows notification when doctor availability request fails', async () => {
     getQueue.mockResolvedValueOnce({ data: [queueEntry] });
     getAllDoctorAvailability.mockRejectedValueOnce(new Error('network'));

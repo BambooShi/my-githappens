@@ -36,6 +36,7 @@ from .serializers import (
 )
 from .session import DoctorSessionRecordSerializer
 from .setting import UserSettingsSerializer
+from .triage import NurseTriageNoteSerializer
 
 __all__ = [
     # Patient serializers
@@ -61,4 +62,5 @@ __all__ = [
     'PatientDirectoryEntrySerializer',
     'DoctorSessionRecordSerializer',
     'UserSettingsSerializer',
+    'NurseTriageNoteSerializer',
 ]
