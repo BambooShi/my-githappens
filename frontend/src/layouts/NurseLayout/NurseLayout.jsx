@@ -7,7 +7,6 @@ import {
   IconListDetails,
   IconFileDescription,
   IconUsersGroup,
-  IconAmbulance,
 } from '@tabler/icons-react';
 
 import TopBar from '../../components/layout/TopBar/TopBar.jsx';
@@ -29,12 +28,6 @@ export default function NurseLayout() {
       { to: '/nurse/patient-records', label: 'Patient Records', icon: IconFileDescription },
       { to: '/nurse/patients', label: 'Patients', icon: IconUsersGroup },
     ],
-    footer: {
-      to: '/nurse/emergency',
-      label: 'Emergency Intake',
-      icon: IconAmbulance,
-      color: 'red',
-    },
   };
 
   const pageTitle = (() => {
@@ -43,7 +36,6 @@ export default function NurseLayout() {
     if (pathname.includes('/nurse/daily-queue')) return 'Daily Queue';
     if (pathname.includes('/nurse/patient-records')) return 'Patient Records';
     if (pathname.includes('/nurse/patients')) return 'Patients';
-    if (pathname.includes('/nurse/emergency')) return 'Emergency Intake';
     return '';
   })();
 
