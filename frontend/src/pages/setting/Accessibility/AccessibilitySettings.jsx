@@ -10,7 +10,7 @@ import styles from './AccessibilitySettings.module.css';
 
 export default function AccessibilitySettings() {
 	const intl = useIntl();
-	const { locale, setLocale } = useLanguage();
+	const { locale, setLocale, supportedLocales } = useLanguage();
 
 	const APP_LANGUAGES = [
 		{ value: 'en', label: intl.formatMessage({ id: 'language.english', defaultMessage: 'English' }) },
@@ -57,7 +57,13 @@ export default function AccessibilitySettings() {
 
 				setFontSize(data.font_size);
 				setHighContrastMode(data.high_contrast_mode);
-				setLocale(data.language);
+
+				// Do not override a valid locale already chosen in this browser session.
+				const savedAppLocale = localStorage.getItem('appLocale');
+				const hasValidSavedLocale = savedAppLocale && supportedLocales.includes(savedAppLocale);
+				if (!hasValidSavedLocale && supportedLocales.includes(data.language)) {
+					setLocale(data.language);
+				}
 			} catch (error) {
 				notifications.show({
 					title: 'Error Loading Settings',
@@ -73,7 +79,7 @@ export default function AccessibilitySettings() {
 		return () => {
 			isMounted = false;
 		};
-	}, [hasToken, setLocale]);
+	}, [hasToken, setLocale, supportedLocales]);
 
 	// persist font size to localStorage and apply CSS filter when change occur
 	useEffect(() => {
