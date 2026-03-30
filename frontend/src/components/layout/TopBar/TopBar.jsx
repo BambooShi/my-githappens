@@ -7,40 +7,35 @@ import {
   Box,
   Avatar,
   VisuallyHidden,
-  Input,
   ThemeIcon,
   Menu,
   Divider,
-  Switch,
   Button,
   Modal,
 } from '@mantine/core';
 import { useMantineColorScheme } from '@mantine/core';
-import { IconBell, IconHistory, IconSun, IconMoon, IconSearch, IconMedicalCross, IconSettings, IconLogout, IconX } from '@tabler/icons-react';
+import { IconSun, IconMoon, IconMedicalCross, IconSettings, IconLogout, IconX } from '@tabler/icons-react';
 import styles from './TopBar.module.css';
 import { useNavigate } from 'react-router-dom';
-import { notifications } from '@mantine/notifications';
 
 /**
  * TopBar
  * - Minimal header bar:
- *   - Optional search input on the left (aligned with PatientDashboard vibe)
- *   - Lightweight actions on the right (notifications, history, theme toggle, user)
+ *   - Optional title in the center
+ *   - Lightweight actions on the right (theme toggle, user)
  * - No heavy borders; relies on AppShell.Header's border from the layout.
  *
  * Props (optional):
- * - showSearch: Optional boolean (default false) - optionally shows a small search input
  * - showTitle: Optional boolean (default false) - optionally shows the page title
  * - pageTitle: Optional string (default '') - the title to display when showTitle is true
  */
-export default function TopBar({ showSearch = false, showTitle = false, pageTitle = '', showBackButton = false, username = 'Sarah Jenkins, RN', station = 'Station 4 – ER' }) {
+export default function TopBar({ showTitle = false, pageTitle = '', showBackButton = false, username = 'Sarah Jenkins, RN', station = 'Station 4 – ER' }) {
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const toggleScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
 
     const navigate = useNavigate();
     const userRole = Cookies.get('userRole'); // Get user role from cookie
-    const [isShiftOnline, setIsShiftOnline] = useState(true);
     const [menuOpened, setMenuOpened] = useState(false);
 
     const roleLabel = userRole
@@ -101,19 +96,8 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
             </Text>
         </Group>
 
-        {/* Center: Optional search bar */}
+        {/* Center: Optional page title */}
         <Group gap="xs" wrap="nowrap" className={styles.searchGroup}>
-            {showSearch && (
-                <Input
-                    leftSection={<IconSearch size={16} aria-hidden="true" />}
-                    placeholder="Search patients by name or ID..."
-                    size="sm"
-                    ml="sm"
-                    visibleFrom="sm"
-                    classNames={{ root: styles.searchRoot, wrapper: styles.searchWrapper, input: styles.searchInput }}
-                    aria-label="Search"
-                />
-            )}
             {showTitle && (
                 <Text fw={600} size="lg" className={styles.pageTitle}>
                     {pageTitle}
@@ -129,12 +113,6 @@ export default function TopBar({ showSearch = false, showTitle = false, pageTitl
                 </Button>
             ) : (
                 <>
-                    <ActionIcon variant="subtle" aria-label="Notifications">
-                        <IconBell size={18} />
-                    </ActionIcon>
-                    <ActionIcon variant="subtle" aria-label="Activity history">
-                        <IconHistory size={18} />
-                    </ActionIcon>
                     <ActionIcon variant="subtle" onClick={toggleScheme} aria-label="Toggle color scheme">
                         {colorScheme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
                     </ActionIcon>

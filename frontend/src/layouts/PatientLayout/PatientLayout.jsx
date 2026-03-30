@@ -47,7 +47,7 @@ export default function PatientLayout() {
             className={styles.header}
         >
             <Container size="responsive" px={0}>
-                <TopBar showSearch username={displayName} station={subtitle} />
+              <TopBar username={displayName} station={subtitle} />
             </Container>
         </AppShell.Header>
 

@@ -8,8 +8,8 @@ import NurseLayout from '../NurseLayout/NurseLayout.jsx';
 import PatientLayout from '../PatientLayout/PatientLayout.jsx';
 
 vi.mock('../../components/layout/TopBar/TopBar.jsx', () => ({
-  default: ({ username, station, showSearch }) => (
-    <div data-testid="mock-topbar">{`${username}|${station}|${showSearch ? 'search-on' : 'search-off'}`}</div>
+  default: ({ username, station }) => (
+    <div data-testid="mock-topbar">{`${username}|${station}`}</div>
   ),
 }));
 
@@ -58,7 +58,7 @@ describe('Role layouts', () => {
   it('renders nurse layout and always shows title', () => {
     renderWithRoute('/nurse/patients', <NurseLayout />, '/nurse/*');
     expect(screen.getByText('Patients')).toBeInTheDocument();
-    expect(screen.getByTestId('mock-topbar')).toHaveTextContent('search-on');
+    expect(screen.getByTestId('mock-topbar')).toHaveTextContent('Test User|Test Unit');
   });
 
   it('renders patient layout title and nav items', () => {
