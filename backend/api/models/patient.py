@@ -205,7 +205,17 @@ class DailyQueueEntry(models.Model):
     )
     
     class Meta:
-        ordering = ['-priority', 'check_in_time']
+        ordering = [
+            models.Case(
+                models.When(priority='critical', then=models.Value(1)),
+                models.When(priority='high', then=models.Value(2)),
+                models.When(priority='medium', then=models.Value(3)),
+                models.When(priority='low', then=models.Value(4)),
+                default=models.Value(5),
+                output_field=models.IntegerField(),
+            ),
+            'check_in_time',
+        ]
         verbose_name_plural = 'Daily Queue Entries'
         indexes = [
             models.Index(fields=['visit_date', 'status']),

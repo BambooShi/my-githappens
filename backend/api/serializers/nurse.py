@@ -288,10 +288,18 @@ class DailyQueueEntryListSerializer(serializers.ModelSerializer):
     def get_triage_notes(self, obj):
         """
         Get the latest triage note for this queue entry.
-        Returns the note text or None if no triage note exists.
+        Returns a short triage summary text or None if no triage note exists.
         """
         triage_note = obj.nurse_notes.filter(note_type='triage').first()
-        return triage_note.note if triage_note else None
+        if not triage_note:
+            return None
+
+        return (
+            triage_note.additional_notes
+            or triage_note.hpi
+            or triage_note.chief_complaint
+            or None
+        )
     
     def get_tags(self, obj):
         """

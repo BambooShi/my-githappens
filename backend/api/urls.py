@@ -19,6 +19,8 @@ from .views import (
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
+    NurseTriageNoteDetailView,
+    NurseTriageNoteFinalizeView,
 )
 from .views.views import get_current_user, upload_file, get_patient_id, transcribe, upload_ocr, get_scanned_documents
 
@@ -54,6 +56,18 @@ urlpatterns = [
     
     # User check
     path('me/', get_current_user, name='get_current_user'),
+
+    # Nurse triage notes
+    path(
+        'triage-notes/<int:queue_entry_id>/',
+        NurseTriageNoteDetailView.as_view(),
+        name='nurse_triage_note_detail',
+    ),
+    path(
+        'triage-notes/<int:queue_entry_id>/finalize/',
+        NurseTriageNoteFinalizeView.as_view(),
+        name='nurse_triage_note_finalize',
+    ),
 
     # Doctor session records (consultation + diagnosis)
     path(

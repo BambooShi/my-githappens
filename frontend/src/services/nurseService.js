@@ -53,3 +53,28 @@ export const deleteTodo = (id) => api.delete(`/nurse/todos/${id}/`);
  * @returns {Promise} Axios response with updated todo
  */
 export const toggleTodoComplete = (id) => api.post(`/nurse/todos/${id}/toggle_complete/`);
+
+
+// ===== Nurse Triage Note API =====
+
+/**
+ * Get triage note for a specific queue entry
+ * @param {number} queueEntryId - Queue entry ID
+ * @returns {Promise} Axios response with triage note details
+ */
+export const getTriageNote = (queueEntryId) => api.get(`/triage-notes/${queueEntryId}/`);
+
+/**
+ * Create or update triage note for a specific queue entry
+ * @param {number} queueEntryId - Queue entry ID
+ * @param {Object} noteData - Triage note data (acuity_level, vitals, chief_complaint, notes)
+ * @returns {Promise} Axios response with created/updated triage note
+ */
+export const upsertTriageNote = (queueEntryId, noteData) => api.put(`/triage-notes/${queueEntryId}/`, noteData);
+
+/**
+ * Finalize triage note for a specific queue entry (mark as complete)
+ * @param {number} queueEntryId - Queue entry ID
+ * @returns {Promise} Axios response with finalized triage note
+ */
+export const finalizeTriageNote = (queueEntryId) => api.post(`/triage-notes/${queueEntryId}/finalize/`);
