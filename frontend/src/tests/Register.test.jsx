@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import Cookies from 'js-cookie';
 import { MemoryRouter } from 'react-router-dom';
 import { notifications } from '@mantine/notifications';
 import Register from '../pages/authentication/Register';
 
 const mockNavigate = vi.fn();
+const { mockUseAuth } = vi.hoisted(() => ({
+  mockUseAuth: vi.fn(),
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -15,16 +17,14 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-vi.mock('js-cookie', () => ({
-  default: {
-    get: vi.fn(),
-  },
-}));
-
 vi.mock('@mantine/notifications', () => ({
   notifications: {
     show: vi.fn(),
   },
+}));
+
+vi.mock('../contexts/AuthContext.jsx', () => ({
+  useAuth: mockUseAuth,
 }));
 
 const renderRegister = () =>
@@ -66,7 +66,7 @@ describe('Register', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     mockNavigate.mockReset();
-    Cookies.get.mockReturnValue(undefined);
+    mockUseAuth.mockReturnValue({ role: null, loading: false, refreshUser: vi.fn() });
     vi.spyOn(globalThis, 'fetch');
   });
 
@@ -138,7 +138,7 @@ describe('Register', () => {
   });
 
   it('nurse-triggered registration forces patient role and redirects to patient profile', async () => {
-    Cookies.get.mockReturnValue('nurse');
+    mockUseAuth.mockReturnValue({ role: 'nurse', loading: false, refreshUser: vi.fn() });
     globalThis.fetch.mockResolvedValue({ ok: true });
 
     renderRegister();
