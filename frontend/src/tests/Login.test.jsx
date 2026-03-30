@@ -129,7 +129,7 @@ describe('Login', () => {
       expect(mockRefreshUser).toHaveBeenCalled();
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining('/token/'),
@@ -138,6 +138,15 @@ describe('Login', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining('/me/'),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer fake-token',
+        }),
+      })
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      expect.stringContaining('/settings/'),
       expect.objectContaining({
         headers: expect.objectContaining({
           Authorization: 'Bearer fake-token',

@@ -3,6 +3,18 @@ import Cookies from 'js-cookie';
 // import { Mail, Lock } from 'lucide-react'; // Optional: for icons
 import './Login.css'; // Make sure to import the CSS file
 import { useNavigate } from 'react-router-dom';
+
+const DEFAULT_FONT_SIZE = 16;
+
+function applyAccessibilityStyles(fontSize, highContrastMode) {
+    const root = document.documentElement;
+    if (!Number.isNaN(fontSize) && fontSize >= 14 && fontSize <= 22) {
+        root.style.fontSize = `${fontSize}px`;
+    } else {
+        root.style.fontSize = `${DEFAULT_FONT_SIZE}px`;
+    }
+    root.style.filter = highContrastMode ? 'contrast(1.2)' : '';
+}
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
 const Login = () => {
@@ -40,6 +52,30 @@ const Login = () => {
                 }); // Store token in cookie
 
                 await refreshUser();
+
+                // Hydrate settings immediately after login so no page refresh is required.
+                try {
+                    const settingsKey = userData.username || `${userData.role || 'user'}-user`;
+                    const settingsResponse = await fetch(`${import.meta.env.VITE_API_URL}/settings/`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    if (settingsResponse.ok) {
+                        const settingsData = await settingsResponse.json();
+
+                        localStorage.setItem(`settings:${settingsKey}:fontSize`, String(settingsData.font_size));
+                        localStorage.setItem(`settings:${settingsKey}:highContrast`, String(settingsData.high_contrast_mode));
+                        localStorage.setItem('appLocale', settingsData.language || 'en');
+
+                        applyAccessibilityStyles(settingsData.font_size, settingsData.high_contrast_mode);
+
+                        window.dispatchEvent(new CustomEvent('app-locale-updated', {
+                            detail: { locale: settingsData.language || 'en' },
+                        }));
+                    }
+                } catch (settingsError) {
+                    console.error('Failed to hydrate settings after login:', settingsError);
+                }
 
                 // Navigate based on role
                 if (userData.role === 'nurse') navigate('/nurse/dashboard');
