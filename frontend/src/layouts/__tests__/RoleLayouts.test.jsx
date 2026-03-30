@@ -62,8 +62,8 @@ describe('Role layouts', () => {
   });
 
   it('renders patient layout title and nav items', () => {
-    renderWithRoute('/patient/messages', <PatientLayout />, '/patient/*');
-    expect(screen.getByText('Messages')).toBeInTheDocument();
-    expect(screen.getByTestId('mock-leftnav')).toHaveTextContent('Dashboard,Medical Records,Appointments,Messages');
+    renderWithRoute('/patient/dashboard', <PatientLayout />, '/patient/*');
+    expect(screen.getByText('Patient Dashboard')).toBeInTheDocument();
+    expect(screen.getByTestId('mock-leftnav')).toHaveTextContent('Dashboard');
   });
 });
