@@ -19,6 +19,7 @@ from .session import (
     DoctorSessionRecordDetailView,
     DoctorSessionRecordFinalizeView,
     DoctorArchivedSessionListView,
+    PatientArchivedSessionListView,
 )
 from .triage import (
     NurseTriageNoteDetailView,
@@ -46,4 +47,5 @@ __all__ = [
     'UserSettingsView',
     'NurseTriageNoteDetailView',
     'NurseTriageNoteFinalizeView',
+    'PatientArchivedSessionListView',
 ]
