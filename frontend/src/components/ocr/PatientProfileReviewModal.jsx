@@ -223,6 +223,16 @@ export default function PatientProfileReviewModal({
   Object.assign(reorderedFilteredTextForEditing, filteredEditableTextForEditing);
   const finalFilteredEditableTextForEditing = reorderedFilteredTextForEditing;
 
+  // Check for fields that require review (have data but haven't been touched)
+  const untouchedFieldsWithData = Object.keys(finalFilteredEditableTextForEditing).filter(key => {
+    const value = finalFilteredEditableTextForEditing[key];
+    const hasData = value && value.toString().trim() !== "";
+    const isTouched = touchedFields[key];
+    return hasData && !isTouched;
+  });
+
+  const canApply = Object.keys(filteredEditableText).length > 0 && untouchedFieldsWithData.length === 0;
+
   const hasProfileFields = Object.keys(filteredEditableText).length > 0;
 
   return (
@@ -385,7 +395,8 @@ export default function PatientProfileReviewModal({
           <Button
             onClick={handleConfirm}
             loading={loadingConfirm}
-            disabled={!hasProfileFields}
+            disabled={!canApply}
+            title={untouchedFieldsWithData.length > 0 ? `Please review: ${untouchedFieldsWithData.map(f => f.toUpperCase()).join(", ")}` : ""}
             leftIcon={<IconCheck size={16} />}
           >
             {loadingConfirm ? "Applying..." : "Apply to Profile"}

@@ -3,6 +3,22 @@ import { uploadFile } from "../../services/api";
 import FileUploader from "./FileUploader";
 import PatientProfileReviewModal from "./PatientProfileReviewModal";
 
+// Define which OCR fields are used for profile auto-fill
+const PROFILE_FIELDS_MAP = {
+  "full name": "Full Name",
+  "first name": "First Name",
+  "last name": "Last Name",
+  "date of birth": "Date of Birth",
+  "sex": "Gender",
+  "gender": "Gender",
+  "phone number": "Phone Number",
+  "phone": "Phone Number",
+  "physical address": "Residential Address",
+  "address": "Residential Address",
+  "weight": "Weight",
+  "height": "Height",
+};
+
 // Helper function to parse date from various formats to YYYY-MM-DD
 const parseDateToISO = (dateString) => {
   if (!dateString) return null;
@@ -244,6 +260,39 @@ export default function PatientProfileDocUpload({ onFieldsExtracted }) {
 
   const handleConfirm = () => {
     setSubmitted(true);
+
+    // Check if all user-editable fields (those shown in the modal) with data have been reviewed (touched)
+    // Only validate fields that are in PROFILE_FIELDS_MAP or uncategorized
+    const fieldsRequiringReview = Object.keys(editableText).filter(key => {
+      // Skip fields not shown to user
+      if (!PROFILE_FIELDS_MAP[key] && key !== "uncategorized") {
+        return false;
+      }
+      
+      // Special case: if "full name" exists but has been split into first/last name, 
+      // check if those split fields have been touched instead
+      if (key === "full name") {
+        const hasFullNameData = editableText["full name"] && editableText["full name"].toString().trim() !== "";
+        if (hasFullNameData) {
+          const firstNameTouched = touchedFields["first name"];
+          const lastNameTouched = touchedFields["last name"];
+          // If either the split fields are touched, or the full name itself, consider it reviewed
+          return !firstNameTouched && !lastNameTouched && !touchedFields["full name"];
+        }
+        return false;
+      }
+      
+      const value = editableText[key];
+      const hasData = value && value.toString().trim() !== "";
+      const isTouched = touchedFields[key];
+      return hasData && !isTouched;
+    });
+
+    if (fieldsRequiringReview.length > 0) {
+      setErrorMessage(`Please review all marked fields: ${fieldsRequiringReview.map(f => f.toUpperCase()).join(", ")}`);
+      setShowReject(true);
+      return;
+    }
 
     // Map OCR data to patient profile fields
     const profileFieldUpdates = mapOcrDataToProfile(editableText, "Government ID");
