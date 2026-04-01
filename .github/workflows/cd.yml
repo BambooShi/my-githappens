@@ -45,7 +45,6 @@ jobs:
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.AZURE_BACKEND_WEBAPP_NAME }}
-          slot-name: canary
           publish-profile: ${{ secrets.AZURE_BACKEND_CANARY_PUBLISH_PROFILE }}
           images: ${{ env.BACKEND_IMAGE }}
 
