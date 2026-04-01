@@ -3,7 +3,6 @@ Views Package
 Exports all ViewSets and views for easier imports.
 """
 
-from .views import RegisterView
 from .nurse import DailyQueueEntryViewSet, NurseTodoTaskViewSet
 from .doctor import DoctorAvailabilityViewSet
 from .views import (
