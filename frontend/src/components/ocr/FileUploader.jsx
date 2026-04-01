@@ -31,8 +31,21 @@ export default function FileUploader({
   showSuccess,
   setShowSuccess,
   patientId,
+  documentTypes,
+  isPatientProfile,
 }) {
   const theme = useMantineTheme();
+  
+  // Default document types
+  const availableDocumentTypes = documentTypes || ["Government ID", "Medical History", "Prescription"];
+  
+  // Auto-select first document type if only one is available and isPatientProfile
+  useEffect(() => {
+    if (isPatientProfile && availableDocumentTypes.length === 1 && !fileType) {
+      setFileType(availableDocumentTypes[0]);
+    }
+  }, [isPatientProfile, availableDocumentTypes, fileType, setFileType]);
+  
   useEffect(() => {
     if (showSuccess) {
       const timer = setTimeout(() => {
@@ -47,10 +60,11 @@ export default function FileUploader({
       <Select
         label="Document type"
         placeholder="Choose a document type"
-        data={["Government ID", "Medical History", "Prescription"]}
+        data={availableDocumentTypes}
         value={fileType}
         onChange={setFileType}
         allowDeselect={false}
+        disabled={isPatientProfile && availableDocumentTypes.length === 1}
       />
 
       {showReject && (
@@ -73,8 +87,10 @@ export default function FileUploader({
           withCloseButton
           onClose={() => setShowSuccess(false)}
         >
-          Successfully added note to{" "}
-          {patientId ? `patient with ID ${patientId}` : "the patient"}
+          {isPatientProfile 
+            ? "Document processed successfully! Information ready to apply to your profile."
+            : `Successfully added note to ${patientId ? `patient with ID ${patientId}` : "the patient"}`
+          }
         </Alert>
       )}
 
