@@ -9,6 +9,15 @@ on:
     workflows: ["CI"]
     branches: [main, feature/CD-pipeline]
     types: [completed]
+  workflow_dispatch:
+
+env:
+  # Non-sensitive deployment config - kept local so it is version-controlled and readable.
+  # To change the deployed image tag, update the tag here (e.g. :1.2.3 for a pinned release).
+  BACKEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-backend:latest
+  FRONTEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend:latest
+  AZURE_BACKEND_WEBAPP_NAME: githappens-backend
+  AZURE_FRONTEND_WEBAPP_NAME: githappens-frontend
 
 jobs:
   deploy-azure-backend-canary:
@@ -25,18 +34,18 @@ jobs:
       - name: Log deployment metadata
         run: |
           echo "Deploy target         : Azure App Service (Backend Canary)"
-          echo "Deploying commit SHA  : ${{ github.event.workflow_run.head_sha }}"
-          echo "CI run title          : ${{ github.event.workflow_run.display_title }}"
-          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion }}"
-          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch }}"
+          echo "Deploying image tag   : ${{ env.BACKEND_IMAGE }}"
+          echo "CI run title          : ${{ github.event.workflow_run.display_title || 'manual-dispatch' }}"
+          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion || 'manual-dispatch' }}"
+          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch || github.ref_name }}"
 
       - name: Deploy backend canary container to Azure slot
         uses: azure/webapps-deploy@v3
         with:
-          app-name: ${{ vars.AZURE_BACKEND_WEBAPP_NAME }}
+          app-name: ${{ env.AZURE_BACKEND_WEBAPP_NAME }}
           slot-name: canary
           publish-profile: ${{ secrets.AZURE_BACKEND_PUBLISH_PROFILE }}
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-backend:latest
+          images: ${{ env.BACKEND_IMAGE }}
 
   deploy-azure-frontend-canary:
     # Azure deployment path for frontend canary slot.
@@ -53,16 +62,16 @@ jobs:
       - name: Log deployment metadata
         run: |
           echo "Deploy target         : Azure App Service (Frontend Canary)"
-          echo "Deploying commit SHA  : ${{ github.event.workflow_run.head_sha }}"
-          echo "CI run title          : ${{ github.event.workflow_run.display_title }}"
-          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion }}"
-          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch }}"
+          echo "Deploying image tag   : ${{ env.FRONTEND_IMAGE }}"
+          echo "CI run title          : ${{ github.event.workflow_run.display_title || 'manual-dispatch' }}"
+          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion || 'manual-dispatch' }}"
+          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch || github.ref_name }}"
 
       - name: Deploy frontend canary container to Azure slot
         uses: azure/webapps-deploy@v3
         with:
-          app-name: ${{ vars.AZURE_FRONTEND_WEBAPP_NAME }}
+          app-name: ${{ env.AZURE_FRONTEND_WEBAPP_NAME }}
           slot-name: canary
           publish-profile: ${{ secrets.AZURE_FRONTEND_PUBLISH_PROFILE }}
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend:latest
+          images: ${{ env.FRONTEND_IMAGE }}
 
