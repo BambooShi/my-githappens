@@ -17,6 +17,7 @@ import { useMantineColorScheme } from '@mantine/core';
 import { IconSun, IconMoon, IconMedicalCross, IconSettings, IconLogout, IconX } from '@tabler/icons-react';
 import styles from './TopBar.module.css';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../../contexts/AuthContext.jsx';
 
 /**
  * TopBar
@@ -35,7 +36,8 @@ export default function TopBar({ showTitle = false, pageTitle = '', showBackButt
   const toggleScheme = () => setColorScheme(colorScheme === 'dark' ? 'light' : 'dark');
 
     const navigate = useNavigate();
-    const userRole = Cookies.get('userRole'); // Get user role from cookie
+    const { role: userRole } = useAuth();
+    const [isShiftOnline, setIsShiftOnline] = useState(true);
     const [menuOpened, setMenuOpened] = useState(false);
 
     const roleLabel = userRole
@@ -67,7 +69,6 @@ export default function TopBar({ showTitle = false, pageTitle = '', showBackButt
 
     function handleLogout() {
         Cookies.remove('accessToken');
-        Cookies.remove('userRole');
         Cookies.remove('settingsUserKey');
         document.documentElement.style.fontSize = '';
         document.documentElement.style.filter = '';
@@ -77,7 +78,6 @@ export default function TopBar({ showTitle = false, pageTitle = '', showBackButt
   const confirmLogout = () => {
     // Clear cookies and navigate on confirmed logout
     Cookies.remove('accessToken');
-    Cookies.remove('userRole');
         Cookies.remove('settingsUserKey');
         document.documentElement.style.fontSize = '';
         document.documentElement.style.filter = '';
@@ -93,7 +93,7 @@ export default function TopBar({ showTitle = false, pageTitle = '', showBackButt
     <>
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" className={styles.root}>
         {/* Left: Logo and brand name */}
-        <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }}>
+        <Group gap="xs" wrap="nowrap" className={styles.logoGroup} onClick={navigateToHome} style={{ cursor: 'pointer' }} aria-label="Go to home" role="button">
             <ThemeIcon variant="light" color="blue" radius="md" size="lg">
             <IconMedicalCross size={20} />
             </ThemeIcon>

@@ -1,19 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import App from '../App.jsx';
 
-const { mockCookies } = vi.hoisted(() => ({
-  mockCookies: {
+vi.mock('js-cookie', () => ({
+  default: {
     get: vi.fn(),
     set: vi.fn(),
     remove: vi.fn(),
   },
-}));
-
-vi.mock('js-cookie', () => ({
-  default: mockCookies,
 }));
 
 vi.mock('../components/common/ProtectedRoute.jsx', () => ({
@@ -53,69 +49,54 @@ vi.mock('../pages/setting/Accessibility/AccessibilitySettings.jsx', () => ({ def
 vi.mock('../pages/setting/OCR/OCRSettings.jsx', () => ({ default: () => <div>OCR Settings</div> }));
 vi.mock('../pages/setting/Voice/VoiceAudioSettings.jsx', () => ({ default: () => <div>Voice Settings</div> }));
 
+vi.mock('../contexts/AuthContext.jsx', () => ({
+  AuthProvider: ({ children }) => <div data-testid="auth-provider">{children}</div>,
+  useAuth: vi.fn(() => ({ role: null, loading: false, refreshUser: vi.fn() })),
+}));
+
+
 describe('App', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    global.fetch = vi.fn();
   });
 
-  it('renders login route when no token is present', async () => {
-    mockCookies.get.mockImplementation((key) => (key === 'accessToken' ? undefined : undefined));
+  it('renders the app with AuthProvider wrapper', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>
+    );
 
+    expect(screen.getByTestId('auth-provider')).toBeInTheDocument();
+  });
+
+  it('renders login page at /login route', () => {
     render(
       <MemoryRouter initialEntries={['/login']}>
         <App />
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Login Page')).toBeInTheDocument();
-    });
-
-    expect(global.fetch).not.toHaveBeenCalled();
+    expect(screen.getByText('Login Page')).toBeInTheDocument();
   });
 
-  it('clears auth cookies when token is invalid', async () => {
-    mockCookies.get.mockImplementation((key) => {
-      if (key === 'accessToken') return 'bad-token';
-      if (key === 'userRole') return 'nurse';
-      return undefined;
-    });
-
-    global.fetch.mockResolvedValue({ ok: false });
-
+  it('renders register page at /register route', () => {
     render(
       <MemoryRouter initialEntries={['/register']}>
         <App />
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(mockCookies.remove).toHaveBeenCalledWith('accessToken');
-    });
-    expect(mockCookies.remove).toHaveBeenCalledWith('userRole');
+    expect(screen.getByText('Register Page')).toBeInTheDocument();
   });
 
-  it('syncs role cookie when auth endpoint returns role', async () => {
-    mockCookies.get.mockImplementation((key) => {
-      if (key === 'accessToken') return 'good-token';
-      if (key === 'userRole') return 'patient';
-      return undefined;
-    });
-
-    global.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({ role: 'doctor' }),
-    });
-
+  it('renders home page at / route', () => {
     render(
-      <MemoryRouter initialEntries={['/login']}>
+      <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(mockCookies.set).toHaveBeenCalledWith('userRole', 'doctor', { sameSite: 'Lax' });
-    });
+    expect(screen.getByText('Home Page')).toBeInTheDocument();
   });
 });

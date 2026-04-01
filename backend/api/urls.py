@@ -24,7 +24,7 @@ from .views import (
     NurseTriageNoteFinalizeView,
     PatientArchivedSessionListView,
 )
-from .views.views import get_current_user, upload_file, get_patient_id, transcribe, upload_ocr, get_scanned_documents
+from .views.views import get_current_user, upload_file, get_patient_id, transcribe, upload_ocr, get_scanned_documents, healthcheck
 
 # Create router and register ViewSets
 router = SimpleRouter()
@@ -36,6 +36,9 @@ router.register(r'nurse/todos', NurseTodoTaskViewSet, basename='nurse-todos')
 router.register(r'doctor/availability', DoctorAvailabilityViewSet, basename='doctor-availability')
 
 urlpatterns = [
+    # Health check
+    path('healthcheck/', healthcheck, name='healthcheck'),
+    
     # Auth endpoints
     path('register/', RegisterView.as_view(), name='auth_register'),
     

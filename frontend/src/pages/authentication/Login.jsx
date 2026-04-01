@@ -15,11 +15,13 @@ function applyAccessibilityStyles(fontSize, highContrastMode) {
     }
     root.style.filter = highContrastMode ? 'contrast(1.2)' : '';
 }
+import { useAuth } from '../../contexts/AuthContext.jsx';
 
 const Login = () => {
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const navigate = useNavigate();
+    const { refreshUser } = useAuth();
     const handleLogin = async (e) => {
         e.preventDefault();
         
@@ -42,13 +44,14 @@ const Login = () => {
 
                 console.log("Login - User Data:", userData); // Debugging
 
-                Cookies.set('userRole', userData.role, { sameSite: 'Lax' });
                 Cookies.set('settingsUserKey', userData.username || `${userData.role || 'user'}-user`, { sameSite: 'Lax' });
                 Cookies.set('accessToken', data.access, { 
                     expires: 1, // 1 day expiration
                     secure: true, // Only send over HTTPS
                     sameSite: 'Lax' 
                 }); // Store token in cookie
+
+                await refreshUser();
 
                 // Hydrate settings immediately after login so no page refresh is required.
                 try {

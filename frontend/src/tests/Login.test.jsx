@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Cookies from 'js-cookie';
 import { MemoryRouter } from 'react-router-dom';
 import Login from '../pages/authentication/Login';
 
 const mockNavigate = vi.fn();
+const mockRefreshUser = vi.fn();
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -17,7 +18,17 @@ vi.mock('react-router-dom', async () => {
 vi.mock('js-cookie', () => ({
   default: {
     set: vi.fn(),
+    get: vi.fn(),
+    remove: vi.fn(),
   },
+}));
+
+vi.mock('../contexts/AuthContext.jsx', () => ({
+  useAuth: vi.fn(() => ({
+    refreshUser: mockRefreshUser,
+    role: null,
+    loading: false,
+  })),
 }));
 
 const renderLogin = () =>
@@ -30,13 +41,13 @@ const renderLogin = () =>
 describe('Login', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    mockNavigate.mockReset();
-    //globalThis.setRole = vi.fn();
+    mockNavigate.mockClear();
+    mockRefreshUser.mockClear();
+    mockRefreshUser.mockResolvedValue({ role: 'patient' });
   });
 
   afterEach(() => {
     vi.clearAllMocks();
-    //delete globalThis.setRole;
   });
 
   it('renders login form elements', () => {
@@ -96,15 +107,12 @@ describe('Login', () => {
     ['doctor', '/doctor/dashboard'],
     ['patient', '/patient/dashboard'],
   ])('redirects %s user to %s after successful login', async (role, expectedPath) => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ access: 'fake-token' }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ role }),
-      });
+    mockRefreshUser.mockResolvedValue({ role });
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ access: 'fake-token', role }),
+    });
 
     const { container } = renderLogin();
 
@@ -117,9 +125,11 @@ describe('Login', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /log in/i }));
 
-    await screen.findByRole('button', { name: /log in/i });
+    await waitFor(() => {
+      expect(mockRefreshUser).toHaveBeenCalled();
+    });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining('/token/'),
@@ -134,14 +144,51 @@ describe('Login', () => {
         }),
       })
     );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      expect.stringContaining('/settings/'),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer fake-token',
+        }),
+      })
+    );
 
-    //expect(globalThis.setRole).toHaveBeenCalledWith(role);
-    expect(Cookies.set).toHaveBeenCalledWith('userRole', role, { sameSite: 'Lax' });
     expect(Cookies.set).toHaveBeenCalledWith('accessToken', 'fake-token', {
       expires: 1,
       secure: true,
       sameSite: 'Lax',
     });
+
     expect(mockNavigate).toHaveBeenCalledWith(expectedPath);
+  });
+
+  it('calls refreshUser after setting access token', async () => {
+    mockRefreshUser.mockResolvedValue({ role: 'doctor' });
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ access: 'test-token' }),
+    });
+
+    const { container } = renderLogin();
+
+    fireEvent.change(screen.getByPlaceholderText(/username/i), {
+      target: { value: 'testuser' },
+    });
+
+    const passwordInput = container.querySelector('input[type="password"]');
+    fireEvent.change(passwordInput, { target: { value: 'testpass' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /log in/i }));
+
+    await waitFor(() => {
+      expect(Cookies.set).toHaveBeenCalledWith('accessToken', 'test-token', {
+        expires: 1,
+        secure: true,
+        sameSite: 'Lax',
+      });
+      expect(mockRefreshUser).toHaveBeenCalled();
+    });
   });
 });

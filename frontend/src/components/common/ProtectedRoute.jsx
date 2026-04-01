@@ -1,18 +1,23 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import Cookies from 'js-cookie';
+import { useAuth } from '../../contexts/AuthContext.jsx';
 
 const ProtectedRoute = ({ allowedRoles }) => {
     const token = Cookies.get('accessToken');
-    const userRole = Cookies.get('userRole');
+    const { role, loading } = useAuth();
 
     console.log("ProtectedRoute - Token:", token);
-    console.log("ProtectedRoute - User Role:", userRole);
+    console.log("ProtectedRoute - User Role:", role);
+
+    if (loading) {
+        return null;
+    }
 
     if (!token) {
         return <Navigate to="/login" replace />;
     }
 
-    if (!allowedRoles.includes(userRole)) {
+    if (!allowedRoles.includes(role)) {
         return <Navigate to="/" replace />; 
     }
 

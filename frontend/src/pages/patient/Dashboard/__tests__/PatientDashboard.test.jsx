@@ -10,6 +10,7 @@ const {
   mockGetUserLoginStatus,
   mockGetPatientProfileByUserId,
   mockTranscribeAudio,
+  mockGetPatientArchivedSessions,
   mockCheckInPatient,
   mockGetQueue,
   mockGetPatientHistory,
@@ -18,6 +19,7 @@ const {
   mockGetUserLoginStatus: vi.fn(),
   mockGetPatientProfileByUserId: vi.fn(),
   mockTranscribeAudio: vi.fn(),
+  mockGetPatientArchivedSessions: vi.fn(),
   mockCheckInPatient: vi.fn(),
   mockGetQueue: vi.fn(),
   mockGetPatientHistory: vi.fn(),
@@ -35,6 +37,7 @@ vi.mock('../../../../services/api', () => ({
   getUserLoginStatus: mockGetUserLoginStatus,
   getPatientProfileByUserId: mockGetPatientProfileByUserId,
   transcribeAudio: mockTranscribeAudio,
+  getPatientArchivedSessions: mockGetPatientArchivedSessions,
 }));
 
 vi.mock('../../../../services/queueService', () => ({
@@ -61,6 +64,7 @@ describe('PatientDashboard', () => {
     vi.clearAllMocks();
     mockGetUserLoginStatus.mockResolvedValue({ data: { user_id: 99 } });
     mockGetPatientProfileByUserId.mockResolvedValue({ data: { id: 99 } });
+    mockGetPatientArchivedSessions.mockResolvedValue({ data: { results: [] } });
     mockGetQueue.mockResolvedValue({ data: [] });
     mockGetPatientHistory.mockResolvedValue({ data: [] });
   });
@@ -137,6 +141,25 @@ describe('PatientDashboard', () => {
   });
 
   it('renders history tab and selected visit summary details', async () => {
+    mockGetPatientArchivedSessions.mockResolvedValue({
+      data: {
+        results: [
+          {
+            queueEntryId: 1,
+            diagnosis: {
+              primaryDiagnosis: 'First visit note',
+            },
+          },
+          {
+            queueEntryId: 2,
+            diagnosis: {
+              primaryDiagnosis: 'Second visit note',
+            },
+          },
+        ],
+      },
+    });
+
     mockGetPatientHistory.mockResolvedValue({
       data: [
         {
@@ -146,7 +169,6 @@ describe('PatientDashboard', () => {
           check_in_time: '2026-03-20T10:15:00.000Z',
           status: 'completed',
           status_display: 'Completed',
-          doctor_summary_notes: 'First visit note',
         },
         {
           id: 2,
@@ -155,7 +177,6 @@ describe('PatientDashboard', () => {
           check_in_time: '2026-03-21T11:20:00.000Z',
           status: 'completed',
           status_display: 'Completed',
-          doctor_summary_notes: 'Second visit note',
         },
       ],
     });

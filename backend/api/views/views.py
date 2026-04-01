@@ -25,6 +25,19 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 User = get_user_model()
 
 
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def healthcheck(request):
+    """
+    Health check endpoint to verify backend connectivity.
+    Used by frontend to confirm backend is running and responsive.
+    """
+    return Response({
+        'status': 'ok',
+        'message': 'Backend connected successfully'
+    })
+
+
 @api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def get_current_user(request):

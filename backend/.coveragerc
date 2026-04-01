@@ -1,0 +1,7 @@
+[run]
+source =
+    .
+omit =
+    */_remote_module_non_scriptable
+    backend/_remote_module_non_scriptable
+    */site-packages/*

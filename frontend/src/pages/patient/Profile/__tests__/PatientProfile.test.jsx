@@ -6,14 +6,14 @@ import { MantineProvider } from '@mantine/core';
 import PatientProfilePage from '../PatientProfile.jsx';
 
 const {
-  mockGetCookie,
+  mockUseAuth,
   mockSearchPatients,
   mockGetPatientProfile,
   mockCreatePatient,
   mockUpdatePatient,
   mockGetUserLoginStatus,
 } = vi.hoisted(() => ({
-  mockGetCookie: vi.fn(),
+  mockUseAuth: vi.fn(),
   mockSearchPatients: vi.fn(),
   mockGetPatientProfile: vi.fn(),
   mockCreatePatient: vi.fn(),
@@ -21,10 +21,8 @@ const {
   mockGetUserLoginStatus: vi.fn(),
 }));
 
-vi.mock('js-cookie', () => ({
-  default: {
-    get: mockGetCookie,
-  },
+vi.mock('../../../../contexts/AuthContext.jsx', () => ({
+  useAuth: mockUseAuth,
 }));
 
 vi.mock('../../../../services/patientService.js', () => ({
@@ -58,7 +56,7 @@ function renderPage(initialEntries = ['/patient/profile']) {
 describe('PatientProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetCookie.mockReturnValue('patient');
+    mockUseAuth.mockReturnValue({ role: 'patient', loading: false, refreshUser: vi.fn() });
     mockGetUserLoginStatus.mockResolvedValue({
       data: {
         user_id: 42,
@@ -127,7 +125,7 @@ describe('PatientProfilePage', () => {
   });
 
   it('shows nurse search flow and allows selecting a patient without profile', async () => {
-    mockGetCookie.mockReturnValue('nurse');
+    mockUseAuth.mockReturnValue({ role: 'nurse', loading: false, refreshUser: vi.fn() });
     mockSearchPatients.mockResolvedValue({
       data: {
         results: [

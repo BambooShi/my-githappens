@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import Cookies from 'js-cookie';
 // import { Stethoscope, User, BriefcaseMedical } from 'lucide-react';
 import './Login.css'; // We can reuse the CSS file or create Register.css
 import { notifications } from '@mantine/notifications';
+import { useAuth } from '../../contexts/AuthContext.jsx';
 
 export default function Register() {
     const [formData, setFormData] = useState({
@@ -15,7 +15,7 @@ export default function Register() {
         role: 'patient', // Default matches the image
     });
 
-    const userRole = Cookies.get('userRole'); // Get user role from cookie for post-registration navigation in case of nurse registration
+    const { role: userRole } = useAuth();
 
     const navigate = useNavigate();
 
