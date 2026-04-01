@@ -204,8 +204,10 @@ export function VoiceScribe() {
         if (queueResponse.ok) {
           const queueData = await queueResponse.json();
           const queueEntries = Array.isArray(queueData) ? queueData : queueData.results || [];
-          // Filter for this patient
-          const patientQueueEntries = queueEntries.filter(entry => entry.patient === patientUserId);
+          // Filter for this patient and exclude pending_assignment status
+          const patientQueueEntries = queueEntries.filter(entry => 
+            entry.patient === patientUserId && entry.status !== 'pending_assignment'
+          );
           allConsultations = allConsultations.concat(patientQueueEntries);
         }
       } catch (err) {
