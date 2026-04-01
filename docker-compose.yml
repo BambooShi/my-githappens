@@ -38,6 +38,17 @@ services:
       postgres:
         condition: service_healthy
     command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+  
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: githappens-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    tty: true
 
 volumes:
   postgres_data:
