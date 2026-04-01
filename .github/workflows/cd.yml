@@ -1,0 +1,66 @@
+name: CD
+
+on:
+  # ensures CD only runs after the CI workflow finishes on the main branch
+  # CD will not trigger for PR
+  # TODO: Temp test setup: run CD only after CI succeeds on current branch and main.
+  #       Remove feature/CD-pipeline before merging to main!!!!!!
+  workflow_run:
+    workflows: ["CI"]
+    branches: [main, feature/CD-pipeline]
+    types: [completed]
+
+jobs:
+  deploy-azure-backend-canary:
+    # Azure deployment path for backend canary slot.
+    # This job runs only when repo variable DEPLOY_TARGET is set to 'azure'.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && vars.DEPLOY_TARGET == 'azure' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log deployment metadata
+        run: |
+          echo "Deploy target         : Azure App Service (Backend Canary)"
+          echo "Deploying commit SHA  : ${{ github.event.workflow_run.head_sha }}"
+          echo "CI run title          : ${{ github.event.workflow_run.display_title }}"
+          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion }}"
+          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch }}"
+
+      - name: Deploy backend canary container to Azure slot
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_BACKEND_WEBAPP_NAME }}
+          slot-name: canary
+          publish-profile: ${{ secrets.AZURE_BACKEND_PUBLISH_PROFILE }}
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-backend:latest
+
+  deploy-azure-frontend-canary:
+    # Azure deployment path for frontend canary slot.
+    # This job runs only when repo variable DEPLOY_TARGET is set to 'azure'.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && vars.DEPLOY_TARGET == 'azure' }}
+    runs-on: ubuntu-latest
+    needs: [deploy-azure-backend-canary]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log deployment metadata
+        run: |
+          echo "Deploy target         : Azure App Service (Frontend Canary)"
+          echo "Deploying commit SHA  : ${{ github.event.workflow_run.head_sha }}"
+          echo "CI run title          : ${{ github.event.workflow_run.display_title }}"
+          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion }}"
+          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch }}"
+
+      - name: Deploy frontend canary container to Azure slot
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_FRONTEND_WEBAPP_NAME }}
+          slot-name: canary
+          publish-profile: ${{ secrets.AZURE_FRONTEND_PUBLISH_PROFILE }}
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend:latest
+
