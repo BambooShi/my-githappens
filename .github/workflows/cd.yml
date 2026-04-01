@@ -1,14 +1,15 @@
 name: CD
 
 on:
-  # ensures CD only runs after the CI workflow finishes on the main branch
-  # CD will not trigger for PR
-  # TODO: Temp test setup: run CD only after CI succeeds on current branch and main.
-  #       Remove feature/CD-pipeline before merging to main!!!!!!
-  workflow_run:
-    workflows: ["CI"]
-    branches: [main, feature/CD-pipeline]
-    types: [completed]
+  # Temporary test setup: trigger CD directly on pushes to the feature branch.
+  # TODO: remove "push" block and uncomment "workflow_run" block to trigger CD only after successful CI runs on main and feature branches.
+  push:
+    branches: [feature/CD-pipeline]
+  # ensures CD runs only after a successful CI run on main
+  # workflow_run:
+  #   workflows: ["CI"]
+  #   branches: [main, feature/CD-pipeline]
+  #   types: [completed]
   workflow_dispatch:
 
 env:
