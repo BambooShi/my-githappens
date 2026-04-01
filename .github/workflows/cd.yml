@@ -1,6 +1,7 @@
 name: CD
 
 on:
+  # TODO: test
   # Temporary test setup: trigger CD directly on pushes to the feature branch.
   # TODO: remove "push" block and uncomment "workflow_run" block to trigger CD only after successful CI runs on main and feature branches.
   push:
