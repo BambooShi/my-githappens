@@ -1,6 +1,6 @@
 import React from 'react';
-import { VoiceScribe } from '../../components/common/VoiceScribe';
+import { NurseScribeHub } from '../../components/common/NurseScribeHub';
 
 export default function VoiceScribePage() {
-  return <VoiceScribe />;
+  return <NurseScribeHub />;
 }

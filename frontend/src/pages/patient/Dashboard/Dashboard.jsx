@@ -18,6 +18,7 @@ import {
   Modal,
   Alert,
   Badge,
+  Divider,
 } from '@mantine/core';
 import { IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
 import { getUserLoginStatus, getPatientProfileByUserId, transcribeAudio, getPatientArchivedSessions } from '../../../services/api';
@@ -526,38 +527,73 @@ export default function PatientDashboard() {
                 </Grid.Col>
 
                 <Grid.Col span={{ base: 12, md: 7 }}>
-                  <Paper withBorder radius="md" p="md" h="100%">
-                    <Title order={4}>Doctor Summary Notes</Title>
-                    {selectedVisit ? (
-                      <Stack gap="xs" mt="xs">
-                        <Text size="sm" c="dimmed">
-                          Visit Date: {formatVisitDate(selectedVisit.visit_date)}
-                          {formatCheckInTime(selectedVisit.check_in_time)
-                            ? ` at ${formatCheckInTime(selectedVisit.check_in_time)}`
-                            : ''}
-                        </Text>
-                        <Text size="sm" c="dimmed">
-                          {selectedVisit.assigned_doctor_name
-                            ? `Doctor: Dr. ${selectedVisit.assigned_doctor_name}`
-                            : 'Doctor: Not assigned'}
-                        </Text>
-                        <Textarea
-                          value={
-                            selectedDetailedVisit?.diagnosis?.primaryDiagnosis ||
-                            'No doctor summary available for this visit.'
-                          }
-                          readOnly
-                          autosize
-                          minRows={8}
-                          maxRows={16}
-                        />
-                      </Stack>
-                    ) : (
-                      <Text size="sm" c="dimmed" mt="sm">
+                  {selectedVisit ? (
+                    <Stack gap="md">
+                      <Text size="sm" c="dimmed">
+                        Visit Date: {formatVisitDate(selectedVisit.visit_date)}
+                        {formatCheckInTime(selectedVisit.check_in_time)
+                          ? ` at ${formatCheckInTime(selectedVisit.check_in_time)}`
+                          : ''}
+                      </Text>
+                      <Text size="sm" c="dimmed">
+                        {selectedVisit.assigned_doctor_name
+                          ? `Doctor: Dr. ${selectedVisit.assigned_doctor_name}`
+                          : 'Doctor: Not assigned'}
+                      </Text>
+
+                      <Paper withBorder radius="md" p="md">
+                        <Stack gap="md">
+                          <Title order={4}>Consultation</Title>
+                          <Divider />
+
+                          <Box>
+                            <Text size="sm" c="dimmed">Assessment of Patient Capacity</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.consultation?.capacityAssessment || '—'}
+                            </Text>
+                          </Box>
+
+                          <Divider variant="dashed" />
+
+                          <Box>
+                            <Text size="sm" c="dimmed">Additional Notes</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.consultation?.additionalNotes || '—'}
+                            </Text>
+                          </Box>
+                        </Stack>
+                      </Paper>
+
+                      <Paper withBorder radius="md" p="md">
+                        <Stack gap="md">
+                          <Title order={4}>Diagnosis</Title>
+                          <Divider />
+                          <Box>
+                            <Text size="sm" c="dimmed">Primary Diagnosis</Text>
+                            <Text>{selectedDetailedVisit?.diagnosis?.primaryDiagnosis || '—'}</Text>
+                          </Box>
+                          <Box>
+                            <Text size="sm" c="dimmed">Differential Diagnosis</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.diagnosis?.differentialDiagnosis || '—'}
+                            </Text>
+                          </Box>
+                          <Box>
+                            <Text size="sm" c="dimmed">Clinical Impression</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.diagnosis?.clinicalImpression || '—'}
+                            </Text>
+                          </Box>
+                        </Stack>
+                      </Paper>
+                    </Stack>
+                  ) : (
+                    <Paper withBorder radius="md" p="md" h="100%">
+                      <Text size="sm" c="dimmed">
                         Select a visit to view summary notes.
                       </Text>
-                    )}
-                  </Paper>
+                    </Paper>
+                  )}
                 </Grid.Col>
               </Grid>
             </Paper>

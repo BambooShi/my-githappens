@@ -98,6 +98,9 @@ class DoctorArchivedSessionListView(APIView):
                 'dischargeDate': record.queue_entry.service_ended_at or record.finalized_at,
                 'reasonForVisit': record.queue_entry.chief_complaint,
                 'tags': tags,
+                'consultation': {
+                    'additionalNotes': record.additional_notes,
+                },
                 'diagnosis': {
                     'primaryDiagnosis': record.primary_diagnosis,
                     'differentialDiagnosis': record.differential_diagnosis,
@@ -165,6 +168,10 @@ class PatientArchivedSessionListView(APIView):
                 'dischargeDate': record.queue_entry.service_ended_at or record.finalized_at,
                 'reasonForVisit': record.queue_entry.chief_complaint,
                 'tags': tags,
+                'consultation': {
+                    'capacityAssessment': record.capacity_assessment,
+                    'additionalNotes': record.additional_notes,
+                },
                 'diagnosis': {
                     'primaryDiagnosis': record.primary_diagnosis,
                     'differentialDiagnosis': record.differential_diagnosis,
