@@ -5,7 +5,6 @@ Testing models, services, and views following Django testing conventions.
 
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from django.utils import timezone
 from datetime import date, timedelta
 import time
 
@@ -337,6 +336,8 @@ class AssignmentHistoryModelTests(TestCase):
         histories = AssignmentHistory.objects.filter(queue_entry=self.queue_entry)
         # Most recent should be first
         self.assertEqual(histories[0].id, history2.id)
+        # Oldest should be second
+        self.assertEqual(histories[1].id, history1.id)
 
 
 class DoctorAvailabilityModelTests(TestCase):

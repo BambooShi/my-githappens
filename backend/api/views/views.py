@@ -19,7 +19,6 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
 from django.core.mail import send_mail
-from django.template.loader import render_to_string
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 User = get_user_model()
@@ -97,7 +96,7 @@ def get_patient_id(request):
                     })
             except User.DoesNotExist:
                 return Response({'error': 'Patient not found'}, status=404)
-    except Exception as e:
+    except Exception as e:  # noqa: F841
         return Response({'error': 'Patient profile not found'}, status=404)
 
 

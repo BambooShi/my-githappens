@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 
 import VoiceScribePage from '../VoiceScribe.jsx';
 
-vi.mock('../../../components/common/VoiceScribe', () => ({
-  VoiceScribe: () => <div>Mock Nurse VoiceScribe</div>,
+vi.mock('../../../components/common/NurseScribeHub', () => ({
+  NurseScribeHub: () => <div>Mock Nurse VoiceScribe</div>,
 }));
 
 describe('Nurse VoiceScribe page', () => {

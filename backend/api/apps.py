@@ -6,4 +6,4 @@ class ApiConfig(AppConfig):
     name = 'api'
 
     def ready(self):
-        import api.models # Ensure signal handlers are connected when the app is ready
+        import api.models  # noqa: F401  # Ensure signal handlers are connected when the app is ready

@@ -3,7 +3,7 @@
 
 # Healthcare OCR and Voice-To-Text System
 
-A full-stack Healthcare Management System built with **Django (backend)**, **React + Mantine UI (frontend)** and **PostgreSQL (database)**.    
+A full-stack Healthcare Management System built with **Django (backend)**, **React + Mantine UI (frontend)** and **PostgreSQL (database)**    
 
 <br>
 

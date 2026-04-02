@@ -96,8 +96,7 @@ export default function DoctorDashboard() {
   };
 
   useEffect(() => {
-    // Fetch appointments from API
-    const fetchAppointments = async () => {
+    const loadDashboard = async () => {
       try {
         const doc_id = await fetchDoctorId();
         if (!doc_id) {
@@ -129,10 +128,7 @@ export default function DoctorDashboard() {
       } catch (error) {
         console.error('Error fetching appointments:', error);
       }
-    };
 
-    // Fetch recent notes from archived sessions
-    const fetchRecentNotes = async () => {
       try {
         const response = await fetch(`${import.meta.env.VITE_API_URL}/doctor-patient-sessions/`, {
           headers: { Authorization: `Bearer ${Cookies.get('accessToken')}` },
@@ -159,8 +155,7 @@ export default function DoctorDashboard() {
       }
     };
 
-    fetchAppointments();
-    fetchRecentNotes();
+    loadDashboard();
   }, []);
 
   return (
