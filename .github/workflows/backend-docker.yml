@@ -1,9 +1,11 @@
 name: Backend Docker Publish
 
+# TODO: remove the temp branch
 on:
   push:
     branches: 
       - main
+      - feature/CD-pipeline
 
 jobs:
   build-and-push-backend:
@@ -62,6 +64,9 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
+          build-args: |
+            # Keep frontend image environment-agnostic; nginx routes /api at runtime.
+            VITE_API_URL=/api
           file: ./frontend/Dockerfile
           push: true
           platforms: linux/amd64 # Ensure compatibility with Azure App Service's Linux containers

@@ -10,7 +10,6 @@ on:
   #   workflows: ["CI"]
   #   branches: [main]
   #   types: [completed]
-  workflow_dispatch:
 
 env:
   # Non-sensitive deployment config - kept local so it is version-controlled and readable.
@@ -19,6 +18,8 @@ env:
   FRONTEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend:latest
   AZURE_BACKEND_WEBAPP_NAME: githappens-backend
   AZURE_FRONTEND_WEBAPP_NAME: githappens-frontend
+  BACKEND_CANARY_URL: https://githappens-backend-canary-cvaja0h0e2fghzfs.canadaeast-01.azurewebsites.net
+  FRONTEND_CANARY_URL: https://githappens-frontend-canary-exapfeerfff7dwc6.canadaeast-01.azurewebsites.net
 
 jobs:
   deploy-azure-backend-canary:
@@ -75,4 +76,21 @@ jobs:
           slot-name: canary
           publish-profile: ${{ secrets.AZURE_FRONTEND_CANARY_PUBLISH_PROFILE }}
           images: ${{ env.FRONTEND_IMAGE }}
+
+  verify-canary-connectivity:
+    # Publish profile deployment cannot edit app settings, so verify connectivity via public URLs.
+    if: ${{ vars.DEPLOY_TARGET == 'azure' }}
+    runs-on: ubuntu-latest
+    needs: [deploy-azure-frontend-canary]
+
+    steps:
+      - name: Verify backend canary health endpoint
+        run: |
+          curl --fail --show-error --silent --retry 10 --retry-delay 6 \
+            "${{ env.BACKEND_CANARY_URL }}/api/healthcheck/"
+
+      - name: Verify frontend canary can reach backend through /api proxy
+        run: |
+          curl --fail --show-error --silent --retry 10 --retry-delay 6 \
+            "${{ env.FRONTEND_CANARY_URL }}/api/healthcheck/"
 

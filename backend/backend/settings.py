@@ -28,7 +28,11 @@ SECRET_KEY = config('DJANGO_SECRET_KEY', default='django-insecure-sprint0-demo')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = config(
+    'ALLOWED_HOSTS',
+    default='localhost,127.0.0.1,githappens-backend-ece3gggshbg3ehgs.canadaeast-01.azurewebsites.net,githappens-backend-canary-cvaja0h0e2fghzfs.canadaeast-01.azurewebsites.net',
+    cast=Csv(),
+)
 
 # Custom user model
 AUTH_USER_MODEL = 'api.CustomUser'
@@ -148,8 +152,17 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-# CORS Configuration (allow frontend to talk to backend)
-CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:3000', cast=Csv())
+# CORS/CSRF Configuration (allow frontend origins to call backend)
+CORS_ALLOWED_ORIGINS = config(
+    'CORS_ALLOWED_ORIGINS',
+    default='http://localhost:3000,http://127.0.0.1:3000,https://githappens-frontend-bbeha8d9aqhacraq.canadaeast-01.azurewebsites.net,https://githappens-frontend-canary-exapfeerfff7dwc6.canadaeast-01.azurewebsites.net',
+    cast=Csv(),
+)
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='http://localhost:3000,http://127.0.0.1:3000,https://githappens-frontend-bbeha8d9aqhacraq.canadaeast-01.azurewebsites.net,https://githappens-frontend-canary-exapfeerfff7dwc6.canadaeast-01.azurewebsites.net',
+    cast=Csv(),
+)
 
 # Email backend for development (prints emails to console)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
