@@ -10,6 +10,7 @@ RUN apt-get update \
        gcc \
        g++ \
        python3-dev \
+         poppler-utils \
        libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
