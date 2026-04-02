@@ -1,11 +1,9 @@
 name: Backend Docker Publish
 
-# TODO: remove the temp branch
 on:
   push:
     branches: 
       - main
-      - feature/CD-pipeline
 
 jobs:
   build-and-push-backend:
