@@ -32,42 +32,6 @@ class NurseTodoTaskSerializer(serializers.ModelSerializer):
     # Grabs the nurse's username through the foreign key relationship, 
     # for displaying purpose in frontend.
     nurse_username = serializers.ReadOnlyField(source='nurse.username')
-    
-    class Meta:
-        model = NurseTodoTask
-        fields = [
-            'id',
-            'nurse',
-            'nurse_username',  # TODO: change to full name later if wanted
-            'task_description',
-            'note',
-            'patient_name',
-            'patient_room',
-            'completed',
-            'created_at',
-            'completed_at'
-        ]
-        read_only_fields = ['id', 'nurse', 'created_at', 'completed_at']
-    
-    def create(self, validated_data):
-        """
-        Auto-assign the nurse from request context as the nurse for the task.
-        """
-        request = self.context.get('request')
-        if request and hasattr(request, 'user'):
-            validated_data['nurse'] = request.user
-        return super().create(validated_data)
-
-
-
-class NurseTodoTaskSerializer(serializers.ModelSerializer):
-    """
-    Serializer for nurse todo tasks.
-    Automatically associates task with logged-in nurse user.
-    """
-    # Grabs the nurse's username through the foreign key relationship, 
-    # for displaying purpose in frontend.
-    nurse_username = serializers.ReadOnlyField(source='nurse.username')
 
     # Explicitly optional to not trigger type-coercion validation error
     patient_name = serializers.CharField(required=False, allow_blank=True, allow_null=True)

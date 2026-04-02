@@ -177,7 +177,7 @@ export default function PatientDashboard() {
       setHistoryError('');
 
       const detailedResponse = await getPatientArchivedSessions();
-      const detailedHistoryList = Array.isArray(detailedResponse?.data.results)
+      const detailedHistoryList = Array.isArray(detailedResponse?.data?.results)
         ? detailedResponse.data.results
         : [];
 
@@ -568,6 +568,19 @@ export default function PatientDashboard() {
                         <Stack gap="md">
                           <Title order={4}>Diagnosis</Title>
                           <Divider />
+
+                          <Box>
+                            <Text size="sm" c="dimmed">Doctor Summary Notes</Text>
+                            <Textarea
+                              value={selectedDetailedVisit?.diagnosis?.primaryDiagnosis || ''}
+                              readOnly
+                              minRows={3}
+                              autosize
+                            />
+                          </Box>
+
+                          <Divider variant="dashed" />
+
                           <Box>
                             <Text size="sm" c="dimmed">Primary Diagnosis</Text>
                             <Text>{selectedDetailedVisit?.diagnosis?.primaryDiagnosis || '—'}</Text>

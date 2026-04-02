@@ -30,4 +30,5 @@ __all__ = [
     'DoctorAvailability',
     'PatientDirectoryEntry',
     'UserSettings',
+    'ScannedDocument',
 ]

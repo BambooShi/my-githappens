@@ -3,7 +3,6 @@ import easyocr
 import cv2
 import numpy as np
 from pdf2image import convert_from_bytes
-import re
 
 from gliner import GLiNER
 import medspacy

@@ -48,4 +48,23 @@ describe('TodoItem', () => {
     fireEvent.click(screen.getByRole('button', { name: /delete task/i }));
     expect(onDelete).toHaveBeenCalledWith(9);
   });
+
+  it('renders without room metadata or delete button when optional props are missing', () => {
+    render(
+      <MantineProvider>
+        <TodoItem
+          id={12}
+          label="Take vitals"
+          note="Morning rounds"
+          done={false}
+          onToggle={() => {}}
+        />
+      </MantineProvider>
+    );
+
+    expect(screen.getByText('Take vitals')).toBeInTheDocument();
+    expect(screen.getByText('Morning rounds')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/delete task/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/room/i)).not.toBeInTheDocument();
+  });
 });
