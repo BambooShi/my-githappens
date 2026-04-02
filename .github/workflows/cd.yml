@@ -5,12 +5,11 @@ on:
   # TODO: remove "push" block and uncomment "workflow_run" block to trigger CD only after successful CI runs on main and feature branches.
   push:
     branches: [feature/CD-pipeline]
-  # ensures CD runs only after a successful CI run on main
+  # Deploy only after workflow completions on main.
   # workflow_run:
-  #   workflows: ["CI"]
+  #   workflows: ["CI", "Backend Docker Publish"]
   #   branches: [main]
   #   types: [completed]
-  workflow_dispatch:
 
 env:
   # Non-sensitive deployment config - kept local so it is version-controlled and readable.
@@ -21,12 +20,77 @@ env:
   AZURE_FRONTEND_WEBAPP_NAME: githappens-frontend
 
 jobs:
+  gate-deploy:
+    # For automated runs, require both CI and image publish to have succeeded for the same SHA.
+    # TODO:  add back: "if: {{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      deploy_sha: ${{ steps.pick_sha.outputs.deploy_sha }}
+
+    steps:
+      - name: Determine target SHA
+        id: pick_sha
+        run: |
+          # TODO: when switching CD back to workflow_run on main, use "github.event.workflow_run.head_sha"
+          # instead of "github.sha".
+          echo "deploy_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      # Temporary branch-testing gate: wait until both CI and image publish succeed for this SHA.
+      # TODO: when CD is switched back to workflow_run on main, simplify this to workflow_run conclusion checks.
+      - name: Verify CI and image publish success for target SHA
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const targetSha = `${{ steps.pick_sha.outputs.deploy_sha }}`;
+
+            function getConclusionByName(runs, workflowName) {
+              const run = runs.find((r) => r.name === workflowName);
+              return run ? run.conclusion : null;
+            }
+
+            async function getRunsForSha() {
+              const response = await github.rest.actions.listWorkflowRunsForRepo({
+                owner,
+                repo,
+                event: 'push',
+                head_sha: targetSha,
+                per_page: 100,
+              });
+              return response.data.workflow_runs;
+            }
+
+            const maxAttempts = 40;
+            const delayMs = 15000;
+
+            for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+              const runs = await getRunsForSha();
+              const ciConclusion = getConclusionByName(runs, 'CI');
+              const dockerConclusion = getConclusionByName(runs, 'Backend Docker Publish');
+
+              core.info(`Attempt ${attempt}/${maxAttempts} for ${targetSha}: CI=${ciConclusion}, Backend Docker Publish=${dockerConclusion}`);
+
+              if (ciConclusion === 'success' && dockerConclusion === 'success') {
+                core.info('Gate passed: CI and Backend Docker Publish are successful for target SHA.');
+                return;
+              }
+
+              if (ciConclusion === 'failure' || ciConclusion === 'cancelled' || dockerConclusion === 'failure' || dockerConclusion === 'cancelled') {
+                core.setFailed(`Gate failed for SHA ${targetSha}: CI=${ciConclusion}, Backend Docker Publish=${dockerConclusion}`);
+                return;
+              }
+
+              await new Promise((resolve) => setTimeout(resolve, delayMs));
+            }
+
+            core.setFailed(`Timed out waiting for CI and Backend Docker Publish success for SHA ${targetSha}.`);
+
   deploy-azure-backend-canary:
     # Azure deployment path for backend canary slot.
-    # This job runs only when repo variable DEPLOY_TARGET is set to 'azure'.
-    # TODO: add back "github.event.workflow_run.conclusion == 'success' &&"
-    if: ${{ vars.DEPLOY_TARGET == 'azure' }}
+    # Only runs once gate has verified success status of required workflow
     runs-on: ubuntu-latest
+    needs: [gate-deploy]
 
     steps:
       - name: Checkout code
@@ -36,9 +100,8 @@ jobs:
         run: |
           echo "Deploy target         : Azure App Service (Backend Canary)"
           echo "Deploying image tag   : ${{ env.BACKEND_IMAGE }}"
-          echo "CI run title          : ${{ github.event.workflow_run.display_title || 'manual-dispatch' }}"
-          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion || 'manual-dispatch' }}"
-          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch || github.ref_name }}"
+          echo "Deploy target SHA     : ${{ needs.gate-deploy.outputs.deploy_sha }}"
+          echo "Triggered by event    : ${{ github.event_name }}"
 
       - name: Deploy backend canary container to Azure slot
         uses: azure/webapps-deploy@v3
@@ -50,11 +113,8 @@ jobs:
 
   deploy-azure-frontend-canary:
     # Azure deployment path for frontend canary slot.
-    # This job runs only when repo variable DEPLOY_TARGET is set to 'azure'.
-    # TODO: add back "github.event.workflow_run.conclusion == 'success' &&"
-    if: ${{ vars.DEPLOY_TARGET == 'azure' }}
     runs-on: ubuntu-latest
-    needs: [deploy-azure-backend-canary]
+    needs: [gate-deploy, deploy-azure-backend-canary]
 
     steps:
       - name: Checkout code
@@ -64,9 +124,8 @@ jobs:
         run: |
           echo "Deploy target         : Azure App Service (Frontend Canary)"
           echo "Deploying image tag   : ${{ env.FRONTEND_IMAGE }}"
-          echo "CI run title          : ${{ github.event.workflow_run.display_title || 'manual-dispatch' }}"
-          echo "CI run conclusion     : ${{ github.event.workflow_run.conclusion || 'manual-dispatch' }}"
-          echo "Triggered by branch   : ${{ github.event.workflow_run.head_branch || github.ref_name }}"
+          echo "Deploy target SHA     : ${{ needs.gate-deploy.outputs.deploy_sha }}"
+          echo "Triggered by event    : ${{ github.event_name }}"
 
       - name: Deploy frontend canary container to Azure slot
         uses: azure/webapps-deploy@v3
