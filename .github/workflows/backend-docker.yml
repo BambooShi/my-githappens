@@ -36,6 +36,8 @@ jobs:
           file: ./backend/Dockerfile
           push: true
           platforms: linux/amd64 # Ensure compatibility with Azure App Service's Linux containers
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-backend:latest
   
   build-and-push-frontend:

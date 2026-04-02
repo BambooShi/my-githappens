@@ -1,3 +1,4 @@
+import os
 from django.contrib.auth import get_user_model
 from rest_framework import generics, status
 from rest_framework.views import APIView
@@ -31,10 +32,13 @@ def healthcheck(request):
     """
     Health check endpoint to verify backend connectivity.
     Used by frontend to confirm backend is running and responsive.
+    Also returns the git commit SHA baked in at image build time,
+    so CD can confirm the deployed image matches what was just built.
     """
     return Response({
         'status': 'ok',
-        'message': 'Backend connected successfully'
+        'message': 'Backend connected successfully',
+        'git_commit': os.environ.get('GIT_COMMIT', 'unknown'),
     })
 
 
