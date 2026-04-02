@@ -61,7 +61,7 @@ jobs:
               return response.data.workflow_runs;
             }
 
-            const maxAttempts = 40;
+            const maxAttempts = 100;
             const delayMs = 15000;
 
             for (let attempt = 1; attempt <= maxAttempts; attempt++) {
