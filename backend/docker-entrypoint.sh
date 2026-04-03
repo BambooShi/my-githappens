@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+# Build static assets so WhiteNoise can serve them in production.
+python manage.py collectstatic --noinput
+
 # Apply pending migrations before serving requests.
 python manage.py migrate
 
