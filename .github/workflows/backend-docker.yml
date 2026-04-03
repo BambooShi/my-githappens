@@ -5,6 +5,7 @@ on:
   push:
     branches: 
       - main
+      - feature/CD-pipeline
 
 jobs:
   build-and-push-backend:

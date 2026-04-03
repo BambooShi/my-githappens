@@ -13,7 +13,6 @@ on:
 
 env:
   # Non-sensitive deployment config - kept local so it is version-controlled and readable.
-  # To change the deployed image tag, update the tag here (e.g. :1.2.3 for a pinned release).
   BACKEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-backend:latest
   FRONTEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend:latest
   AZURE_BACKEND_WEBAPP_NAME: githappens-backend
@@ -71,8 +70,7 @@ jobs:
 
               core.info(`Attempt ${attempt}/${maxAttempts} for ${targetSha}: CI=${ciConclusion}, Backend Docker Publish=${dockerConclusion}`);
 
-              # && dockerConclusion === 'success'
-              if (ciConclusion === 'success') {
+              if (ciConclusion === 'success' && dockerConclusion === 'success') {
                 core.info('Gate passed: CI and Backend Docker Publish are successful for target SHA.');
                 return;
               }
