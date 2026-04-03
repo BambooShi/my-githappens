@@ -35,13 +35,6 @@ COPY . .
 
 RUN chmod +x /app/docker-entrypoint.sh
 
-# Pre-download heavy ML models at image build time.
-# This bakes the model weights into the image so the container never attempts a
-# runtime download, eliminating xet channel errors and OOM crashes on first OCR
-# request
-RUN python -c "import easyocr; easyocr.Reader(['en'])" \
- && python -c "from gliner import GLiNER; GLiNER.from_pretrained('urchade/gliner_small-v2.1')"
-
 EXPOSE 8000
 
 CMD ["/app/docker-entrypoint.sh"]
