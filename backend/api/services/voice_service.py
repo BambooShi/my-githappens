@@ -8,17 +8,28 @@ logger = logging.getLogger(__name__)
 
 try:
     from faster_whisper import WhisperModel
-    # SINGLETON PATTERN: Initialize the model (medium model for excellent accuracy on medical terms) once
-    # This ensures only one WhisperModel instance exists for the entire application
-    # The model is cached and reused across all transcribe_audio() calls
-    # Using device="cpu" and compute_type="int8" for CPU-only mode without CUDA
-    # Upgraded from "small" to "medium" for excellent medical terminology recognition (~5-10x slower but significantly more accurate)
-    model = WhisperModel("medium", device="cpu", compute_type="int8")
     WHISPER_AVAILABLE = True
 except ImportError:
     logger.error("faster-whisper not installed. Run: pip install faster-whisper pydub")
-    model = None
+    WhisperModel = None
     WHISPER_AVAILABLE = False
+
+# Lazily initialize Whisper model on first transcription request.
+model = None
+
+
+def get_whisper_model():
+    global model
+    if not WHISPER_AVAILABLE:
+        raise Exception("faster-whisper is not installed. Please run: pip install faster-whisper pydub")
+    if model is None:
+        # SINGLETON PATTERN: Initialize the model (medium model for excellent accuracy on medical terms) once
+        # This ensures only one WhisperModel instance exists for the entire application
+        # The model is cached and reused across all transcribe_audio() calls
+        # Using device="cpu" and compute_type="int8" for CPU-only mode without CUDA
+        # Upgraded from "small" to "medium" for excellent medical terminology recognition (~5-10x slower but significantly more accurate)
+        model = WhisperModel("medium", device="cpu", compute_type="int8")
+    return model
 
 
 @csrf_exempt
@@ -36,9 +47,8 @@ def transcribe_audio(audio_file):
         The audio file is not persisted to disk. It's processed in memory
         and discarded after transcription.
     """
-    if not WHISPER_AVAILABLE:
-        raise Exception("faster-whisper is not installed. Please run: pip install faster-whisper pydub")
-    
+    whisper_model = get_whisper_model()
+
     temp_audio_path = None
     try:
         logger.info(f"Received audio file: {audio_file.name}, size: {audio_file.size} bytes")
@@ -65,7 +75,7 @@ def transcribe_audio(audio_file):
             for attempt in range(max_retries):
                 try:
                     # Transcribe using faster-whisper
-                    segments, info = model.transcribe(temp_audio_path, language="en")
+                    segments, info = whisper_model.transcribe(temp_audio_path, language="en")
                     break
                 except (PermissionError, OSError) as e:
                     if attempt < max_retries - 1:
