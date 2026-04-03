@@ -16,6 +16,7 @@ except ImportError:
 
 # Lazily initialize Whisper model on first transcription request.
 model = None
+WHISPER_MODEL_SIZE = os.environ.get("WHISPER_MODEL_SIZE", "tiny")
 
 
 def get_whisper_model():
@@ -23,12 +24,20 @@ def get_whisper_model():
     if not WHISPER_AVAILABLE:
         raise Exception("faster-whisper is not installed. Please run: pip install faster-whisper pydub")
     if model is None:
-        # SINGLETON PATTERN: Initialize the model (medium model for excellent accuracy on medical terms) once
+        # SINGLETON PATTERN: Initialize the model once and reuse it for all requests.
         # This ensures only one WhisperModel instance exists for the entire application
         # The model is cached and reused across all transcribe_audio() calls
         # Using device="cpu" and compute_type="int8" for CPU-only mode without CUDA
-        # Upgraded from "small" to "medium" for excellent medical terminology recognition (~5-10x slower but significantly more accurate)
-        model = WhisperModel("medium", device="cpu", compute_type="int8")
+        # (we use medium model for excellent accuracy on medical terms, but
+        #  it can switch to "tiny" or "small" for faster performance with some accuracy tradeoff)
+        logger.info(f"Initializing Whisper model size: {WHISPER_MODEL_SIZE}")
+        model = WhisperModel(
+            WHISPER_MODEL_SIZE,
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=1,
+            num_workers=1,
+        )
     return model
 
 
@@ -75,7 +84,13 @@ def transcribe_audio(audio_file):
             for attempt in range(max_retries):
                 try:
                     # Transcribe using faster-whisper
-                    segments, info = whisper_model.transcribe(temp_audio_path, language="en")
+                    segments, info = whisper_model.transcribe(
+                        temp_audio_path,
+                        language="en",
+                        beam_size=1,
+                        best_of=1,
+                        vad_filter=True,
+                    )
                     break
                 except (PermissionError, OSError) as e:
                     if attempt < max_retries - 1:

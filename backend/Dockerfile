@@ -25,10 +25,13 @@ RUN pip install --no-cache-dir --upgrade pip \
        torch==2.2.0 \
        torchvision==0.17.0 \
        torchaudio==2.2.0 \
-    && pip install --no-cache-dir -r requirements.txt
+  && pip install --no-cache-dir -r requirements.txt \
+  && pip install --no-cache-dir gunicorn
 
 COPY . .
 
+RUN chmod +x /app/docker-entrypoint.sh
+
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+CMD ["/app/docker-entrypoint.sh"]
