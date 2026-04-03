@@ -17,6 +17,7 @@ env:
   FRONTEND_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend:latest
   AZURE_BACKEND_WEBAPP_NAME: githappens-backend
   AZURE_FRONTEND_WEBAPP_NAME: githappens-frontend
+  BACKEND_CANARY_URL: githappens-backend-canary-cvaja0h0e2fghzfs.canadaeast-01.azurewebsites.net
 
 jobs:
   gate-deploy:
@@ -102,6 +103,9 @@ jobs:
           echo "Deploy target SHA     : ${{ needs.gate-deploy.outputs.deploy_sha }}"
           echo "Triggered by event    : ${{ github.event_name }}"
 
+      - name: Wait briefly for Docker Hub latest propagation
+        run: sleep 45
+
       - name: Deploy backend canary container to Azure slot
         uses: azure/webapps-deploy@v3
         with:
@@ -109,6 +113,32 @@ jobs:
           slot-name: canary
           publish-profile: ${{ secrets.AZURE_BACKEND_CANARY_PUBLISH_PROFILE }}
           images: ${{ env.BACKEND_IMAGE }}
+
+      - name: Verify backend canary commit matches target SHA
+        env:
+          TARGET_SHA: ${{ needs.gate-deploy.outputs.deploy_sha }}
+        run: |
+          set -euo pipefail
+
+          max_attempts=40
+          delay_seconds=15
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            response=$(curl -fsSL "${{ env.BACKEND_CANARY_URL }}/api/healthcheck/" || true)
+            deployed_sha=$(echo "$response" | jq -r '.git_commit // "unknown"' 2>/dev/null || echo "unknown")
+
+            echo "Attempt $attempt/$max_attempts: deployed git_commit=$deployed_sha, target=$TARGET_SHA"
+
+            if [ "$deployed_sha" = "$TARGET_SHA" ]; then
+              echo "Backend canary is running the expected commit."
+              exit 0
+            fi
+
+            sleep "$delay_seconds"
+          done
+
+          echo "Backend canary did not report target commit SHA after deploy."
+          exit 1
 
   deploy-azure-frontend-canary:
     # Azure deployment path for frontend canary slot.
