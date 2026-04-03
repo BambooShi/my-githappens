@@ -1,4 +1,5 @@
 import ipaddress
+import os
 
 
 class AzureProbeHostMiddleware:
@@ -8,15 +9,21 @@ class AzureProbeHostMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        host = request.META.get('HTTP_HOST', '')
+        host = request.META.get('HTTP_X_FORWARDED_HOST') or request.META.get('HTTP_HOST', '')
         host_only = host.split(':', 1)[0]
 
         try:
             ip = ipaddress.ip_address(host_only)
             if ip.version == 4 and ip.is_link_local:
-                server_name = request.META.get('SERVER_NAME')
-                if server_name:
-                    request.META['HTTP_HOST'] = server_name
+                safe_host = (
+                    os.environ.get('WEBSITE_HOSTNAME')
+                    or request.META.get('SERVER_NAME')
+                    or 'localhost'
+                )
+                request.META['HTTP_HOST'] = safe_host
+                request.META['SERVER_NAME'] = safe_host
+                if request.META.get('HTTP_X_FORWARDED_HOST'):
+                    request.META['HTTP_X_FORWARDED_HOST'] = safe_host
         except ValueError:
             pass
 
