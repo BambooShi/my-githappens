@@ -2,6 +2,9 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# Disable HuggingFace's Xet storage backend; falls back to standard HTTPS/LFS downloads.
+# The Xet Rust channel errors with "receiver dropped" in constrained container environments.
+ENV HF_HUB_DISABLE_XET=1
 
 # Baked in at build time by CI; exposed via /api/healthcheck/ so deploys can be verified.
 ARG GIT_COMMIT=unknown
@@ -31,6 +34,13 @@ RUN pip install --no-cache-dir --upgrade pip \
 COPY . .
 
 RUN chmod +x /app/docker-entrypoint.sh
+
+# Pre-download heavy ML models at image build time.
+# This bakes the model weights into the image so the container never attempts a
+# runtime download, eliminating xet channel errors and OOM crashes on first OCR
+# request
+RUN python -c "import easyocr; easyocr.Reader(['en'])" \
+ && python -c "from gliner import GLiNER; GLiNER.from_pretrained('urchade/gliner_small-v2.1')"
 
 EXPOSE 8000
 
