@@ -13,8 +13,8 @@ on:
 
 env:
   # Non-sensitive deployment config - kept local so it is version-controlled and readable.
-  BACKEND_IMAGE: index.docker.io/${{ secrets.DOCKERHUB_USERNAME }}/githappens-backend:latest
-  FRONTEND_IMAGE: index.docker.io/${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend:latest
+  BACKEND_IMAGE_REPO: index.docker.io/${{ secrets.DOCKERHUB_USERNAME }}/githappens-backend
+  FRONTEND_IMAGE_REPO: index.docker.io/${{ secrets.DOCKERHUB_USERNAME }}/githappens-frontend
   AZURE_BACKEND_WEBAPP_NAME: githappens-backend
   AZURE_FRONTEND_WEBAPP_NAME: githappens-frontend
   BACKEND_CANARY_URL: githappens-backend-canary-cvaja0h0e2fghzfs.canadaeast-01.azurewebsites.net
@@ -99,7 +99,7 @@ jobs:
       - name: Log deployment metadata
         run: |
           echo "Deploy target         : Azure App Service (Backend Canary)"
-          echo "Deploying image tag   : ${{ env.BACKEND_IMAGE }}"
+          echo "Deploying image tag   : ${{ env.BACKEND_IMAGE_REPO }}:${{ needs.gate-deploy.outputs.deploy_sha }}"
           echo "Deploy target SHA     : ${{ needs.gate-deploy.outputs.deploy_sha }}"
           echo "Triggered by event    : ${{ github.event_name }}"
 
@@ -112,7 +112,7 @@ jobs:
           app-name: ${{ env.AZURE_BACKEND_WEBAPP_NAME }}
           slot-name: canary
           publish-profile: ${{ secrets.AZURE_BACKEND_CANARY_PUBLISH_PROFILE }}
-          images: ${{ env.BACKEND_IMAGE }}
+          images: ${{ env.BACKEND_IMAGE_REPO }}:${{ needs.gate-deploy.outputs.deploy_sha }}
 
   deploy-azure-frontend-canary:
     # Azure deployment path for frontend canary slot.
@@ -126,7 +126,7 @@ jobs:
       - name: Log deployment metadata
         run: |
           echo "Deploy target         : Azure App Service (Frontend Canary)"
-          echo "Deploying image tag   : ${{ env.FRONTEND_IMAGE }}"
+          echo "Deploying image tag   : ${{ env.FRONTEND_IMAGE_REPO }}:${{ needs.gate-deploy.outputs.deploy_sha }}"
           echo "Deploy target SHA     : ${{ needs.gate-deploy.outputs.deploy_sha }}"
           echo "Triggered by event    : ${{ github.event_name }}"
 
@@ -136,5 +136,5 @@ jobs:
           app-name: ${{ env.AZURE_FRONTEND_WEBAPP_NAME }}
           slot-name: canary
           publish-profile: ${{ secrets.AZURE_FRONTEND_CANARY_PUBLISH_PROFILE }}
-          images: ${{ env.FRONTEND_IMAGE }}
+          images: ${{ env.FRONTEND_IMAGE_REPO }}:${{ needs.gate-deploy.outputs.deploy_sha }}
 
