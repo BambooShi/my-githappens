@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 from datetime import timedelta
 from decouple import config, Csv
@@ -29,16 +30,14 @@ DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
 
 ALLOWED_HOSTS = config(
     'ALLOWED_HOSTS',
-    default='localhost,127.0.0.1,githappens-backend-ece3gggshbg3ehgs.canadaeast-01.azurewebsites.net,githappens-backend-canary-cvaja0h0e2fghzfs.canadaeast-01.azurewebsites.net',
+    default='localhost,127.0.0.1,.azurewebsites.net',
     cast=Csv(),
 )
-# Extra hosts supplied for Azure platform/internal probes.
-ALLOWED_HOSTS_EXTRA = config(
-    'ALLOWED_HOSTS_EXTRA',
-    default='169.254.129.4',
-    cast=Csv(),
-)
-ALLOWED_HOSTS = list(dict.fromkeys([*ALLOWED_HOSTS, *ALLOWED_HOSTS_EXTRA]))
+# Azure App Service injects WEBSITE_HOSTNAME automatically for every slot.
+# Keep ALLOWED_HOSTS code-driven so slot config does not need ALLOWED_HOSTS.
+_website_hostname = os.environ.get('WEBSITE_HOSTNAME')
+if _website_hostname and _website_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, _website_hostname]
 
 # Custom user model
 AUTH_USER_MODEL = 'api.CustomUser'
@@ -60,6 +59,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Must run before Django host validation middleware.
+    'backend.middleware.AzureProbeHostMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -161,12 +162,18 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # CORS/CSRF Configuration (allow frontend origins to call backend)
 CORS_ALLOWED_ORIGINS = config(
     'CORS_ALLOWED_ORIGINS',
-    default='http://localhost:3000,http://127.0.0.1:3000,https://githappens-frontend-bbeha8d9aqhacraq.canadaeast-01.azurewebsites.net,https://githappens-frontend-canary-exapfeerfff7dwc6.canadaeast-01.azurewebsites.net',
+    default='http://localhost:3000,http://127.0.0.1:3000',
     cast=Csv(),
 )
+
+# Allow Azure-hosted frontends without hardcoding slot hostnames.
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://.*\.azurewebsites\.net$",
+]
+
 CSRF_TRUSTED_ORIGINS = config(
     'CSRF_TRUSTED_ORIGINS',
-    default='http://localhost:3000,http://127.0.0.1:3000,https://githappens-frontend-bbeha8d9aqhacraq.canadaeast-01.azurewebsites.net,https://githappens-frontend-canary-exapfeerfff7dwc6.canadaeast-01.azurewebsites.net',
+    default='http://localhost:3000,http://127.0.0.1:3000,https://*.azurewebsites.net',
     cast=Csv(),
 )
 
