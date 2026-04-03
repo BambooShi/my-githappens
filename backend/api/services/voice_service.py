@@ -16,7 +16,7 @@ except ImportError:
 
 # Lazily initialize Whisper model on first transcription request.
 model = None
-WHISPER_MODEL_SIZE = os.environ.get("WHISPER_MODEL_SIZE", "medium")
+WHISPER_MODEL_SIZE = os.environ.get("WHISPER_MODEL_SIZE", "tiny")
 
 
 def get_whisper_model():
