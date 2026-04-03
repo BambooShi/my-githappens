@@ -32,6 +32,13 @@ ALLOWED_HOSTS = config(
     default='localhost,127.0.0.1,githappens-backend-ece3gggshbg3ehgs.canadaeast-01.azurewebsites.net,githappens-backend-canary-cvaja0h0e2fghzfs.canadaeast-01.azurewebsites.net',
     cast=Csv(),
 )
+# Extra hosts supplied for Azure platform/internal probes.
+ALLOWED_HOSTS_EXTRA = config(
+    'ALLOWED_HOSTS_EXTRA',
+    default='169.254.129.4',
+    cast=Csv(),
+)
+ALLOWED_HOSTS = list(dict.fromkeys([*ALLOWED_HOSTS, *ALLOWED_HOSTS_EXTRA]))
 
 # Custom user model
 AUTH_USER_MODEL = 'api.CustomUser'
