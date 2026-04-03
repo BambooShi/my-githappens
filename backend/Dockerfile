@@ -33,6 +33,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY . .
 
+# gathers all admin/DRF assets into the 'staticfiles' folder for gunicorn to serve with WhiteNoise in production
+RUN python manage.py collectstatic --noinput
+
 RUN chmod +x /app/docker-entrypoint.sh
 
 EXPOSE 8000

@@ -3,7 +3,7 @@ import os
 
 
 class AzureProbeHostMiddleware:
-    """Rewrite Azure link-local probe Host headers before ALLOWED_HOSTS checks."""
+    """Rewrite Azure internal probe Host headers before ALLOWED_HOSTS checks."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -14,7 +14,7 @@ class AzureProbeHostMiddleware:
 
         try:
             ip = ipaddress.ip_address(host_only)
-            if ip.version == 4 and ip.is_link_local:
+            if ip.version == 4 and (ip.is_link_local or ip.is_unspecified):
                 safe_host = (
                     os.environ.get('WEBSITE_HOSTNAME')
                     or request.META.get('SERVER_NAME')

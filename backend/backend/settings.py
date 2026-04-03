@@ -40,7 +40,7 @@ if _website_hostname and _website_hostname not in ALLOWED_HOSTS:
     ALLOWED_HOSTS = [*ALLOWED_HOSTS, _website_hostname]
 
 # Defense-in-depth fallback for Azure internal probe sources observed in logs.
-for _probe_host in ('169.254.129.3', '169.254.129.4'):
+for _probe_host in ('169.254.129.3', '169.254.129.4', '0.0.0.0'):
     if _probe_host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS = [*ALLOWED_HOSTS, _probe_host]
 
@@ -68,6 +68,7 @@ MIDDLEWARE = [
     'backend.middleware.AzureProbeHostMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -159,6 +160,7 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
