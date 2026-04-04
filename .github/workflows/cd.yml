@@ -5,6 +5,17 @@ on:
   # TODO: remove "push" block and uncomment "workflow_run" block to trigger CD only after successful CI runs on main and feature branches.
   push:
     branches: [feature/CD-pipeline]
+  # Allow manual triggering for testing (e.g., testing promotion without waiting for healthy canary)
+  workflow_dispatch:
+    inputs:
+      override_canary_healthy:
+        description: 'Override canary health check result for testing (true/false)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
   # Deploy only after workflow completions on main.
   # workflow_run:
   #   workflows: ["CI", "Backend Docker Publish"]
@@ -281,6 +292,12 @@ jobs:
           } > canary-analysis/summary.md
 
           echo "canary_healthy=$canary_healthy" >> "$GITHUB_OUTPUT"
+
+          # For testing: allow overriding canary health result via workflow_dispatch input
+          if [ "${{ github.event.inputs.override_canary_healthy }}" == "true" ]; then
+            echo "⚠️  OVERRIDE: Setting canary_healthy=true for testing"
+            echo "canary_healthy=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish canary analysis artifact
         uses: actions/upload-artifact@v4
