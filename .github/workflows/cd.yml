@@ -292,7 +292,7 @@ jobs:
     # Promote canary deployment to production if canary analysis passes.
     # Uses slot swap strategy: canary slot becomes the production slot.
     # If canary analysis fails, this job is skipped.
-    # TODO: add AZURE_CREDENTIALS secret to github to enable Azure CLI steps for slot swap.
+    # TODO: add AZURE_CREDENTIALS secret to github to enable Azure CLI steps for canary cleanup.
     runs-on: ubuntu-latest
     needs: [gate-deploy, canary-analyze]
     if: needs.canary-analyze.outputs.canary_healthy == 'true'
@@ -324,11 +324,13 @@ jobs:
 
       - name: Authenticate with Azure for cleanup
         uses: azure/login@v1
+        continue-on-error: true
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Stop backend canary slot
         uses: azure/CLI@v2
+        continue-on-error: true
         with:
           azcliversion: latest
           inlineScript: |
@@ -337,6 +339,7 @@ jobs:
 
       - name: Stop frontend canary slot
         uses: azure/CLI@v2
+        continue-on-error: true
         with:
           azcliversion: latest
           inlineScript: |
@@ -348,7 +351,7 @@ jobs:
           echo "=== PROMOTION COMPLETED ==="
           echo "Backend promoted to production: ${{ env.AZURE_BACKEND_WEBAPP_NAME }}"
           echo "Frontend promoted to production: ${{ env.AZURE_FRONTEND_WEBAPP_NAME }}"
-          echo "Canary slots stopped and resources freed."
+          echo "Canary slots cleanup attempted (may be skipped if AZURE_CREDENTIALS unavailable)."
 
   handle-rejection:
     # Handle canary analysis failure: clean up canary slots and log rejection.
@@ -372,11 +375,13 @@ jobs:
 
       - name: Authenticate with Azure for cleanup
         uses: azure/login@v1
+        continue-on-error: true
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
       - name: Stop backend canary slot
         uses: azure/CLI@v2
+        continue-on-error: true
         with:
           azcliversion: latest
           inlineScript: |
@@ -385,6 +390,7 @@ jobs:
 
       - name: Stop frontend canary slot
         uses: azure/CLI@v2
+        continue-on-error: true
         with:
           azcliversion: latest
           inlineScript: |
@@ -411,5 +417,5 @@ jobs:
           fi
           echo ""
           echo "=== REJECTION COMPLETE ==="
-          echo "Canary resources have been cleaned up."
+          echo "Canary resources cleanup attempted (may be skipped if AZURE_CREDENTIALS unavailable)."
 
