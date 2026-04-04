@@ -21,7 +21,9 @@ COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 
-RUN chmod +x /docker-entrypoint.sh
+# Convert Windows line endings to Unix line endings and make the entrypoint script executable.
+RUN sed -i 's/\r$//' /docker-entrypoint.sh \
+	&& chmod +x /docker-entrypoint.sh
 
 EXPOSE 80
 
