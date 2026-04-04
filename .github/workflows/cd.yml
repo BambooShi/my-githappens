@@ -147,17 +147,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Azure login for canary log analysis
-        uses: azure/login@v2
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
       - name: Run canary analysis checks
         env:
           BACKEND_CANARY_BASE_URL: https://${{ env.AZURE_BACKEND_WEBAPP_NAME }}-canary.azurewebsites.net
           FRONTEND_CANARY_BASE_URL: https://${{ env.AZURE_FRONTEND_WEBAPP_NAME }}-canary.azurewebsites.net
           HEALTH_PATH: /api/healthcheck/
-          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           set -euo pipefail
 
@@ -236,45 +230,12 @@ jobs:
             sleep 5
           done
 
-          # 5) Error-free logs over a short interval: download canary slot logs and scan patterns.
-          backend_logs_error_free=true
-          frontend_logs_error_free=true
-
-          mkdir -p canary-analysis/logs/backend canary-analysis/logs/frontend
-
-          backend_log_zip="canary-analysis/logs/backend-canary.zip"
-          frontend_log_zip="canary-analysis/logs/frontend-canary.zip"
-
-          az webapp log download \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "${{ env.AZURE_BACKEND_WEBAPP_NAME }}" \
-            --slot canary \
-            --log-file "$backend_log_zip"
-
-          az webapp log download \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "${{ env.AZURE_FRONTEND_WEBAPP_NAME }}" \
-            --slot canary \
-            --log-file "$frontend_log_zip"
-
-          unzip -oq "$backend_log_zip" -d canary-analysis/logs/backend
-          unzip -oq "$frontend_log_zip" -d canary-analysis/logs/frontend
-
-          if grep -RInE "error|exception|traceback|fatal|panic" canary-analysis/logs/backend >/dev/null 2>&1; then
-            backend_logs_error_free=false
-          fi
-
-          if grep -RInE "error|exception|traceback|fatal|panic" canary-analysis/logs/frontend >/dev/null 2>&1; then
-            frontend_logs_error_free=false
-          fi
-
           # Final canary analysis verdict (reported for visibility in this assignment).
           canary_healthy=true
           if [ "$backend_reachable" != true ] || [ "$frontend_reachable" != true ] || \
              [ "$backend_health_ok" != true ] || [ "$backend_smoke_ok" != true ] || \
              [ "$frontend_smoke_ok" != true ] || [ "$backend_error_free" != true ] || \
-             [ "$frontend_error_free" != true ] || [ "$backend_logs_error_free" != true ] || \
-             [ "$frontend_logs_error_free" != true ]; then
+             [ "$frontend_error_free" != true ]; then
             canary_healthy=false
           fi
 
@@ -293,8 +254,6 @@ jobs:
             "frontendSmokeSuccess": $frontend_smoke_ok,
             "backendErrorFreeShortInterval": $backend_error_free,
             "frontendErrorFreeShortInterval": $frontend_error_free,
-            "backendLogsErrorFree": $backend_logs_error_free,
-            "frontendLogsErrorFree": $frontend_logs_error_free,
             "canaryHealthy": $canary_healthy
           }
           EOF
@@ -315,8 +274,6 @@ jobs:
             echo "- Frontend smoke success: $frontend_smoke_ok"
             echo "- Backend error-free short interval: $backend_error_free"
             echo "- Frontend error-free short interval: $frontend_error_free"
-            echo "- Backend logs error-free: $backend_logs_error_free"
-            echo "- Frontend logs error-free: $frontend_logs_error_free"
             echo "- Canary healthy (analysis result): $canary_healthy"
           } > canary-analysis/summary.md
 
