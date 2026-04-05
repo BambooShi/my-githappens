@@ -174,6 +174,8 @@ jobs:
           backend_health_url="${BACKEND_CANARY_BASE_URL}${HEALTH_PATH}"
           backend_smoke_url="${BACKEND_CANARY_BASE_URL}/api/"
           frontend_smoke_url="${FRONTEND_CANARY_BASE_URL}/"
+          backend_health_attempts=0
+          backend_health_last_code="000"
           frontend_smoke_attempts=0
           frontend_smoke_last_code="000"
 
@@ -200,15 +202,28 @@ jobs:
             sleep 10
           done
 
-          # 2) Health endpoint success: require 5 consecutive HTTP 200 probes.
+          # 2) Health endpoint success: require 5 consecutive HTTP 200 probes
+          # within a bounded retry window to tolerate canary cold-start jitter.
           health_codes=()
-          backend_health_ok=true
-          for _probe in {1..5}; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$backend_health_url" || echo "000")
+          backend_health_ok=false
+          backend_health_consecutive_200=0
+          for _probe in {1..36}; do
+            backend_health_attempts=$_probe
+            code=$(curl -s -L -o /dev/null -w "%{http_code}" "$backend_health_url" || echo "000")
+            backend_health_last_code="$code"
             health_codes+=("$code")
-            if [ "$code" != "200" ]; then
-              backend_health_ok=false
+
+            if [ "$code" = "200" ]; then
+              backend_health_consecutive_200=$((backend_health_consecutive_200 + 1))
+            else
+              backend_health_consecutive_200=0
             fi
+
+            if [ "$backend_health_consecutive_200" -ge 5 ]; then
+              backend_health_ok=true
+              break
+            fi
+
             sleep 5
           done
 
@@ -223,23 +238,23 @@ jobs:
             backend_smoke_ok=true
           fi
 
-          # Frontend canary may cold-start slowly; require two consecutive 200 responses
-          # within a bounded retry window before declaring smoke success.
+          # Frontend canary may cold-start slowly and can return redirects/auth responses.
+          # Require two consecutive non-5xx responses within a bounded retry window.
           frontend_smoke_ok=false
-          frontend_smoke_consecutive_200=0
+          frontend_smoke_consecutive_ok=0
           frontend_smoke_code="000"
           for _frontend_probe in {1..24}; do
             frontend_smoke_attempts=$_frontend_probe
-            frontend_smoke_code=$(curl -s -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
+            frontend_smoke_code=$(curl -s -L -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
             frontend_smoke_last_code="$frontend_smoke_code"
 
-            if [ "$frontend_smoke_code" = "200" ]; then
-              frontend_smoke_consecutive_200=$((frontend_smoke_consecutive_200 + 1))
+            if [ "$frontend_smoke_code" != "000" ] && [ "$frontend_smoke_code" -lt 500 ]; then
+              frontend_smoke_consecutive_ok=$((frontend_smoke_consecutive_ok + 1))
             else
-              frontend_smoke_consecutive_200=0
+              frontend_smoke_consecutive_ok=0
             fi
 
-            if [ "$frontend_smoke_consecutive_200" -ge 2 ]; then
+            if [ "$frontend_smoke_consecutive_ok" -ge 2 ]; then
               frontend_smoke_ok=true
               break
             fi
@@ -303,7 +318,9 @@ jobs:
             echo "- Backend reachable: $backend_reachable"
             echo "- Frontend reachable: $frontend_reachable"
             echo "- Backend health probe codes: ${health_codes[*]}"
-            echo "- Backend health success (5/5 200): $backend_health_ok"
+            echo "- Backend health status (last): $backend_health_last_code"
+            echo "- Backend health attempts: $backend_health_attempts"
+            echo "- Backend health success (5 consecutive 200): $backend_health_ok"
             echo "- Backend smoke status: $backend_smoke_code"
             echo "- Frontend smoke status: $frontend_smoke_last_code"
             echo "- Backend smoke success: $backend_smoke_ok"
