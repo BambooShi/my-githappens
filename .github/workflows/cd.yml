@@ -339,33 +339,11 @@ jobs:
           publish-profile: ${{ secrets.AZURE_FRONTEND_PUBLISH_PROFILE }}
           images: ${{ env.FRONTEND_IMAGE_REPO }}:${{ needs.gate-deploy.outputs.deploy_sha }}
 
-      - name: Authenticate with Azure for cleanup
-        uses: azure/login@v1
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      - name: Stop backend canary slot
-        uses: azure/CLI@v2
-        with:
-          azcliversion: latest
-          inlineScript: |
-            echo "Stopping backend canary slot to free resources..."
-            az webapp stop --name ${{ env.AZURE_BACKEND_WEBAPP_NAME }} --slot canary
-
-      - name: Stop frontend canary slot
-        uses: azure/CLI@v2
-        with:
-          azcliversion: latest
-          inlineScript: |
-            echo "Stopping frontend canary slot to free resources..."
-            az webapp stop --name ${{ env.AZURE_FRONTEND_WEBAPP_NAME }} --slot canary
-
       - name: Log promotion completion
         run: |
           echo "=== PROMOTION COMPLETED ==="
           echo "Backend promoted to production: ${{ env.AZURE_BACKEND_WEBAPP_NAME }}"
           echo "Frontend promoted to production: ${{ env.AZURE_FRONTEND_WEBAPP_NAME }}"
-          echo "Canary slots stopped and resources freed."
 
   handle-rejection:
     # Handle canary analysis failure: clean up canary slots and log rejection.
@@ -385,28 +363,6 @@ jobs:
           echo ""
           echo "Canary deployment did not pass health checks."
           echo "Pipeline stopped. No promotion to production."
-          echo "Cleaning up canary slots to free resources..."
-
-      - name: Authenticate with Azure for cleanup
-        uses: azure/login@v1
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      - name: Stop backend canary slot
-        uses: azure/CLI@v2
-        with:
-          azcliversion: latest
-          inlineScript: |
-            echo "Stopping backend canary slot due to failed analysis..."
-            az webapp stop --name ${{ env.AZURE_BACKEND_WEBAPP_NAME }} --slot canary
-
-      - name: Stop frontend canary slot
-        uses: azure/CLI@v2
-        with:
-          azcliversion: latest
-          inlineScript: |
-            echo "Stopping frontend canary slot due to failed analysis..."
-            az webapp stop --name ${{ env.AZURE_FRONTEND_WEBAPP_NAME }} --slot canary
 
       - name: Download canary analysis report
         uses: actions/download-artifact@v4
