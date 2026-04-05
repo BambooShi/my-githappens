@@ -21,7 +21,7 @@ def get_ocr_resources():
         from gliner import GLiNER
         model = GLiNER.from_pretrained("urchade/gliner_small-v2.1")
     if spell is None:
-        from spellchecker import SpellChecker
+        from spellchecker.spellchecker import SpellChecker
         spell = SpellChecker()
     if nlp is None:
         import medspacy
