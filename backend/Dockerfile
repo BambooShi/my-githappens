@@ -33,7 +33,9 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 COPY . .
 
-RUN chmod +x /app/docker-entrypoint.sh
+# Convert Windows line endings to Unix line endings and make the entrypoint script executable.
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh \
+  && chmod +x /app/docker-entrypoint.sh
 
 EXPOSE 8000
 

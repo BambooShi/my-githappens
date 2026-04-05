@@ -1,13 +1,9 @@
 
-import easyocr
 import cv2
 import numpy as np
 from pdf2image import convert_from_bytes
 
-from gliner import GLiNER
-import medspacy
 from .rules import MEDICAL_RULES
-from spellchecker import SpellChecker
 
 # Lazily initialize heavy NLP/OCR models on first OCR request.
 reader = None
@@ -19,12 +15,16 @@ nlp = None
 def get_ocr_resources():
     global reader, model, spell, nlp
     if reader is None:
+        import easyocr
         reader = easyocr.Reader(['en'])
     if model is None:
+        from gliner import GLiNER
         model = GLiNER.from_pretrained("urchade/gliner_small-v2.1")
     if spell is None:
+        from spellchecker import SpellChecker
         spell = SpellChecker()
     if nlp is None:
+        import medspacy
         nlp = medspacy.load()
         target_matcher = nlp.get_pipe("medspacy_target_matcher")
         target_matcher.add(MEDICAL_RULES)

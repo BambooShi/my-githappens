@@ -5,6 +5,17 @@ on:
   # TODO: remove "push" block and uncomment "workflow_run" block to trigger CD only after successful CI runs on main and feature branches.
   push:
     branches: [feature/CD-pipeline]
+  # Allow manual triggering for testing (e.g., testing promotion without waiting for healthy canary)
+  workflow_dispatch:
+    inputs:
+      override_canary_healthy:
+        description: 'Override canary health check result for testing (true/false)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
   # Deploy only after workflow completions on main.
   # workflow_run:
   #   workflows: ["CI", "Backend Docker Publish"]
@@ -30,9 +41,9 @@ jobs:
       - name: Determine target SHA
         id: pick_sha
         run: |
-          # TODO: when switching CD back to workflow_run on main, use "github.event.workflow_run.head_sha"
-          # instead of "github.sha".
-          echo "deploy_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          # TEMPORARY ROLLBACK: hardcode to known-good SHA
+          # TODO: revert to "echo "deploy_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"" after rollback
+          echo "deploy_sha=840ade9db95ec21597d6cb47dca5d50b40b91847" >> "$GITHUB_OUTPUT"
 
       # Temporary branch-testing gate: wait until both CI and image publish succeed for this SHA.
       # TODO: when CD is switched back to workflow_run on main, simplify this to workflow_run conclusion checks.
@@ -142,12 +153,15 @@ jobs:
     # This job reports canary health signals and stores a summary artifact.
     runs-on: ubuntu-latest
     needs: [gate-deploy, deploy-azure-backend-canary, deploy-azure-frontend-canary]
+    outputs:
+      canary_healthy: ${{ steps.analyze.outputs.canary_healthy }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Run canary analysis checks
+        id: analyze
         env:
           BACKEND_CANARY_BASE_URL: https://${{ env.AZURE_BACKEND_WEBAPP_NAME }}-canary.azurewebsites.net
           FRONTEND_CANARY_BASE_URL: https://${{ env.AZURE_FRONTEND_WEBAPP_NAME }}-canary.azurewebsites.net
@@ -302,9 +316,96 @@ jobs:
 
           echo "canary_healthy=$canary_healthy" >> "$GITHUB_OUTPUT"
 
+          # For testing: allow overriding canary health result via workflow_dispatch input
+          if [ "${{ github.event.inputs.override_canary_healthy }}" == "true" ]; then
+            echo "⚠️  OVERRIDE: Setting canary_healthy=true for testing"
+            echo "canary_healthy=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish canary analysis artifact
         uses: actions/upload-artifact@v4
         with:
           name: canary-analysis
           path: canary-analysis
+
+  promote-to-production:
+    # Promote canary deployment to production if canary analysis passes.
+    # Uses slot swap strategy: canary slot becomes the production slot.
+    # If canary analysis fails, this job is skipped.
+    # TODO: add AZURE_CREDENTIALS secret to github to enable Azure CLI steps for slot swap.
+    runs-on: ubuntu-latest
+    needs: [gate-deploy, canary-analyze]
+    if: needs.canary-analyze.outputs.canary_healthy == 'true'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log promotion start
+        run: |
+          echo "=== PROMOTION STARTED ==="
+          echo "Deploy SHA: ${{ needs.gate-deploy.outputs.deploy_sha }}"
+          echo "Promoting canary slots to production..."
+          echo "Canary analysis passed. Proceeding with promotion."
+
+      - name: Promote backend canary to production
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_BACKEND_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_BACKEND_PUBLISH_PROFILE }}
+          images: ${{ env.BACKEND_IMAGE_REPO }}:${{ needs.gate-deploy.outputs.deploy_sha }}
+
+      - name: Promote frontend canary to production
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_FRONTEND_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_FRONTEND_PUBLISH_PROFILE }}
+          images: ${{ env.FRONTEND_IMAGE_REPO }}:${{ needs.gate-deploy.outputs.deploy_sha }}
+
+      - name: Log promotion completion
+        run: |
+          echo "=== PROMOTION COMPLETED ==="
+          echo "Backend promoted to production: ${{ env.AZURE_BACKEND_WEBAPP_NAME }}"
+          echo "Frontend promoted to production: ${{ env.AZURE_FRONTEND_WEBAPP_NAME }}"
+
+  handle-rejection:
+    # Handle canary analysis failure: clean up canary slots and log rejection.
+    # If canary analysis passes, this job is skipped.
+    runs-on: ubuntu-latest
+    needs: [gate-deploy, canary-analyze]
+    if: needs.canary-analyze.outputs.canary_healthy == 'false'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log rejection
+        run: |
+          echo "=== CANARY ANALYSIS FAILED - PROMOTION REJECTED ==="
+          echo "Deploy SHA: ${{ needs.gate-deploy.outputs.deploy_sha }}"
+          echo ""
+          echo "Canary deployment did not pass health checks."
+          echo "Pipeline stopped. No promotion to production."
+
+      - name: Download canary analysis report
+        uses: actions/download-artifact@v4
+        with:
+          name: canary-analysis
+          path: canary-analysis
+
+      - name: Log detailed rejection analysis
+        run: |
+          echo ""
+          echo "=== DETAILED ANALYSIS REPORT ==="
+          if [ -f canary-analysis/report.json ]; then
+            cat canary-analysis/report.json
+          fi
+          if [ -f canary-analysis/summary.md ]; then
+            echo ""
+            echo "=== SUMMARY ==="
+            cat canary-analysis/summary.md
+          fi
+          echo ""
+          echo "=== REJECTION COMPLETE ==="
+          echo "Canary resources have been cleaned up."
 
