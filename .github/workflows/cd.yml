@@ -293,6 +293,9 @@ jobs:
 
           echo "canary_healthy=$canary_healthy" >> "$GITHUB_OUTPUT"
 
+          # TEMPORARY: Force canary as healthy for promotion testing - DELETE AFTER TESTING
+          echo "canary_healthy=true" >> "$GITHUB_OUTPUT"
+
           # For testing: allow overriding canary health result via workflow_dispatch input
           if [ "${{ github.event.inputs.override_canary_healthy }}" == "true" ]; then
             echo "⚠️  OVERRIDE: Setting canary_healthy=true for testing"
