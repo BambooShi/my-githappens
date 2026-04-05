@@ -165,14 +165,47 @@ jobs:
         env:
           BACKEND_CANARY_BASE_URL: https://${{ env.AZURE_BACKEND_WEBAPP_NAME }}-canary.azurewebsites.net
           FRONTEND_CANARY_BASE_URL: https://${{ env.AZURE_FRONTEND_WEBAPP_NAME }}-canary.azurewebsites.net
+          BACKEND_CANARY_PUBLISH_PROFILE: ${{ secrets.AZURE_BACKEND_CANARY_PUBLISH_PROFILE }}
+          FRONTEND_CANARY_PUBLISH_PROFILE: ${{ secrets.AZURE_FRONTEND_CANARY_PUBLISH_PROFILE }}
           HEALTH_PATH: /api/healthcheck/
         run: |
           set -euo pipefail
 
           mkdir -p canary-analysis
 
-          # Give newly deployed slots time to boot containers and bind listeners.
-          sleep 60
+          # Give newly deployed slots a short warm-up before probing.
+          sleep 20
+
+          resolve_base_url_from_publish_profile() {
+            local profile_xml="$1"
+            local destination_url=""
+            local msdeploy_site=""
+
+            destination_url=$(printf '%s' "$profile_xml" | tr -d '\n' | sed -n 's/.*destinationAppUrl="\([^"]*\)".*/\1/p')
+            if [ -n "$destination_url" ]; then
+              echo "$destination_url"
+              return
+            fi
+
+            msdeploy_site=$(printf '%s' "$profile_xml" | tr -d '\n' | sed -n 's/.*msdeploySite="\([^"]*\)".*/\1/p')
+            if [ -n "$msdeploy_site" ]; then
+              echo "https://${msdeploy_site}.azurewebsites.net"
+              return
+            fi
+
+            echo ""
+          }
+
+          resolved_backend_base_url=$(resolve_base_url_from_publish_profile "$BACKEND_CANARY_PUBLISH_PROFILE")
+          resolved_frontend_base_url=$(resolve_base_url_from_publish_profile "$FRONTEND_CANARY_PUBLISH_PROFILE")
+
+          if [ -n "$resolved_backend_base_url" ]; then
+            BACKEND_CANARY_BASE_URL="$resolved_backend_base_url"
+          fi
+
+          if [ -n "$resolved_frontend_base_url" ]; then
+            FRONTEND_CANARY_BASE_URL="$resolved_frontend_base_url"
+          fi
 
           backend_health_url="${BACKEND_CANARY_BASE_URL}${HEALTH_PATH}"
           backend_smoke_url="${BACKEND_CANARY_BASE_URL}/api/"
@@ -218,7 +251,7 @@ jobs:
           backend_reachable_last_exit=0
           frontend_reachable_last_exit=0
 
-          for _attempt in {1..30}; do
+          for _attempt in {1..18}; do
             probe_http "$backend_health_url"
             backend_code="$probe_code"
             backend_reachable_last_exit="$probe_exit"
@@ -247,7 +280,7 @@ jobs:
           health_codes=()
           backend_health_ok=false
           backend_health_consecutive_200=0
-          for _probe in {1..48}; do
+          for _probe in {1..24}; do
             backend_health_attempts=$_probe
             probe_http "$backend_health_url" true
             code="$probe_code"
@@ -290,7 +323,7 @@ jobs:
           frontend_smoke_ok=false
           frontend_smoke_consecutive_ok=0
           frontend_smoke_code="000"
-          for _frontend_probe in {1..36}; do
+          for _frontend_probe in {1..24}; do
             frontend_smoke_attempts=$_frontend_probe
             probe_http "$frontend_smoke_url" true
             frontend_smoke_code="$probe_code"
