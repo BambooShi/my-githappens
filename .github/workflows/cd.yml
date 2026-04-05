@@ -16,6 +16,10 @@ on:
         options:
           - 'false'
           - 'true'
+      deploy_sha:
+        description: 'Override deploy SHA for testing (use a specific commit SHA or leave blank for latest)'
+        required: false
+        default: ''
   # Deploy only after workflow completions on main.
   # workflow_run:
   #   workflows: ["CI", "Backend Docker Publish"]
@@ -35,15 +39,18 @@ jobs:
     # TODO:  add back: "if: {{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     outputs:
+      # if deploy_sha is set via workflow_dispatch input, use that; otherwise, use the SHA determined by the pick_sha step.
       deploy_sha: ${{ steps.pick_sha.outputs.deploy_sha }}
 
     steps:
       - name: Determine target SHA
         id: pick_sha
         run: |
-          # TEMPORARY ROLLBACK: hardcode to known-good SHA
-          # TODO: revert to "echo "deploy_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"" after rollback
-          echo "deploy_sha=840ade9db95ec21597d6cb47dca5d50b40b91847" >> "$GITHUB_OUTPUT"
+          if [ -n "${{ github.event.inputs.deploy_sha }}" ]; then
+            echo "deploy_sha=${{ github.event.inputs.deploy_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
 
       # Temporary branch-testing gate: wait until both CI and image publish succeed for this SHA.
       # TODO: when CD is switched back to workflow_run on main, simplify this to workflow_run conclusion checks.
