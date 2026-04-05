@@ -41,9 +41,9 @@ jobs:
       - name: Determine target SHA
         id: pick_sha
         run: |
-          # TODO: when switching CD back to workflow_run on main, use "github.event.workflow_run.head_sha"
-          # instead of "github.sha".
-          echo "deploy_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          # TEMPORARY ROLLBACK: hardcode to known-good SHA
+          # TODO: revert to "echo "deploy_sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"" after rollback
+          echo "deploy_sha=840ade9db95ec21597d6cb47dca5d50b40b91847" >> "$GITHUB_OUTPUT"
 
       # Temporary branch-testing gate: wait until both CI and image publish succeed for this SHA.
       # TODO: when CD is switched back to workflow_run on main, simplify this to workflow_run conclusion checks.
