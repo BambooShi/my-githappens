@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import os
 from pathlib import Path
 from datetime import timedelta
 from decouple import config, Csv
@@ -27,7 +28,21 @@ SECRET_KEY = config('DJANGO_SECRET_KEY', default='django-insecure-sprint0-demo')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = config(
+    'ALLOWED_HOSTS',
+    default='localhost,127.0.0.1,.azurewebsites.net',
+    cast=Csv(),
+)
+# Azure App Service injects WEBSITE_HOSTNAME automatically for every slot.
+# Keep ALLOWED_HOSTS code-driven so slot config does not need ALLOWED_HOSTS.
+_website_hostname = os.environ.get('WEBSITE_HOSTNAME')
+if _website_hostname and _website_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, _website_hostname]
+
+# Defense-in-depth fallback for Azure internal probe sources observed in logs.
+for _probe_host in ('169.254.129.3', '169.254.129.4', '0.0.0.0'):
+    if _probe_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS = [*ALLOWED_HOSTS, _probe_host]
 
 # Custom user model
 AUTH_USER_MODEL = 'api.CustomUser'
@@ -49,8 +64,11 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # Must run before Django host validation middleware.
+    'backend.middleware.AzureProbeHostMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -141,14 +159,31 @@ USE_I18N = True
 USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-# CORS Configuration (allow frontend to talk to backend)
-CORS_ALLOWED_ORIGINS = config('CORS_ALLOWED_ORIGINS', default='http://localhost:3000', cast=Csv())
+# CORS/CSRF Configuration (allow frontend origins to call backend)
+CORS_ALLOWED_ORIGINS = config(
+    'CORS_ALLOWED_ORIGINS',
+    default='http://localhost:3000,http://127.0.0.1:3000',
+    cast=Csv(),
+)
+
+# Allow Azure-hosted frontends without hardcoding slot hostnames.
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^https://.*\.azurewebsites\.net$",
+]
+
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='http://localhost:3000,http://127.0.0.1:3000,https://*.azurewebsites.net',
+    cast=Csv(),
+)
 
 # Email backend for development (prints emails to console)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'

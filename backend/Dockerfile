@@ -2,6 +2,13 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# Disable HuggingFace's Xet storage backend; falls back to standard HTTPS/LFS downloads.
+# The Xet Rust channel errors with "receiver dropped" in constrained container environments.
+ENV HF_HUB_DISABLE_XET=1
+
+# Baked in at build time by CI; exposed via /api/healthcheck/ so deploys can be verified.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=$GIT_COMMIT
 
 WORKDIR /app
 
@@ -21,10 +28,15 @@ RUN pip install --no-cache-dir --upgrade pip \
        torch==2.2.0 \
        torchvision==0.17.0 \
        torchaudio==2.2.0 \
-    && pip install --no-cache-dir -r requirements.txt
+  && pip install --no-cache-dir -r requirements.txt \
+  && pip install --no-cache-dir gunicorn
 
 COPY . .
 
+# Convert Windows line endings to Unix line endings and make the entrypoint script executable.
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh \
+  && chmod +x /app/docker-entrypoint.sh
+
 EXPOSE 8000
 
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["/app/docker-entrypoint.sh"]
