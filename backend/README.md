@@ -36,7 +36,7 @@ frontend–backend communication.
     ```
 
 ### Notes
-- Database must exist before running migrations!!!
+- Database must exist before running migrations!!
 - Do NOT commit .env files
 - All new endpoints should live inside the api app/folder
 - Further instructions in the main README.md file
