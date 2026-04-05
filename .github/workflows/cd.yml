@@ -160,6 +160,8 @@ jobs:
           backend_health_url="${BACKEND_CANARY_BASE_URL}${HEALTH_PATH}"
           backend_smoke_url="${BACKEND_CANARY_BASE_URL}/api/"
           frontend_smoke_url="${FRONTEND_CANARY_BASE_URL}/"
+          frontend_smoke_attempts=0
+          frontend_smoke_last_code="000"
 
           # 1) Container startup success proxy: endpoints become reachable within retry window.
           backend_reachable=false
@@ -207,9 +209,29 @@ jobs:
             backend_smoke_ok=true
           fi
 
-          if [ "$frontend_smoke_code" = "200" ]; then
-            frontend_smoke_ok=true
-          fi
+          # Frontend canary may cold-start slowly; require two consecutive 200 responses
+          # within a bounded retry window before declaring smoke success.
+          frontend_smoke_ok=false
+          frontend_smoke_consecutive_200=0
+          frontend_smoke_code="000"
+          for _frontend_probe in {1..24}; do
+            frontend_smoke_attempts=$_frontend_probe
+            frontend_smoke_code=$(curl -s -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
+            frontend_smoke_last_code="$frontend_smoke_code"
+
+            if [ "$frontend_smoke_code" = "200" ]; then
+              frontend_smoke_consecutive_200=$((frontend_smoke_consecutive_200 + 1))
+            else
+              frontend_smoke_consecutive_200=0
+            fi
+
+            if [ "$frontend_smoke_consecutive_200" -ge 2 ]; then
+              frontend_smoke_ok=true
+              break
+            fi
+
+            sleep 10
+          done
 
           # 4) Error-free short interval proxy: repeated requests should produce no 5xx.
           backend_error_free=true
@@ -269,9 +291,10 @@ jobs:
             echo "- Backend health probe codes: ${health_codes[*]}"
             echo "- Backend health success (5/5 200): $backend_health_ok"
             echo "- Backend smoke status: $backend_smoke_code"
-            echo "- Frontend smoke status: $frontend_smoke_code"
+            echo "- Frontend smoke status: $frontend_smoke_last_code"
             echo "- Backend smoke success: $backend_smoke_ok"
             echo "- Frontend smoke success: $frontend_smoke_ok"
+            echo "- Frontend smoke attempts: $frontend_smoke_attempts"
             echo "- Backend error-free short interval: $backend_error_free"
             echo "- Frontend error-free short interval: $frontend_error_free"
             echo "- Canary healthy (analysis result): $canary_healthy"
