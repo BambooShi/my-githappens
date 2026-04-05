@@ -221,6 +221,7 @@ jobs:
 
           probe_code="000"
           probe_exit=0
+          probe_timeout_seconds=8
 
           probe_http() {
             local url="$1"
@@ -230,10 +231,10 @@ jobs:
 
             set +e
             if [ "$follow_redirects" = "true" ]; then
-              raw_code=$(curl -sS -L --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
+              raw_code=$(curl -sS -L --max-time "$probe_timeout_seconds" -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
               rc=$?
             else
-              raw_code=$(curl -sS --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
+              raw_code=$(curl -sS --max-time "$probe_timeout_seconds" -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
               rc=$?
             fi
             set -e
@@ -253,7 +254,7 @@ jobs:
           backend_reachable_last_exit=0
           frontend_reachable_last_exit=0
 
-          for _attempt in {1..18}; do
+          for _attempt in {1..6}; do
             probe_http "$backend_health_url"
             backend_code="$probe_code"
             backend_reachable_last_exit="$probe_exit"
@@ -270,7 +271,12 @@ jobs:
               frontend_reachable=true
             fi
 
-            if [ "$backend_reachable" = true ] && [ "$frontend_reachable" = true ]; then
+            if [ "$frontend_reachable" = true ] && [ "$backend_reachable" = true ]; then
+              break
+            fi
+
+            # Frontend reachability is enough to move on; backend has a dedicated readiness gate below.
+            if [ "$frontend_reachable" = true ]; then
               break
             fi
 
