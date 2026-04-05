@@ -195,10 +195,10 @@ jobs:
 
             set +e
             if [ "$follow_redirects" = "true" ]; then
-              raw_code=$(curl -4 -sS -L --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
+              raw_code=$(curl -sS -L --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
               rc=$?
             else
-              raw_code=$(curl -4 -sS --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
+              raw_code=$(curl -sS --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
               rc=$?
             fi
             set -e
