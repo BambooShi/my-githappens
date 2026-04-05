@@ -227,7 +227,7 @@ jobs:
             sleep 5
           done
 
-          # 3) Smoke/API test success.
+          # 3) Smoke/API test success. Waits for frontend to load before attempting
           backend_smoke_code=$(curl -s -o /dev/null -w "%{http_code}" "$backend_smoke_url" || echo "000")
           frontend_smoke_code=$(curl -s -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
 
