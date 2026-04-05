@@ -171,21 +171,61 @@ jobs:
 
           mkdir -p canary-analysis
 
+          # Give newly deployed slots time to boot containers and bind listeners.
+          sleep 60
+
           backend_health_url="${BACKEND_CANARY_BASE_URL}${HEALTH_PATH}"
           backend_smoke_url="${BACKEND_CANARY_BASE_URL}/api/"
           frontend_smoke_url="${FRONTEND_CANARY_BASE_URL}/"
           backend_health_attempts=0
           backend_health_last_code="000"
+          backend_health_last_curl_exit=0
           frontend_smoke_attempts=0
           frontend_smoke_last_code="000"
+          frontend_smoke_last_curl_exit=0
+
+          probe_code="000"
+          probe_exit=0
+
+          probe_http() {
+            local url="$1"
+            local follow_redirects="${2:-false}"
+            local raw_code
+            local rc=0
+
+            set +e
+            if [ "$follow_redirects" = "true" ]; then
+              raw_code=$(curl -4 -sS -L --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
+              rc=$?
+            else
+              raw_code=$(curl -4 -sS --max-time 20 -o /dev/null -w "%{http_code}" "$url" 2>/dev/null)
+              rc=$?
+            fi
+            set -e
+
+            raw_code="${raw_code: -3}"
+            if ! [[ "$raw_code" =~ ^[0-9]{3}$ ]]; then
+              raw_code="000"
+            fi
+
+            probe_code="$raw_code"
+            probe_exit=$rc
+          }
 
           # 1) Container startup success proxy: endpoints become reachable within retry window.
           backend_reachable=false
           frontend_reachable=false
+          backend_reachable_last_exit=0
+          frontend_reachable_last_exit=0
 
-          for _attempt in {1..18}; do
-            backend_code=$(curl -s -o /dev/null -w "%{http_code}" "$backend_health_url" || echo "000")
-            frontend_code=$(curl -s -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
+          for _attempt in {1..30}; do
+            probe_http "$backend_health_url"
+            backend_code="$probe_code"
+            backend_reachable_last_exit="$probe_exit"
+
+            probe_http "$frontend_smoke_url" true
+            frontend_code="$probe_code"
+            frontend_reachable_last_exit="$probe_exit"
 
             if [ "$backend_code" != "000" ]; then
               backend_reachable=true
@@ -207,10 +247,12 @@ jobs:
           health_codes=()
           backend_health_ok=false
           backend_health_consecutive_200=0
-          for _probe in {1..36}; do
+          for _probe in {1..48}; do
             backend_health_attempts=$_probe
-            code=$(curl -s -L -o /dev/null -w "%{http_code}" "$backend_health_url" || echo "000")
+            probe_http "$backend_health_url" true
+            code="$probe_code"
             backend_health_last_code="$code"
+            backend_health_last_curl_exit="$probe_exit"
             health_codes+=("$code")
 
             if [ "$code" = "200" ]; then
@@ -228,8 +270,13 @@ jobs:
           done
 
           # 3) Smoke/API test success. Waits for frontend to load before attempting
-          backend_smoke_code=$(curl -s -o /dev/null -w "%{http_code}" "$backend_smoke_url" || echo "000")
-          frontend_smoke_code=$(curl -s -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
+          probe_http "$backend_smoke_url"
+          backend_smoke_code="$probe_code"
+          backend_smoke_last_curl_exit="$probe_exit"
+
+          probe_http "$frontend_smoke_url" true
+          frontend_smoke_code="$probe_code"
+          frontend_smoke_last_curl_exit="$probe_exit"
 
           backend_smoke_ok=false
           frontend_smoke_ok=false
@@ -243,10 +290,12 @@ jobs:
           frontend_smoke_ok=false
           frontend_smoke_consecutive_ok=0
           frontend_smoke_code="000"
-          for _frontend_probe in {1..24}; do
+          for _frontend_probe in {1..36}; do
             frontend_smoke_attempts=$_frontend_probe
-            frontend_smoke_code=$(curl -s -L -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
+            probe_http "$frontend_smoke_url" true
+            frontend_smoke_code="$probe_code"
             frontend_smoke_last_code="$frontend_smoke_code"
+            frontend_smoke_last_curl_exit="$probe_exit"
 
             if [ "$frontend_smoke_code" != "000" ] && [ "$frontend_smoke_code" -lt 500 ]; then
               frontend_smoke_consecutive_ok=$((frontend_smoke_consecutive_ok + 1))
@@ -265,10 +314,17 @@ jobs:
           # 4) Error-free short interval proxy: repeated requests should produce no 5xx.
           backend_error_free=true
           frontend_error_free=true
+          backend_error_free_last_exit=0
+          frontend_error_free_last_exit=0
 
           for _sample in {1..12}; do
-            b_code=$(curl -s -o /dev/null -w "%{http_code}" "$backend_health_url" || echo "000")
-            f_code=$(curl -s -o /dev/null -w "%{http_code}" "$frontend_smoke_url" || echo "000")
+            probe_http "$backend_health_url"
+            b_code="$probe_code"
+            backend_error_free_last_exit="$probe_exit"
+
+            probe_http "$frontend_smoke_url" true
+            f_code="$probe_code"
+            frontend_error_free_last_exit="$probe_exit"
 
             if [ "$b_code" = "000" ] || [ "$b_code" -ge 500 ]; then
               backend_error_free=false
@@ -317,17 +373,24 @@ jobs:
             echo "- Frontend canary URL: $FRONTEND_CANARY_BASE_URL"
             echo "- Backend reachable: $backend_reachable"
             echo "- Frontend reachable: $frontend_reachable"
+            echo "- Backend reachable curl exit (last): $backend_reachable_last_exit"
+            echo "- Frontend reachable curl exit (last): $frontend_reachable_last_exit"
             echo "- Backend health probe codes: ${health_codes[*]}"
             echo "- Backend health status (last): $backend_health_last_code"
+            echo "- Backend health curl exit (last): $backend_health_last_curl_exit"
             echo "- Backend health attempts: $backend_health_attempts"
             echo "- Backend health success (5 consecutive 200): $backend_health_ok"
             echo "- Backend smoke status: $backend_smoke_code"
             echo "- Frontend smoke status: $frontend_smoke_last_code"
+            echo "- Backend smoke curl exit (last): $backend_smoke_last_curl_exit"
+            echo "- Frontend smoke curl exit (last): $frontend_smoke_last_curl_exit"
             echo "- Backend smoke success: $backend_smoke_ok"
             echo "- Frontend smoke success: $frontend_smoke_ok"
             echo "- Frontend smoke attempts: $frontend_smoke_attempts"
             echo "- Backend error-free short interval: $backend_error_free"
             echo "- Frontend error-free short interval: $frontend_error_free"
+            echo "- Backend error-free curl exit (last): $backend_error_free_last_exit"
+            echo "- Frontend error-free curl exit (last): $frontend_error_free_last_exit"
             echo "- Canary healthy (analysis result): $canary_healthy"
           } > canary-analysis/summary.md
 
