@@ -1,36 +1,51 @@
 
-import easyocr
 import cv2
 import numpy as np
 from pdf2image import convert_from_bytes
-import re
 
-from gliner import GLiNER
-import medspacy
 from .rules import MEDICAL_RULES
-from spellchecker import SpellChecker
 
-reader = easyocr.Reader(['en'])
-model = GLiNER.from_pretrained("urchade/gliner_small-v2.1")
-spell = SpellChecker()
-nlp = medspacy.load()
-target_matcher = nlp.get_pipe("medspacy_target_matcher")
-target_matcher.add(MEDICAL_RULES)
+# Lazily initialize heavy NLP/OCR models on first OCR request.
+reader = None
+model = None
+spell = None
+nlp = None
+
+
+def get_ocr_resources():
+    global reader, model, spell, nlp
+    if reader is None:
+        import easyocr
+        reader = easyocr.Reader(['en'])
+    if model is None:
+        from gliner import GLiNER
+        model = GLiNER.from_pretrained("urchade/gliner_small-v2.1")
+    if spell is None:
+        from spellchecker.spellchecker import SpellChecker
+        spell = SpellChecker()
+    if nlp is None:
+        import medspacy
+        nlp = medspacy.load()
+        target_matcher = nlp.get_pipe("medspacy_target_matcher")
+        target_matcher.add(MEDICAL_RULES)
+    return reader, model, spell, nlp
 
 def extract_text_from_pdf(file):
+    ocr_reader, _, _, _ = get_ocr_resources()
     pages = convert_pdf_to_image(file)
     all_text = []
     for page_img in pages:
         img_np = np.array(page_img)
-        results = reader.readtext(img_np)
+        results = ocr_reader.readtext(img_np)
         page_text = " ".join([res[1] for res in results])
         all_text.append(page_text)
     return " ".join(all_text)
 
 def extract_text_from_image(file):
+    ocr_reader, _, _, _ = get_ocr_resources()
     file_bytes = np.frombuffer(file.read(), np.uint8)
     img = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
-    results = reader.readtext(img)
+    results = ocr_reader.readtext(img)
 
     # results is a list of [coordinates, text, confidence]
     final_text = " ".join([res[1] for res in results])
@@ -70,16 +85,18 @@ def medspacy_check(word):
     Takes OCR string and returns a 'Proper Fix' 
     using medSpaCy Rules
     """
-    clean_word = spell.correction(word) or word
+    _, _, spellchecker, medspacy_nlp = get_ocr_resources()
+    clean_word = spellchecker.correction(word) or word
 
-    doc = nlp(clean_word)
+    doc = medspacy_nlp(clean_word)
     
     if doc.ents and doc.ents[0]._.target_rule:
         return doc.ents[0]._.target_rule.literal
     return word
 
 def autofill(text, labels):
-    entities = model.predict_entities(text, labels, threshold=0.3)
+    _, gliner_model, _, _ = get_ocr_resources()
+    entities = gliner_model.predict_entities(text, labels, threshold=0.3)
 
     result = {label: [] for label in labels}
     remaining_text = text

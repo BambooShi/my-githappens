@@ -1,9 +1,30 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { MantineProvider } from '@mantine/core';
 
 import OCRSettings from '../OCRSettings';
+
+// ── Mocks ─────────────────────────────────────────────────────────────────────
+
+const { mockGetUserSettings, mockUpdateUserSettings, mockCookiesGet } = vi.hoisted(() => ({
+    mockGetUserSettings: vi.fn(),
+    mockUpdateUserSettings: vi.fn(),
+    mockCookiesGet: vi.fn(),
+}));
+
+vi.mock('../../../../services/settingService', () => ({
+    getUserSettings: mockGetUserSettings,
+    updateUserSettings: mockUpdateUserSettings,
+}));
+
+vi.mock('js-cookie', () => ({
+    default: { get: mockCookiesGet },
+}));
+
+vi.mock('@mantine/notifications', () => ({
+    notifications: { show: vi.fn() },
+}));
 
 // ── Helper ────────────────────────────────────────────────────────────────────
 
@@ -17,6 +38,11 @@ function renderPage() {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
+    // Default: unauthenticated, no backend calls triggered
+    mockCookiesGet.mockReturnValue(undefined);
+    mockGetUserSettings.mockResolvedValue({ data: { low_light_mode: true } });
+    mockUpdateUserSettings.mockResolvedValue({ data: {} });
 });
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -24,12 +50,7 @@ beforeEach(() => {
 describe('OCRSettings – rendering', () => {
     it('renders without crashing', () => {
         renderPage();
-        expect(screen.getByText('Image Quality')).toBeInTheDocument();
-    });
-
-    it('renders the Overlay Extracted Text section', () => {
-        renderPage();
-        expect(screen.getByText('Overlay Extracted Text')).toBeInTheDocument();
+        expect(screen.getByText('Low-Light Enhancement')).toBeInTheDocument();
     });
 
     it('renders the Language section', () => {
@@ -38,50 +59,16 @@ describe('OCRSettings – rendering', () => {
     });
 });
 
-describe('OCRSettings – image quality control', () => {
-    it('defaults to "High" quality', () => {
+describe('OCRSettings – coming soon', () => {
+    it('renders the coming soon alert', () => {
         renderPage();
-        // SegmentedControl renders buttons; the active one should be "High"
-        const highBtn = screen.getByRole('radio', { name: /high/i });
-        expect(highBtn).toBeChecked();
+        expect(screen.getByText('Coming Soon')).toBeInTheDocument();
+        expect(screen.getByText(/OCR integration is coming soon/i)).toBeInTheDocument();
     });
 
-    it('switches to "Low" when that option is clicked', async () => {
-        const user = userEvent.setup();
+    it('low-light enhancement switch is disabled', () => {
         renderPage();
-
-        await user.click(screen.getByRole('radio', { name: /low/i }));
-        expect(screen.getByRole('radio', { name: /low/i })).toBeChecked();
-    });
-});
-
-describe('OCRSettings – overlay switch', () => {
-    it('starts with overlay toggle off', () => {
-        renderPage();
-        const switchEl = screen.getByRole('switch');
-        expect(switchEl).not.toBeChecked();
-    });
-
-    it('turns on overlay when switch is clicked', async () => {
-        const user = userEvent.setup();
-        renderPage();
-
-        const switchEl = screen.getByRole('switch');
-        await user.click(switchEl);
-        expect(switchEl).toBeChecked();
-    });
-
-    it('label changes to "Overlay on image" when enabled', async () => {
-        const user = userEvent.setup();
-        renderPage();
-
-        await user.click(screen.getByRole('switch'));
-        expect(screen.getByText('Overlay on image')).toBeInTheDocument();
-    });
-
-    it('label shows "Show in separate box" when disabled', () => {
-        renderPage();
-        expect(screen.getByText('Show in separate box')).toBeInTheDocument();
+        expect(screen.getByRole('switch', { name: 'Enhanced contrast enabled' })).toBeDisabled();
     });
 });
 
@@ -89,5 +76,37 @@ describe('OCRSettings – language select', () => {
     it('renders the OCR Language Detection label', () => {
         renderPage();
         expect(screen.getByText('OCR Language Detection')).toBeInTheDocument();
+    });
+});
+
+describe('OCRSettings – settings persistence', () => {
+    it('does not call getUserSettings when OCR settings are coming soon', async () => {
+        mockCookiesGet.mockImplementation((key) => {
+            if (key === 'accessToken') return 'fake-token';
+            if (key === 'settingsUserKey') return 'testuser';
+            return undefined;
+        });
+        renderPage();
+        await waitFor(() => expect(screen.getByText('Coming Soon')).toBeInTheDocument());
+        expect(mockGetUserSettings).not.toHaveBeenCalled();
+    });
+
+    it('uses localStorage fallback value for display', async () => {
+        localStorage.setItem('settings:anon:lowLightMode', 'false');
+        renderPage();
+        await waitFor(() => {
+            expect(screen.getByRole('switch', { name: 'Standard processing' })).toBeInTheDocument();
+        });
+    });
+
+    it('does not call updateUserSettings automatically (controls are disabled)', async () => {
+        mockCookiesGet.mockImplementation((key) => {
+            if (key === 'accessToken') return 'fake-token';
+            if (key === 'settingsUserKey') return 'testuser';
+            return undefined;
+        });
+        renderPage();
+        await waitFor(() => expect(screen.getByText('Coming Soon')).toBeInTheDocument());
+        expect(mockUpdateUserSettings).not.toHaveBeenCalled();
     });
 });

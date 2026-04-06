@@ -14,6 +14,7 @@ from .doctor import DoctorAvailability
 from .staff import DoctorProfile, NurseProfile
 from .models import PatientDirectoryEntry
 from .OCRdocs import ScannedDocument
+from .setting import UserSettings
 
 __all__ = [
     'CustomUser',
@@ -28,4 +29,6 @@ __all__ = [
     'AssignmentHistory',
     'DoctorAvailability',
     'PatientDirectoryEntry',
+    'UserSettings',
+    'ScannedDocument',
 ]

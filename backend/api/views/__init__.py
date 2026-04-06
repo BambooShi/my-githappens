@@ -3,7 +3,6 @@ Views Package
 Exports all ViewSets and views for easier imports.
 """
 
-from .views import RegisterView
 from .nurse import DailyQueueEntryViewSet, NurseTodoTaskViewSet
 from .doctor import DoctorAvailabilityViewSet
 from .views import (
@@ -21,7 +20,12 @@ from .session import (
     DoctorArchivedSessionListView,
     PatientArchivedSessionListView,
 )
+from .triage import (
+    NurseTriageNoteDetailView,
+    NurseTriageNoteFinalizeView,
+)
 from .staff import DoctorProfileViewSet, NurseProfileViewSet
+from .setting import UserSettingsView
 
 __all__ = [
     'RegisterView',
@@ -39,5 +43,8 @@ __all__ = [
     'DoctorSessionRecordDetailView',
     'DoctorSessionRecordFinalizeView',
     'DoctorArchivedSessionListView',
+    'UserSettingsView',
+    'NurseTriageNoteDetailView',
+    'NurseTriageNoteFinalizeView',
     'PatientArchivedSessionListView',
 ]

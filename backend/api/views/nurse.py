@@ -253,7 +253,6 @@ class DailyQueueEntryViewSet(viewsets.ModelViewSet):
         Get list of patients assigned to a specific doctor.
         GET /api/queue/doctor/{doc_id}/
         """
-        today = timezone.now().date()
         entries = DailyQueueEntry.objects.filter(
             assigned_doctor_id=doc_id
         ).exclude(

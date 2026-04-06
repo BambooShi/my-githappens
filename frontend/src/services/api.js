@@ -87,6 +87,8 @@ export const uploadOcr = async (payload) => {
   }
 };
 
+export const getScannedDocuments = () => api.get('/scanned-documents/')
+
 export const fetchPatients = async (search = '') => {
   try {
     const response = await api.get(`/patients/?search=${search}`);

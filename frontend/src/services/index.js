@@ -44,5 +44,11 @@ export {
   getAllDoctorAvailability,
 } from './doctorService';
 
-// Re-export existing services
+// Setting services
+export {
+  getUserSettings,
+  updateUserSettings
+} from './settingService';
+
+// Re-export other existing services
 export { healthCheck, uploadFile } from './api';

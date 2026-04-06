@@ -36,7 +36,20 @@ frontend–backend communication.
     ```
 
 ### Notes
-- Database must exist before running migrations!!!
+- Database must exist before running migrations!!
 - Do NOT commit .env files
 - All new endpoints should live inside the api app/folder
 - Further instructions in the main README.md file
+
+## Backend Docker CI (GitHub Actions)
+
+The workflow at `.github/workflows/backend-docker.yml` automatically builds and pushes the backend Docker image to Docker Hub when code is pushed to the `main` branch.
+
+### Required GitHub repository secrets
+
+- `DOCKERHUB_USERNAME`: your Docker Hub username
+- `DOCKERHUB_TOKEN`: Docker Hub access token (not your password)
+
+### Published image
+
+- `${DOCKERHUB_USERNAME}/githappens-backend:latest`

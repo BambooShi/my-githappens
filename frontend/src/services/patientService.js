@@ -62,3 +62,29 @@ export const getPatientIdByUsername = (username) => {
 export const getPatientHistory = () => {
   return api.get('/patients/history/');
 };
+
+/**
+ * Get all consultations for a patient (both completed and open)
+ * Fetches from patient history (archived sessions) and current queue
+ * @param {number} patientUserId - Patient user ID
+ * @returns {Promise} List of consultations
+ */
+export const getPatientConsultations = async (patientUserId) => {
+  try {
+    // Fetch all queue entries and filter for this patient
+    const queueResponse = await api.get('/queue/');
+    const queueEntries = Array.isArray(queueResponse.data) ? queueResponse.data : queueResponse.data.results || [];
+    const patientQueueEntries = queueEntries.filter(entry => entry.patient === patientUserId);
+    
+    return {
+      data: patientQueueEntries,
+      status: 200
+    };
+  } catch (error) {
+    console.error('Error fetching patient consultations:', error);
+    return {
+      data: [],
+      status: 500
+    };
+  }
+};

@@ -1,3 +1,4 @@
+import os
 from django.contrib.auth import get_user_model
 from rest_framework import generics, status
 from rest_framework.views import APIView
@@ -5,7 +6,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.exceptions import NotFound
-from ..models import PatientDirectoryEntry
+from ..models import PatientDirectoryEntry, ScannedDocument
 from ..serializers import (
     PatientDirectoryEntrySerializer,
     PatientLookupSerializer,
@@ -19,10 +20,25 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes
 from django.core.mail import send_mail
-from django.template.loader import render_to_string
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 User = get_user_model()
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def healthcheck(request):
+    """
+    Health check endpoint to verify backend connectivity.
+    Used by frontend to confirm backend is running and responsive.
+    Also returns the git commit SHA baked in at image build time,
+    so CD can confirm the deployed image matches what was just built.
+    """
+    return Response({
+        'status': 'ok',
+        'message': 'Backend connected successfully',
+        'git_commit': os.environ.get('GIT_COMMIT', 'unknown'),
+    })
 
 
 @api_view(['GET', 'PATCH'])
@@ -84,7 +100,7 @@ def get_patient_id(request):
                     })
             except User.DoesNotExist:
                 return Response({'error': 'Patient not found'}, status=404)
-    except Exception as e:
+    except Exception as e:  # noqa: F841
         return Response({'error': 'Patient profile not found'}, status=404)
 
 
@@ -157,6 +173,23 @@ def upload_ocr(request):
     
     print(serializer.errors) 
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated, IsNurse])
+def get_scanned_documents(request):
+    """
+    Returns a list of all scanned OCR documents.
+    Uses select_related to join Patient and User tables for the names.
+    """
+    # to get_patient_name 
+    documents = ScannedDocument.objects.select_related(
+        'patient__user', 
+        'captured_by'
+    ).all().order_by('-created_at') 
+
+    serializer = ScannedDocumentSerializer(documents, many=True)
+    return Response(serializer.data)
+
 
 @api_view(['POST', 'OPTIONS'])
 @permission_classes([AllowAny])

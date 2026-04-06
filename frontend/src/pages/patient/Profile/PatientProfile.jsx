@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import Cookies from 'js-cookie';
 import { searchPatients } from '../../../services/patientService.js';
 import { 
     Stack, Title, Text, TextInput, Textarea, 
-    Button, Select, Loader, Alert, Container, Paper, Group
+    Button, Select, Loader, Alert, Container, Paper, Group, Divider, Tabs
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import PatientProfileDocUpload from '../../../components/ocr/PatientProfileDocUpload';
 
 import styles from './PatientProfile.module.css';
+import { useAuth } from '../../../contexts/AuthContext.jsx';
 
 const INITIALPATIENT = {
     date_of_birth: '',
@@ -49,7 +50,7 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
     const [searchingPatient, setSearchingPatient] = useState(false);
     
     const [userId, setUserId] = useState(null);
-    const userRole = Cookies.get('userRole'); // Get user role from cookies
+    const { role: userRole } = useAuth();
     
     // UI State
     const [loading, setLoading] = useState(true);
@@ -214,6 +215,20 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
         setPatient(prev => ({ ...prev, [name]: value }));
     };
 
+    const handleFieldsExtracted = (extractedFields) => {
+        // Auto-fill patient form with extracted fields
+        setPatient(prev => ({
+            ...prev,
+            ...extractedFields,
+        }));
+        
+        notifications.show({
+            title: 'Profile fields updated!',
+            message: 'Information from your document has been applied to your profile.',
+            color: 'green',
+        });
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
@@ -309,6 +324,27 @@ export default function PatientProfilePage({ patientIdOverride = null }) {
                     {(userId) && (
                         <form onSubmit={handleSubmit}>
                             <Stack spacing="sm">
+                                {/* Digitization Hub - Only for patients creating profile */}
+                                {isCreateMode && userRole === 'patient' && (
+                                    <>
+                                        <Paper withBorder p="md" mb="lg" bg="blue.0">
+                                            <Stack spacing="md">
+                                                <Stack spacing="xs">
+                                                    <Text weight={700} size="md" color="blue.9">
+                                                        Digitize Your Information
+                                                    </Text>
+                                                    <Text size="sm" color="dimmed">
+                                                        Upload a government-issued ID document to automatically fill in your profile information. 
+                                                        No document? No problem - you can fill in your information manually below.
+                                                    </Text>
+                                                </Stack>
+                                                <PatientProfileDocUpload onFieldsExtracted={handleFieldsExtracted} />
+                                            </Stack>
+                                        </Paper>
+                                        <Divider my="md" label="OR FILL MANUALLY" labelPosition="center" />
+                                    </>
+                                )}
+
                                 <Text weight={700} size="lg" mt="md">Identification</Text>
                                 <TextInput
                                     label="Medical Record Number (MRN)"

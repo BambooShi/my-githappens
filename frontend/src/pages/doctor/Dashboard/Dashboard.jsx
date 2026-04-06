@@ -47,8 +47,32 @@ export default function DoctorDashboard() {
   //   },
   // ];
   const [appointments, setAppointments] = useState([]);
+  const [recentNotes, setRecentNotes] = useState([]);
   const navigate = useNavigate();
   
+  const formatSessionTime = (checkInTime) => {
+    if (!checkInTime) return '';
+    const time = new Date(checkInTime);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    const isToday = time.toDateString() === today.toDateString();
+    const isYesterday = time.toDateString() === yesterday.toDateString();
+
+    if (isToday) {
+      return time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    if (isYesterday) {
+      return 'Yesterday';
+    }
+    return time.toLocaleDateString();
+  };
+
+  const formatSessionStatus = (isFinalized) => {
+    return isFinalized ? 'FINALIZED' : 'PENDING REVIEW';
+  };
+
   const fetchDoctorId = async () => {
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/me/`, {
@@ -72,8 +96,7 @@ export default function DoctorDashboard() {
   };
 
   useEffect(() => {
-    // Fetch appointments from API
-    const fetchAppointments = async () => {
+    const loadDashboard = async () => {
       try {
         const doc_id = await fetchDoctorId();
         if (!doc_id) {
@@ -105,34 +128,35 @@ export default function DoctorDashboard() {
       } catch (error) {
         console.error('Error fetching appointments:', error);
       }
+
+      try {
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/doctor-patient-sessions/`, {
+          headers: { Authorization: `Bearer ${Cookies.get('accessToken')}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const sessions = Array.isArray(data.results) ? data.results : data;
+          
+          // Transform to recent notes format - limit to 3 most recent
+          const notes = sessions.slice(0, 3).map((session) => ({
+            id: session.sessionId,
+            name: session.patientName,
+            time: formatSessionTime(session.checkInTime),
+            snippet: session.diagnosis?.primaryDiagnosis || 'No diagnosis available',
+            status: formatSessionStatus(session.finalized_at !== null),
+          }));
+          
+          setRecentNotes(notes);
+        } else {
+          console.error('Failed to fetch recent notes');
+        }
+      } catch (error) {
+        console.error('Error fetching recent notes:', error);
+      }
     };
 
-    fetchAppointments();
+    loadDashboard();
   }, []);
-
-  const recentNotes = [
-    {
-      id: 1,
-      name: 'Sarah Miller',
-      time: '10:45 AM',
-      snippet: 'Patient reports history of chronic migraines, prescribed magnesium...',
-      status: 'FINALIZED',
-    },
-    {
-      id: 2,
-      name: 'David Chen',
-      time: '09:15 AM',
-      snippet: 'Post-op follow up for ACL reconstruction. Wound healing well...',
-      status: 'PENDING REVIEW',
-    },
-    {
-      id: 3,
-      name: 'Amara Okafor',
-      time: 'Yesterday',
-      snippet: 'Routine physical examination. Lab tests ordered for metabolic panel...',
-      status: 'FINALIZED',
-    },
-  ];
 
   return (
     <Box>

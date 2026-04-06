@@ -8,10 +8,13 @@ import Cookies from 'js-cookie';
 import TopBar from '../TopBar';
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
-
 vi.mock('js-cookie');
 
 const mockNavigate = vi.fn();
+const { mockUseAuth } = vi.hoisted(() => ({
+    mockUseAuth: vi.fn(() => ({ role: 'nurse', loading: false, refreshUser: vi.fn() })),
+}));
+
 vi.mock('react-router-dom', async (importOriginal) => ({
     ...(await importOriginal()),
     useNavigate: () => mockNavigate,
@@ -19,6 +22,10 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 
 vi.mock('@mantine/notifications', () => ({
     notifications: { show: vi.fn() },
+}));
+
+vi.mock('../../../../contexts/AuthContext.jsx', () => ({
+    useAuth: mockUseAuth,
 }));
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -35,11 +42,7 @@ function renderTopBar(props = {}) {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    Cookies.get.mockImplementation((key) => {
-        if (key === 'userRole') return 'nurse';
-        if (key === 'accessToken') return 'fake-token';
-        return undefined;
-    });
+    mockUseAuth.mockReturnValue({ role: 'nurse', loading: false, refreshUser: vi.fn() });
     Cookies.remove = vi.fn();
 });
 
@@ -102,28 +105,23 @@ describe('TopBar – profile menu', () => {
         await user.click(await screen.findByText('Logout'));
 
         expect(Cookies.remove).toHaveBeenCalledWith('accessToken');
-        expect(Cookies.remove).toHaveBeenCalledWith('userRole');
         expect(mockNavigate).toHaveBeenCalledWith('/');
     });
 
-    it('shows role label from cookie in the menu header', async () => {
+    it('shows role label from context in the menu header', async () => {
         const user = userEvent.setup();
         renderTopBar({ username: 'Jane Smith, RN' });
 
         await user.click(screen.getByRole('button', { name: /open profile menu/i }));
 
-        // "Nurse" = capitalised role from cookie
+        // "Nurse" = capitalised role from auth context
         expect(await screen.findByText('Nurse')).toBeInTheDocument();
     });
 });
 
 describe('TopBar – doctor role routing', () => {
     beforeEach(() => {
-        Cookies.get.mockImplementation((key) => {
-            if (key === 'userRole') return 'doctor';
-            if (key === 'accessToken') return 'fake-token';
-            return undefined;
-        });
+        mockUseAuth.mockReturnValue({ role: 'doctor', loading: false, refreshUser: vi.fn() });
     });
 
     it('navigates to /doctor/profile for a doctor user', async () => {
@@ -158,15 +156,12 @@ describe('TopBar – showBackButton prop', () => {
     });
 });
 
-describe('TopBar – showSearch prop', () => {
-    it('does NOT render search input by default', () => {
+describe('TopBar – removed controls', () => {
+    it('does not render notifications, activity history, or search input', () => {
         renderTopBar();
+        expect(screen.queryByRole('button', { name: /notifications/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /activity history/i })).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', { name: /search/i })).not.toBeInTheDocument();
-    });
-
-    it('renders search input when showSearch is true', () => {
-        renderTopBar({ showSearch: true });
-        expect(screen.getByRole('textbox', { name: /search/i })).toBeInTheDocument();
     });
 });
 
@@ -175,7 +170,7 @@ describe('TopBar – brand click', () => {
         const user = userEvent.setup();
         renderTopBar();
 
-        await user.click(screen.getByText(/Healthcare OCR and Voice-To-Text System/i));
+        await user.click(screen.getByRole('button', { name: /go to home/i }));
         expect(mockNavigate).toHaveBeenCalledWith('/nurse');
     });
 });

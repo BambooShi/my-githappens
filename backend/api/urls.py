@@ -19,9 +19,12 @@ from .views import (
     PatientDirectoryEntryListCreateView,
     PatientDirectoryEntryRetrieveUpdateView,
     PatientLookupByUsernameView,
+    UserSettingsView,
+    NurseTriageNoteDetailView,
+    NurseTriageNoteFinalizeView,
     PatientArchivedSessionListView,
 )
-from .views.views import get_current_user, upload_file, get_patient_id, transcribe, upload_ocr
+from .views.views import get_current_user, upload_file, get_patient_id, transcribe, upload_ocr, get_scanned_documents, healthcheck
 
 # Create router and register ViewSets
 router = SimpleRouter()
@@ -33,6 +36,9 @@ router.register(r'nurse/todos', NurseTodoTaskViewSet, basename='nurse-todos')
 router.register(r'doctor/availability', DoctorAvailabilityViewSet, basename='doctor-availability')
 
 urlpatterns = [
+    # Health check
+    path('healthcheck/', healthcheck, name='healthcheck'),
+    
     # Auth endpoints
     path('register/', RegisterView.as_view(), name='auth_register'),
     
@@ -43,6 +49,8 @@ urlpatterns = [
     path('upload/ocr/', upload_ocr, name='upload_ocr'),
     # File upload
     path('upload/', upload_file, name='upload_file'),
+    # For (OCR Scanned) Records
+    path('scanned-documents/', get_scanned_documents, name='get_scanned_documents'),
     
     # Find patient ID by username (for nurse role)
     path('get_patient_id/', get_patient_id, name='get_patient_id'),
@@ -53,6 +61,19 @@ urlpatterns = [
     
     # User check
     path('me/', get_current_user, name='get_current_user'),
+    path('settings/', UserSettingsView.as_view(), name='user_settings'),
+
+    # Nurse triage notes
+    path(
+        'triage-notes/<int:queue_entry_id>/',
+        NurseTriageNoteDetailView.as_view(),
+        name='nurse_triage_note_detail',
+    ),
+    path(
+        'triage-notes/<int:queue_entry_id>/finalize/',
+        NurseTriageNoteFinalizeView.as_view(),
+        name='nurse_triage_note_finalize',
+    ),
 
     # Doctor session records (consultation + diagnosis)
     path(

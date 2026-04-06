@@ -105,8 +105,10 @@ class DoctorProfileModelTest(TestCase):
         """Profiles are ordered by user last name then first name."""
         user_a = make_doctor(username='dr_apple', email='a@test.com')
         user_b = make_doctor(username='dr_baker', email='b@test.com')
-        user_a.last_name = 'Apple'; user_a.save()
-        user_b.last_name = 'Baker'; user_b.save()
+        user_a.last_name = 'Apple' 
+        user_a.save()
+        user_b.last_name = 'Baker'
+        user_b.save()
         DoctorProfile.objects.create(user=user_b)
         DoctorProfile.objects.create(user=user_a)
         profiles = list(DoctorProfile.objects.all())

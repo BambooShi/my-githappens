@@ -62,7 +62,7 @@ export default function NursePatients() {
   const pageSize = 7;
 
   const navigatePatientRegistration = () => {
-    navigate('/register');
+    navigate('/nurse/register');
   };
 
   const navigatePatientProfile = (patient) => {
@@ -70,7 +70,7 @@ export default function NursePatients() {
     if (!targetId) {
       return;
     }
-    navigate(`/patient/profile/${targetId}`, {
+    navigate(`/nurse/patient-profile/${targetId}`, {
       state: {
         selectedPatientUserId: targetId,
         selectedPatientName: patient.name,

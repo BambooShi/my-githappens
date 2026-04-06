@@ -1,15 +1,13 @@
 import './App.css';
 import '@mantine/core/styles.css';
-import Cookies from 'js-cookie';
 import '@mantine/notifications/styles.css';
-
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import Cookies from 'js-cookie';
+
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MantineProvider, Container, Title, Text, Stack } from '@mantine/core'
 import { Notifications } from '@mantine/notifications';
 
-import TopBar from './components/layout/TopBar/TopBar.jsx'
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 import { Home } from './pages/Home'
 // Patient pages
@@ -19,9 +17,11 @@ import PatientLayout from './layouts/PatientLayout/PatientLayout.jsx'
 // Nurse pages
 import NurseDashboard from './pages/nurse/Dashboard/Dashboard.jsx'
 import DailyQueue from './pages/nurse/DailyQueue/DailyQueue.jsx'
+import NurseTriage from './pages/nurse/Triage/NurseTriage.jsx';
 import DoctorDailyQueue from './pages/doctor/DailyQueue/DailyQueue.jsx'
 import NurseLayout from './layouts/NurseLayout/NurseLayout.jsx'
 import NursePatients from './pages/nurse/Patients/Patients.jsx';
+import PatientRecords from './pages/nurse/PatientRecords/PatientRecords.jsx';
 import NurseVoiceScribePage from './pages/nurse/VoiceScribe.jsx';
 // Doctor pages
 import DoctorDashboard from './pages/doctor/Dashboard/Dashboard.jsx';
@@ -43,23 +43,41 @@ import DoctorProfile from './pages/doctor/Profile/DoctorProfile.jsx';
 import AccessibilitySettings from './pages/setting/Accessibility/AccessibilitySettings.jsx';
 import OCRSettings from './pages/setting/OCR/OCRSettings.jsx';
 import VoiceAudioSettings from './pages/setting/Voice/VoiceAudioSettings.jsx';
+import { AuthProvider } from './contexts/AuthContext.jsx';
 
 function App() {
-  const [role, setRole] = useState(null); 
   const [loading, setLoading] = useState(true);
+
+  const getSettingStorageKey = (key) => {
+    const settingsUserKey = Cookies.get('settingsUserKey') || 'anon';
+    return `settings:${settingsUserKey}:${key}`;
+  };
+
+  const applyPersistedAccessibilityStyles = () => {
+    const root = document.documentElement;
+
+    const savedFontSize = Number(localStorage.getItem(getSettingStorageKey('fontSize')));
+    if (!Number.isNaN(savedFontSize) && savedFontSize >= 14 && savedFontSize <= 22) {
+      root.style.fontSize = `${savedFontSize}px`;
+    } else {
+      root.style.fontSize = '';
+    }
+
+    const savedHighContrast = localStorage.getItem(getSettingStorageKey('highContrast'));
+    root.style.filter = savedHighContrast === 'true' ? 'contrast(1.2)' : '';
+  };
+
+  useEffect(() => {
+    applyPersistedAccessibilityStyles();
+  }, []);
 
   useEffect(() => {
     const checkAuth = async () => {
       const token = Cookies.get('accessToken');
-      const savedRole = Cookies.get('userRole');
 
       if (!token) {
         setLoading(false);
         return;
-      }
-
-      if (savedRole) {
-        setRole(savedRole);
       }
 
       try {
@@ -69,14 +87,13 @@ function App() {
         
         if (res.ok) {
           const data = await res.json();
-          setRole(data.role); 
           // Keep cookie in sync with backend
-          Cookies.set('userRole', data.role, { sameSite: 'Lax' });
+          Cookies.set('settingsUserKey', data.username || `${data.role || 'user'}-user`, { sameSite: 'Lax' });
+          applyPersistedAccessibilityStyles();
         } else {
           // Token might be invalid/expired
           Cookies.remove('accessToken');
-          Cookies.remove('userRole');
-          setRole(null);
+          Cookies.remove('settingsUserKey');
         }
       } catch (e) {
         console.error("Auth check failed", e);
@@ -99,12 +116,13 @@ function App() {
             fontFamily: 'Inter, sans-serif',
         }}
     >
+      <AuthProvider>
         <Notifications position="top-right" zIndex={2077} />
         <Container size="lg" py="xl" sx={{ backgroundColor: '#f9f9f9' }}>
-            <Stack spacing="lg">       {/* Arranges components vertically with large spacing */}
-                {/* <TopBar user={user} loggedIn={loginstatus}></TopBar> */}
+          <Stack spacing="lg">       {/* Arranges components vertically with large spacing */}
+            {/* <TopBar user={user} loggedIn={loginstatus}></TopBar> */}
 
-                <Routes>
+            <Routes>
                     {/* Authentication routes */}
                     <Route path="/" element={<Home />} />
                     <Route path="/login" element={<Login />} />
@@ -130,8 +148,13 @@ function App() {
                         <Route index element={<Navigate to="dashboard" replace />} />
                         <Route path="dashboard" element={<NurseDashboard />} />
                         <Route path="daily-queue" element={<DailyQueue />} />
+                        <Route path="triage/:queueEntryId" element={<NurseTriage />} />
                         <Route path="patients" element={<NursePatients />} />
+                        <Route path="register" element={<Register />} />
+                        <Route path="patient-profile/:doc_patient_id" element={<PatientProfile />} />
+                        <Route path="patient-profile" element={<PatientProfile />} />
                         <Route path="scribe-hub" element={<NurseVoiceScribePage />} />
+                        <Route path="patient-records" element={<PatientRecords />}/>
                         <Route path="profile" element={<NurseProfile />} />
                       </Route>
                     </Route>
@@ -156,6 +179,9 @@ function App() {
                         <Route path="dashboard" element={<DoctorDashboard />} />
                         <Route path="availability" element={<DoctorAvailability />} />
                         <Route path="patients" element={<DoctorPatients />} />
+                        <Route path="register" element={<Register />} />
+                        <Route path="patient-profile/:doc_patient_id" element={<PatientProfile />} />
+                        <Route path="patient-profile" element={<PatientProfile />} />
                         <Route path="voice-scribe" element={<VoiceScribePage />} />
                         <Route path="daily-queue" element={<DoctorDailyQueue />} />
                         <Route path="sessions/:queueEntryId" element={<DoctorSession />} />
@@ -164,9 +190,10 @@ function App() {
                         <Route path="profile" element={<DoctorProfile />} />
                       </Route>
                     </Route>
-                </Routes>
-            </Stack>
-        </Container>
+                  </Routes>
+                </Stack>
+              </Container>
+            </AuthProvider>
     </MantineProvider>
   )
 }

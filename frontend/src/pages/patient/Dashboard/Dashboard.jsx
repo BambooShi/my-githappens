@@ -8,12 +8,8 @@ import {
   Group,
   Button,
   Stack,
-  Table,
-  Divider,
   Box,
-  ThemeIcon,
   SimpleGrid,
-  Checkbox,
   Loader,
   Tabs,
   Card,
@@ -22,13 +18,9 @@ import {
   Modal,
   Alert,
   Badge,
+  Divider,
 } from '@mantine/core';
 import { IconMicrophone, IconPlayerStop } from '@tabler/icons-react';
-import { useNavigate } from 'react-router-dom';
-
-// components
-import { PastAppointmentCard } from '../../../components/patient/AppointmentCards';
-import { DocumentCard } from '../../../components/patient/DocumentCards';
 import { getUserLoginStatus, getPatientProfileByUserId, transcribeAudio, getPatientArchivedSessions } from '../../../services/api';
 import { checkInPatient, getQueue } from '../../../services/queueService';
 import { getPatientHistory } from '../../../services/patientService';
@@ -36,7 +28,6 @@ import { getPatientHistory } from '../../../services/patientService';
 import styles from './Dashboard.module.css';
 
 export default function PatientDashboard() {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
 
   const [isStatusLoading, setIsStatusLoading] = useState(true);
@@ -186,16 +177,15 @@ export default function PatientDashboard() {
       setHistoryError('');
 
       const detailedResponse = await getPatientArchivedSessions();
-      const detailedHistoryList = Array.isArray(detailedResponse?.data.results)
+      const detailedHistoryList = Array.isArray(detailedResponse?.data?.results)
         ? detailedResponse.data.results
         : [];
 
-      console.log('Fetched detailed history:', detailedHistoryList);
       setDetailedHistoryVisits(detailedHistoryList);
       
     } catch (e) {
       setHistoryError(
-        error?.response?.data?.detail ||
+        e?.response?.data?.detail ||
         'Unable to load your visit history right now. Please try again.'
       );
     } finally {
@@ -353,28 +343,6 @@ export default function PatientDashboard() {
     }
   };
 
-  // ===== Data (demo, replace with API data later) =====================================
-
-  const essentialDocs = [
-    {
-      title: 'Health Card',
-      lines: ['Status: Verified', 'Last updated: Mar 1, 2026'],
-      actionText: 'View Document',
-    },
-    {
-      title: 'Insurance Information',
-      lines: ['Provider: GreenShield', 'Plan: Standard Care'],
-      actionText: 'Update Details',
-    },
-  ];
-
-  const pastAppointments = historyVisits.slice(0, 3).map((visit) => ({
-    title: visit.chief_complaint || 'Visit',
-    date: formatVisitDate(visit.visit_date),
-    doctor: visit.assigned_doctor_name || 'Not assigned',
-    room: visit.room_number || 'N/A',
-  }));
-
   // ===== Layout composition ======================================================
 
   return (
@@ -503,35 +471,6 @@ export default function PatientDashboard() {
                 </Card>
               </SimpleGrid>
             </Paper>
-
-            {/* Documents & Past Appointments Section */}
-            <Paper p="md" withBorder radius="md">
-              <Grid>
-                <Grid.Col span={6}>
-                  <Title order={2}>Essential Documents</Title>
-                  <Button variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
-                    View All
-                  </Button>
-                  <Stack gap="md">
-                    {essentialDocs.map((doc, i) => (
-                      <DocumentCard key={i} doc={doc} />
-                    ))}
-                  </Stack>
-                </Grid.Col>
-
-                <Grid.Col span={6}>
-                  <Title order={2}>Past Appointments</Title>
-                  <Button onClick={() => setActiveTab('history')} variant="transparent" size="compact-sm" c="blue" td="underline" fw={700}>
-                    View All
-                  </Button>
-                  <Stack gap="md">
-                    {pastAppointments.map((appt, i) => (
-                      <PastAppointmentCard key={i} appointment={appt} />
-                    ))}
-                  </Stack>
-                </Grid.Col>
-              </Grid>
-            </Paper>
           </Tabs.Panel>
 
           <Tabs.Panel value="history" pt="md">
@@ -588,38 +527,86 @@ export default function PatientDashboard() {
                 </Grid.Col>
 
                 <Grid.Col span={{ base: 12, md: 7 }}>
-                  <Paper withBorder radius="md" p="md" h="100%">
-                    <Title order={4}>Doctor Summary Notes</Title>
-                    {selectedVisit ? (
-                      <Stack gap="xs" mt="xs">
-                        <Text size="sm" c="dimmed">
-                          Visit Date: {formatVisitDate(selectedVisit.visit_date)}
-                          {formatCheckInTime(selectedVisit.check_in_time)
-                            ? ` at ${formatCheckInTime(selectedVisit.check_in_time)}`
-                            : ''}
-                        </Text>
-                        <Text size="sm" c="dimmed">
-                          {selectedVisit.assigned_doctor_name
-                            ? `Doctor: Dr. ${selectedVisit.assigned_doctor_name}`
-                            : 'Doctor: Not assigned'}
-                        </Text>
-                        <Textarea
-                          value={
-                            selectedDetailedVisit?.diagnosis?.primaryDiagnosis ||
-                            'No doctor summary available for this visit.'
-                          }
-                          readOnly
-                          autosize
-                          minRows={8}
-                          maxRows={16}
-                        />
-                      </Stack>
-                    ) : (
-                      <Text size="sm" c="dimmed" mt="sm">
+                  {selectedVisit ? (
+                    <Stack gap="md">
+                      <Text size="sm" c="dimmed">
+                        Visit Date: {formatVisitDate(selectedVisit.visit_date)}
+                        {formatCheckInTime(selectedVisit.check_in_time)
+                          ? ` at ${formatCheckInTime(selectedVisit.check_in_time)}`
+                          : ''}
+                      </Text>
+                      <Text size="sm" c="dimmed">
+                        {selectedVisit.assigned_doctor_name
+                          ? `Doctor: Dr. ${selectedVisit.assigned_doctor_name}`
+                          : 'Doctor: Not assigned'}
+                      </Text>
+
+                      <Paper withBorder radius="md" p="md">
+                        <Stack gap="md">
+                          <Title order={4}>Consultation</Title>
+                          <Divider />
+
+                          <Box>
+                            <Text size="sm" c="dimmed">Assessment of Patient Capacity</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.consultation?.capacityAssessment || '—'}
+                            </Text>
+                          </Box>
+
+                          <Divider variant="dashed" />
+
+                          <Box>
+                            <Text size="sm" c="dimmed">Additional Notes</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.consultation?.additionalNotes || '—'}
+                            </Text>
+                          </Box>
+                        </Stack>
+                      </Paper>
+
+                      <Paper withBorder radius="md" p="md">
+                        <Stack gap="md">
+                          <Title order={4}>Diagnosis</Title>
+                          <Divider />
+
+                          <Box>
+                            <Text size="sm" c="dimmed">Doctor Summary Notes</Text>
+                            <Textarea
+                              value={selectedDetailedVisit?.diagnosis?.primaryDiagnosis || ''}
+                              readOnly
+                              minRows={3}
+                              autosize
+                            />
+                          </Box>
+
+                          <Divider variant="dashed" />
+
+                          <Box>
+                            <Text size="sm" c="dimmed">Primary Diagnosis</Text>
+                            <Text>{selectedDetailedVisit?.diagnosis?.primaryDiagnosis || '—'}</Text>
+                          </Box>
+                          <Box>
+                            <Text size="sm" c="dimmed">Differential Diagnosis</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.diagnosis?.differentialDiagnosis || '—'}
+                            </Text>
+                          </Box>
+                          <Box>
+                            <Text size="sm" c="dimmed">Clinical Impression</Text>
+                            <Text style={{ whiteSpace: 'pre-wrap' }}>
+                              {selectedDetailedVisit?.diagnosis?.clinicalImpression || '—'}
+                            </Text>
+                          </Box>
+                        </Stack>
+                      </Paper>
+                    </Stack>
+                  ) : (
+                    <Paper withBorder radius="md" p="md" h="100%">
+                      <Text size="sm" c="dimmed">
                         Select a visit to view summary notes.
                       </Text>
-                    )}
-                  </Paper>
+                    </Paper>
+                  )}
                 </Grid.Col>
               </Grid>
             </Paper>

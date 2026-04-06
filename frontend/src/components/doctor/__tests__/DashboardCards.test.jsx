@@ -62,7 +62,7 @@ describe('DashboardCards', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: /view profile/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/patient/profile/7');
+    expect(mockNavigate).toHaveBeenCalledWith('/doctor/patient-profile/7');
   });
 
   it('renders note card details', () => {

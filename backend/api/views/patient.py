@@ -5,14 +5,14 @@ Business logic for patient profile viewing and search.
 
 from django.db.models import Q
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.response import Response
 
-from ..models import PatientProfile, DailyQueueEntry
+from ..models import PatientProfile, DailyQueueEntry, DoctorSessionRecord
 from ..serializers import (
     PatientProfileSerializer,
     PatientSearchSerializer,
@@ -134,6 +134,77 @@ class PatientProfileViewSet(viewsets.ModelViewSet):
 
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(detail=True, methods=['get'], url_path='consultation-history')
+    def consultation_history(self, request, user_id=None):
+        """
+        Get all consultations (archived and current) for a specific patient.
+        Used by doctors in the voice scribe to show patient's consultation history.
+        
+        Endpoint: GET /api/patients/{patient_id}/consultation-history/
+        Returns both archived finalized sessions and current queue entries.
+        """
+        if request.user.role != 'doctor':
+            raise PermissionDenied('Only doctors can view patient consultation history.')
+
+        try:
+            patient = User.objects.get(id=user_id, role='patient')
+        except User.DoesNotExist:
+            return Response({'detail': 'Patient not found.'}, status=404)
+
+        results = []
+
+        # Get archived sessions (completed)
+        archived_sessions = (
+            DoctorSessionRecord.objects
+            .filter(
+                patient=patient,
+                is_finalized=True,
+                queue_entry__status='completed',
+            )
+            .select_related('queue_entry')
+            .order_by('-queue_entry__visit_date', '-queue_entry__check_in_time')
+        )
+
+        # Add archived sessions to results
+        for record in archived_sessions:
+            results.append({
+                'id': record.queue_entry_id,
+                'visit_date': record.queue_entry.visit_date,
+                'check_in_time': record.queue_entry.check_in_time,
+                'chief_complaint': record.queue_entry.chief_complaint,
+                'status': record.queue_entry.status,
+                'is_session_record': True,
+                'session_record_id': record.id,
+            })
+
+        # Also get current/pending queue entries for this patient
+        today = timezone.now().date()
+        current_queue = (
+            DailyQueueEntry.objects
+            .filter(
+                patient=patient,
+                visit_date=today
+            )
+            .exclude(status__in=['completed', 'cancelled'])
+            .order_by('-check_in_time')
+        )
+
+        for entry in current_queue:
+            results.append({
+                'id': entry.id,
+                'visit_date': entry.visit_date,
+                'check_in_time': entry.check_in_time,
+                'chief_complaint': entry.chief_complaint,
+                'status': entry.status,
+                'is_session_record': False,
+                'session_record_id': None,
+            })
+
+        # Sort all results by visit date descending (newer first)
+        results.sort(key=lambda x: (x['visit_date'], x['check_in_time']), reverse=True)
+
+        return Response(results)
 
     def list(self, request, *args, **kwargs):
         """
